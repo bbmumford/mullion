@@ -150,24 +150,38 @@ func pendingPosts(t *testing.T) []uintptr {
 	return ids
 }
 
-// requirePlatformQueue skips where Post has no platform queue to register
-// with (Linux without libglib-2.0): Post then hands the work to Do, which it
-// checks, and nothing waits in the registry for a platform callback.
+// requirePlatformQueue decides, independently of Post, whether this process
+// has a platform queue (platformQueue), then holds Post to that answer. Where
+// the queue exists, Post must register its work for the platform callback; a
+// Post that fell back to Do there would wait for the loop owner's next drain
+// instead of arriving with the platform's own callbacks, so that fails rather
+// than skips. Only where the queue
+// is confirmed unavailable (Linux without libglib-2.0, targets with none)
+// does the test skip, after checking that Post handed the work to Do.
 func requirePlatformQueue(t *testing.T) {
 	t.Helper()
+	have, why := platformQueue()
 	probe := false
 	Post(func() { probe = true })
-	if ids := pendingPosts(t); len(ids) > 0 {
-		for _, id := range ids {
-			runPosted(id)
+	ids := pendingPosts(t)
+	for _, id := range ids {
+		runPosted(id)
+	}
+	if have {
+		if len(ids) == 0 {
+			Drain()
+			t.Fatalf("a platform queue exists (%s), but Post registered nothing for it (ran through Do: %v)", why, probe)
 		}
 		return
+	}
+	if len(ids) > 0 {
+		t.Fatalf("Post registered work for a platform queue that does not exist (%s)", why)
 	}
 	Drain()
 	if !probe {
 		t.Fatal("with no platform queue, Post neither registered the work nor queued it for Drain")
 	}
-	t.Skip("no platform queue here (on Linux, libglib-2.0 is missing): Post queues the work for Drain")
+	t.Skip("no platform queue here (" + why + "): Post queues the work for Drain")
 }
 
 func TestPostRegistersWorkAndRunsItExactlyOnce(t *testing.T) {
