@@ -166,9 +166,15 @@ func TestTextRingChunkBoundaries(t *testing.T) {
 // larger must append a chunk at a cost of the same order: a copy of the line
 // starts would scale the cost with the ring, while memory caches alone stay
 // within a few times. Each cost is the best of five timed runs, so a burst of
-// load lengthens a run without deciding the outcome, and the ratio cancels
-// the machine's speed and the race detector's overhead. Run with -v to see
-// the timings:
+// load lengthens a run without deciding the outcome.
+//
+// The ratio cannot see an Append that is slow at every size, so each ring's
+// best cost must also stay under appendBudget. A chunk costs well under a
+// microsecond on a desktop machine; the budget is tens of times that, so a
+// slower machine or a loaded one still passes and only an Append that does
+// real extra work per call fails. A race build instruments every memory
+// access and runs some tens of times slower, so it gets raceAllowance times
+// the budget. Run with -v to see the timings:
 //
 //	go test ./native/widgets -run TestTextRingFloodAppendCost -v
 func TestTextRingFloodAppendCost(t *testing.T) {
@@ -177,7 +183,14 @@ func TestTextRingFloodAppendCost(t *testing.T) {
 		scale    = 64
 		chunkN   = 256 // bytes per Append, with newlines
 		rounds   = 2000
+
+		appendBudget  = 25 * time.Microsecond
+		raceAllowance = 20
 	)
+	budget := appendBudget
+	if raceBuild {
+		budget *= raceAllowance
+	}
 
 	// build a chunk of ~chunkN bytes of short lines
 	var chunk []byte
@@ -219,6 +232,15 @@ func TestTextRingFloodAppendCost(t *testing.T) {
 	if large > 24*small {
 		t.Fatalf("append cost grows with the ring: %v per chunk at %d bytes against %v at %d bytes — starts ring likely copying",
 			large, smallCap*scale, small, smallCap)
+	}
+	for _, c := range []struct {
+		cost time.Duration
+		size int
+	}{{small, smallCap}, {large, smallCap * scale}} {
+		if c.cost > budget {
+			t.Fatalf("a full ring of %d bytes takes %v per %d-byte chunk at best, over the %v budget (race build: %v)",
+				c.size, c.cost, len(chunk), budget, raceBuild)
+		}
 	}
 
 	// spot-check boundaries after flood: every line non-empty-ish and LineID contiguous
