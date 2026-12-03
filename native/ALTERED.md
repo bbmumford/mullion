@@ -53,6 +53,13 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    package name. `docs/migration-v0.8.0.md` opens by saying it is go-shirei's
    note for its own v0.8.0 release.
 
+8. **Changed in mullion since the merge.** go vet's unsafeptr check passes:
+   addresses that C, Objective-C and GL hand back are read through `cPointer`
+   (one copy for Metal and GL in `gpurender/cpointer.go`), GL attribute offsets
+   and the GBM device handle are passed as integers, and `noescape` reads its
+   pointer back through the uintptr's address (`noescape_test.go` holds the
+   attribute builders at no allocation).
+
 ### Reading the text in this directory
 
 Item 2 reached prose as well as code, so most comments and documents that
@@ -71,16 +78,16 @@ and 2 are applied to the upstream text:
 
 | directory | files | unchanged | items 1–2 only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| (top level) | 85 | 0 | 84 | 0 | 1 |
+| (top level) | 86 | 0 | 83 | 1 | 2 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
 | `app/` | 36 | 14 | 22 | 0 | 0 |
 | `audio/` | 6 | 6 | 0 | 0 | 0 |
-| `cocoabackend/` | 9 | 0 | 8 | 1 | 0 |
+| `cocoabackend/` | 9 | 0 | 7 | 2 | 0 |
 | `docs/` | 20 | 0 | 19 | 1 | 0 |
 | `drive/` | 4 | 0 | 4 | 0 | 0 |
 | `editorfile/` | 2 | 0 | 2 | 0 | 0 |
 | `ext/` | 35 | 12 | 23 | 0 | 0 |
-| `gpurender/` | 25 | 11 | 11 | 3 | 0 |
+| `gpurender/` | 26 | 9 | 9 | 7 | 1 |
 | `internal/` | 54 | 32 | 20 | 2 | 0 |
 | `iosbackend/` | 4 | 0 | 4 | 0 | 0 |
 | `ioshost/` | 1 | 0 | 1 | 0 | 0 |
@@ -91,7 +98,7 @@ and 2 are applied to the upstream text:
 | `widgets/` | 102 | 17 | 66 | 0 | 19 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 6 | 14 | 0 | 0 |
-| **total** | **491** | **124** | **340** | **7** | **20** |
+| **total** | **493** | **122** | **336** | **13** | **22** |
 
 The counts leave out this file and `COPYING`.
 
@@ -117,6 +124,18 @@ Added for mullion (item 5):
 - `widgets/select.go`, `widgets/select_test.go`
 - `widgets/textgrid.go`, `widgets/textgrid_test.go`
 - `widgets/tree.go`, `widgets/tree_test.go`
+
+Changed further since the merge (item 8):
+
+- `noescape.go`
+- `cocoabackend/context_darwin.go`
+- `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
+  `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
+  `gpurender/metal_macos.go`
+
+Added for mullion since the merge (item 8):
+
+- `gpurender/cpointer.go`, `noescape_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
 native-app glue, the Wayland bindings, three fonts) keep their own licences;

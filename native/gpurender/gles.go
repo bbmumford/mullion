@@ -198,12 +198,14 @@ func gpuSubmit(dest unsafe.Pointer, w, h int, quads []Quad, batches []Batch, upl
 		glUniform4fv(uClipRect, 4, &b.ClipRect[0][0])
 		glUniform4fv(uClipRad, 4, &b.ClipRad[0][0])
 
+		// With the instance buffer bound to GL_ARRAY_BUFFER, each attribute
+		// pointer is a byte offset into it, passed as the integer it is.
 		off := uintptr(b.First) * unsafe.Sizeof(Quad{})
 		stride := int32(unsafe.Sizeof(Quad{}))
-		glVertexAttribPointer(0, 4, glFloat, 0, stride, unsafe.Pointer(off))
-		glVertexAttribPointer(1, 4, glFloat, 0, stride, unsafe.Pointer(off+16))
-		glVertexAttribPointer(2, 4, glFloat, 0, stride, unsafe.Pointer(off+32))
-		glVertexAttribPointer(3, 4, glFloat, 0, stride, unsafe.Pointer(off+48))
+		glVertexAttribPointer(0, 4, glFloat, 0, stride, off)
+		glVertexAttribPointer(1, 4, glFloat, 0, stride, off+16)
+		glVertexAttribPointer(2, 4, glFloat, 0, stride, off+32)
+		glVertexAttribPointer(3, 4, glFloat, 0, stride, off+48)
 		glDrawArraysInstanced(glTriangles, 0, 6, b.Count)
 	}
 

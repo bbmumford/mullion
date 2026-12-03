@@ -27,7 +27,7 @@ func gpuInit() error {
 	if err := loadGLESLibs(); err != nil {
 		return err
 	}
-	eglDpy = eglGetDisplay(nil)
+	eglDpy = eglGetDisplay(0)
 	if eglDpy == 0 {
 		return fmt.Errorf("eglGetDisplay failed (%#x)", uint32(eglGetError()))
 	}

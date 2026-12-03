@@ -201,16 +201,5 @@ func escapeMarkup(s string) string {
 		return ""
 	}
 	defer gFreeFn(out)
-	return goStringFromC(out)
-}
-
-// goStringFromC copies a NUL-terminated C string into Go.
-func goStringFromC(p uintptr) string {
-	if p == 0 {
-		return ""
-	}
-	var n int
-	for ; *(*byte)(unsafe.Pointer(p + uintptr(n))) != 0; n++ {
-	}
-	return string(unsafe.Slice((*byte)(unsafe.Pointer(p)), n))
+	return cstr(out)
 }

@@ -94,8 +94,8 @@ const (
 )
 
 var (
-	eglGetPlatformDisplay  func(platform int32, native unsafe.Pointer, attribs *int64) uintptr
-	eglGetDisplay          func(native unsafe.Pointer) uintptr
+	eglGetPlatformDisplay  func(platform int32, native uintptr, attribs *int64) uintptr
+	eglGetDisplay          func(native uintptr) uintptr
 	eglInitialize          func(dpy uintptr, major, minor *int32) uint32
 	eglBindAPI             func(api uint32) uint32
 	eglChooseConfig        func(dpy uintptr, attribs *int32, configs *uintptr, n int32, num *int32) uint32
@@ -180,7 +180,7 @@ var (
 	glGenVertexArrays            func(n int32, ids *uint32)
 	glBindVertexArray            func(id uint32)
 	glDeleteVertexArrays         func(n int32, ids *uint32)
-	glVertexAttribPointer        func(index uint32, size int32, typ uint32, normalized uint8, stride int32, pointer unsafe.Pointer)
+	glVertexAttribPointer        func(index uint32, size int32, typ uint32, normalized uint8, stride int32, offset uintptr)
 	glVertexAttribDivisor        func(index, divisor uint32)
 	glEnableVertexAttribArray    func(index uint32)
 	glDrawArraysInstanced        func(mode uint32, first, count, instanceCount int32)
@@ -195,11 +195,12 @@ func cstring(p uintptr) string {
 	if p == 0 {
 		return ""
 	}
+	ptr := cPointer(p)
 	n := 0
-	for *(*byte)(unsafe.Pointer(p + uintptr(n))) != 0 {
+	for *(*byte)(unsafe.Add(ptr, n)) != 0 {
 		n++
 	}
-	return unsafe.String((*byte)(unsafe.Pointer(p)), n)
+	return unsafe.String((*byte)(ptr), n)
 }
 
 func dlopenFirst(names ...string) (uintptr, error) {

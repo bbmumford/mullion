@@ -64,10 +64,10 @@ func gpuInit() error {
 	}
 
 	if eglGetPlatformDisplay != nil {
-		eglDpy = eglGetPlatformDisplay(eglPlatformGBMKHR, unsafe.Pointer(gbmDev), nil)
+		eglDpy = eglGetPlatformDisplay(eglPlatformGBMKHR, gbmDev, nil)
 	}
 	if eglDpy == 0 {
-		eglDpy = eglGetDisplay(unsafe.Pointer(gbmDev))
+		eglDpy = eglGetDisplay(gbmDev)
 	}
 	if eglDpy == 0 {
 		return fmt.Errorf("eglGetDisplay failed (%#x)", uint32(eglGetError()))
