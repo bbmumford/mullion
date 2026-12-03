@@ -57,19 +57,16 @@ func TestCompareMarketingVersion(t *testing.T) {
 	}
 }
 
-func TestVersionOKForRelease(t *testing.T) {
-	if err := versionOKForRelease("1.0.0", ""); err != nil {
-		t.Fatal(err)
+// A release checks a marketing version's format only: versions may repeat
+// across builds, whose numbers carry the uniqueness.
+func TestVersionFormatOK(t *testing.T) {
+	for _, v := range []string{"1.0.0", "0.9.0", " 2.3.4 "} {
+		if err := versionFormatOK(v); err != nil {
+			t.Errorf("versionFormatOK(%q) = %v, want nil", v, err)
+		}
 	}
-	// Same or lower marketing version is allowed (build numbers carry uniqueness).
-	if err := versionOKForRelease("1.0.0", "1.0.0"); err != nil {
-		t.Fatal(err)
-	}
-	if err := versionOKForRelease("0.9.0", "1.0.0"); err != nil {
-		t.Fatal(err)
-	}
-	if err := versionOKForRelease("nope", ""); err == nil {
-		t.Fatal("expected invalid")
+	if err := versionFormatOK("nope"); err == nil {
+		t.Error("versionFormatOK(\"nope\") = nil, want an error")
 	}
 }
 

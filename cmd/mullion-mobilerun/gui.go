@@ -103,9 +103,6 @@ func RootView() {
 						for _, p := range pkgs {
 							p := p
 							label := p.Rel
-							if label == "" || label == "." {
-								label = p.ImportPath
-							}
 							if !MenuFilterMatches(label) {
 								continue
 							}

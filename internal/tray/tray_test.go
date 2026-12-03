@@ -43,16 +43,6 @@ func (m *mockSnapshotPlatformTray) updateItem(item menuItemSnapshot) error {
 	return m.updateErr
 }
 
-type mockLegacyUpdaterPlatformTray struct {
-	mockPlatformTray
-	updates []*MenuItem
-}
-
-func (m *mockLegacyUpdaterPlatformTray) UpdateItem(item *MenuItem) error {
-	m.updates = append(m.updates, item)
-	return nil
-}
-
 func (m *mockPlatformTray) Create() error {
 	if m.createErr != nil {
 		return m.createErr
@@ -354,24 +344,6 @@ func TestTray_SetMenuNilWithSnapshotUpdater(t *testing.T) {
 	}
 	if platform.menu != nil {
 		t.Fatalf("platform menu = %v, want nil", platform.menu)
-	}
-}
-
-func TestTray_SetMenuPreservesLegacyUpdaterIdentity(t *testing.T) {
-	t.Parallel()
-
-	platform := &mockLegacyUpdaterPlatformTray{}
-	tray := NewTray(platform)
-	menu := NewMenu()
-	item := menu.Add("Item", nil)
-
-	if err := tray.SetMenu(menu); err != nil {
-		t.Fatalf("SetMenu returned error: %v", err)
-	}
-	item.SetLabel("Updated")
-
-	if len(platform.updates) != 1 || platform.updates[0] != item {
-		t.Fatalf("legacy updates = %v, want canonical item %p", platform.updates, item)
 	}
 }
 

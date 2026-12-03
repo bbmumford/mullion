@@ -34,13 +34,13 @@ func TestVersionListGroupsPlatforms(t *testing.T) {
 }
 
 func TestNormalizeMacOSConfig(t *testing.T) {
-	c := &MacOSConfig{Arch: "amd64"} // legacy
+	c := &MacOSConfig{ArchAMD64: true, SelfDist: true}
 	normalizeMacOSConfig(c)
-	if !c.ArchAMD64 || c.ArchARM64 {
-		t.Fatalf("legacy arch: arm64=%v amd64=%v", c.ArchARM64, c.ArchAMD64)
+	if c.Category != defaultMacOSCategory {
+		t.Fatalf("category = %q, want %q", c.Category, defaultMacOSCategory)
 	}
-	if !c.SelfDist || c.AppStore {
-		t.Fatalf("default outputs: self=%v store=%v", c.SelfDist, c.AppStore)
+	if c.ArchARM64 || c.AppStore {
+		t.Fatalf("normalize chose for the user: arm64=%v store=%v", c.ArchARM64, c.AppStore)
 	}
 	if c.macOSArchLabel() != "amd64" {
 		t.Fatalf("label = %s", c.macOSArchLabel())
@@ -48,6 +48,19 @@ func TestNormalizeMacOSConfig(t *testing.T) {
 	c.ArchARM64 = true
 	if c.macOSArchLabel() != "universal" {
 		t.Fatalf("universal label = %s", c.macOSArchLabel())
+	}
+}
+
+// A config that names no architecture or no output is refused, not filled in.
+func TestMacOSConfigWithoutArchOrOutputIsRefused(t *testing.T) {
+	c := &MacOSConfig{ReleaseDir: "releases"}
+	normalizeMacOSConfig(c)
+	got := map[string]bool{}
+	for _, issue := range validateMacOSFields(App{MacOS: c}) {
+		got[issue.Field] = true
+	}
+	if !got["arch"] || !got["output"] {
+		t.Fatalf("issues = %v, want arch and output refused", got)
 	}
 }
 

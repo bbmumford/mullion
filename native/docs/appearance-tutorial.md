@@ -233,9 +233,8 @@ frame callback. The scheme setters request that frame themselves.
 The scheme supplies application surfaces, all stock widget paint, and the
 common focus color. Its fields are complete values: changing `Surfaces.Panel`
 does not recompute fields such as `TextInput` or `Table`. Start with a preset
-and edit the widget styles you want to customize. `DefaultAccent` and
-`DefaultBackground` are explicit color presets; they do not control widget
-defaults. The theme demo has a live scheme switch:
+and edit the widget styles you want to customize. The theme demo has a live
+scheme switch:
 
 ```sh
 go run ./demos/theme

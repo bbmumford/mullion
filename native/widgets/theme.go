@@ -17,10 +17,6 @@ var (
 	AccentPlastic   = Vec4{190, 20, 80, 0.9}
 )
 
-// DefaultAccent is an accent preset for explicit overrides.
-// Deprecated: set widget colors through CurrentColorScheme.
-var DefaultAccent = AccentBlue
-
 // ButtonPaint holds the HSLA paint for one interaction state. Gradient is an
 // HSLA delta from Background at the top of the face to its bottom. Elevation
 // paints the lip beneath the face. Zero colors are valid, including transparency.
@@ -302,10 +298,6 @@ func ButtonStyleWithAccent(style ButtonStyle, accent Vec4) ButtonStyle {
 	}
 	return style
 }
-
-// DefaultBackground is an off-white preset for explicit surface overrides.
-// Deprecated: set surface colors through CurrentColorScheme.
-var DefaultBackground = Vec4{220, 16, 98, 1}
 
 // AccentOrFallback returns a default fallback when the accent is the zero value
 func AccentOrFallback(accent Vec4, fallback Vec4) Vec4 {

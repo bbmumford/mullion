@@ -1353,7 +1353,6 @@ func doSaveEdit() {
 		editApp.MacOS.Category = strings.TrimSpace(editApp.MacOS.Category)
 		editApp.MacOS.NotaryProfile = strings.TrimSpace(editApp.MacOS.NotaryProfile)
 		editApp.MacOS.ReleaseDir = strings.TrimSpace(editApp.MacOS.ReleaseDir)
-		editApp.MacOS.Arch = "" // legacy field; archs live in ArchARM64/ArchAMD64
 		normalizeMacOSConfig(editApp.MacOS)
 	}
 	if editApp.Linux != nil {

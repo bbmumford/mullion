@@ -224,11 +224,6 @@ type ScrollBarAttrs struct {
 	Thumb func(size Vec2)
 }
 
-// ScrollBarsAttrs is the legacy accent-only config. Prefer ScrollBarAttrs.
-type ScrollBarsAttrs struct {
-	Accent Vec4 // zero value: use the package-level Accent
-}
-
 // ScrollBarFn draws a floating vertical scrollbar for the current container
 // (call after ScrollOnInput). Returns the track id, or nil when no bar is needed.
 // Same contract as ScrollBars / ScrollBarExt.
@@ -276,12 +271,6 @@ func ScrollBars() ContainerId {
 		fn = DefaultScrollBarStyle
 	}
 	return fn()
-}
-
-// ScrollBarsExt is the legacy accent-only entry point (always package default
-// chrome, not DefaultScrollBar). Prefer ScrollBarExt or SetDefaultScrollBar.
-func ScrollBarsExt(attrs ScrollBarsAttrs) ContainerId {
-	return ScrollBarExt(ScrollBarAttrs{Accent: attrs.Accent})
 }
 
 // ScrollBarExt draws a floating scrollbar for the current container.

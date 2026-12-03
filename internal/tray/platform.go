@@ -21,12 +21,6 @@ type PlatformTray interface {
 // On Linux this runs the D-Bus event loop.
 // Call this from the main goroutine after Show().
 
-// MenuItemUpdater dispatches dynamic menu item updates to the native platform.
-// Implemented by platform tray types that support in-place menu item updates.
-type MenuItemUpdater interface {
-	UpdateItem(item *MenuItem) error
-}
-
 // menuItemSnapshotUpdater is the race-free dispatch seam used by built-in
 // platforms. It is deliberately private so snapshots cannot escape tray.
 type menuItemSnapshotUpdater interface {

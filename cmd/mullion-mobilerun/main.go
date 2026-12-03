@@ -34,7 +34,6 @@ func main() {
 	arch := flag.String("arch", "", "android ABI: arm64 (default) or arm")
 	id := flag.String("id", "", "app id / bundle id (default <prefix>.<folder>)")
 	label := flag.String("label", "", "app name / launcher label (default folder name)")
-	name := flag.String("name", "", "alias for -label")
 	icon := flag.String("icon", "", "path to launcher icon image")
 	serial := flag.String("serial", "", "adb device serial")
 	buildOnly := flag.Bool("build-only", false, "android: build APK without install")
@@ -63,7 +62,7 @@ func main() {
 			os.Exit(2)
 		}
 		if err := cliMain(plat, flag.Arg(0), cliFlags{
-			arch: *arch, id: *id, label: firstNonEmpty(*label, *name),
+			arch: *arch, id: *id, label: *label,
 			icon: *icon, serial: *serial, buildOnly: *buildOnly,
 			screencap: *screencap, delay: *delay, logcat: *logcat,
 			team: *team, device: *device, sim: *sim,
@@ -85,13 +84,6 @@ type cliFlags struct {
 	logcat                        bool
 	team                          string
 	device, sim                   bool
-}
-
-func firstNonEmpty(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func cliMain(plat, pkgArg string, f cliFlags) error {

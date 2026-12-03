@@ -114,14 +114,6 @@ func versionFormatOK(candidate string) error {
 	return nil
 }
 
-// versionOKForRelease validates format only. Marketing versions may be reused
-// across builds; monotonicity is enforced on build numbers, not versions.
-// The last argument is ignored (kept for call-site compatibility during migration).
-func versionOKForRelease(candidate, last string) error {
-	_ = last
-	return versionFormatOK(candidate)
-}
-
 // bumpPatchVersion returns major.minor.(patch+1) with suffix dropped.
 // Empty or invalid last → "0.1.0".
 func bumpPatchVersion(last string) string {

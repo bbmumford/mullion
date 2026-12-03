@@ -383,11 +383,11 @@ func TestMenuItem_SetIcon(t *testing.T) {
 	}
 }
 
-func TestSetMenuUpdater_Recursive(t *testing.T) {
+func TestSetMenuSnapshotUpdater_Recursive(t *testing.T) {
 	t.Parallel()
 
 	calls := 0
-	updater := &mockUpdater{onUpdate: func(_ *MenuItem) { calls++ }}
+	updater := snapshotUpdaterFunc(func(menuItemSnapshot) error { calls++; return nil })
 
 	sub := NewMenu()
 	sub.Add("SubItem", nil)
@@ -396,7 +396,7 @@ func TestSetMenuUpdater_Recursive(t *testing.T) {
 	root.Add("Top", nil)
 	root.AddSubmenu("More", sub)
 
-	SetMenuUpdater(root, updater)
+	setMenuSnapshotUpdater(root, updater)
 
 	// 3 items total: "Top", submenu item, "SubItem"
 	// Trigger updates on all.
@@ -409,26 +409,11 @@ func TestSetMenuUpdater_Recursive(t *testing.T) {
 	}
 }
 
-func TestSetMenuUpdater_NilMenu(t *testing.T) {
+func TestSetMenuSnapshotUpdater_NilMenu(t *testing.T) {
 	t.Parallel()
 
 	// Should not panic.
-	SetMenuUpdater(nil, &mockUpdater{})
-}
-
-func TestMenuItemSetUpdaterNilDetachesLegacyUpdater(t *testing.T) {
-	t.Parallel()
-
-	item := NewMenu().Add("item", nil)
-	calls := 0
-	item.SetUpdater(&mockUpdater{onUpdate: func(*MenuItem) { calls++ }})
-	item.SetUpdater(nil)
-
-	item.SetLabel("detached")
-
-	if calls != 0 {
-		t.Fatalf("detached updater calls = %d, want 0", calls)
-	}
+	setMenuSnapshotUpdater(nil, snapshotUpdaterFunc(func(menuItemSnapshot) error { return nil }))
 }
 
 func TestMenuItemUpdateUsesMutationSnapshot(t *testing.T) {
@@ -495,31 +480,6 @@ func TestMenuItemDispatchAllowsReentrantSetter(t *testing.T) {
 	}
 }
 
-func TestLegacyUpdaterPreservesIdentityAndReentrancy(t *testing.T) {
-	t.Parallel()
-
-	item := NewMenu().Add("item", nil)
-	calls := 0
-	item.SetUpdater(&mockUpdater{onUpdate: func(got *MenuItem) {
-		calls++
-		if got != item {
-			t.Errorf("UpdateItem item = %p, want canonical %p", got, item)
-		}
-		if calls == 1 {
-			got.SetDisabled(true)
-		}
-	}})
-
-	item.SetLabel("updated")
-
-	if calls != 2 {
-		t.Fatalf("updater calls = %d, want initial and reentrant mutation", calls)
-	}
-	if !item.IsDisabled() {
-		t.Fatal("reentrant mutation was not retained")
-	}
-}
-
 func TestMenuItemIconSnapshotsOwnBytes(t *testing.T) {
 	t.Parallel()
 
@@ -577,17 +537,5 @@ func (u *blockingSnapshotUpdater) updateItem(item menuItemSnapshot) error {
 		<-u.release
 	}
 	u.observed <- item
-	return nil
-}
-
-// mockUpdater implements MenuItemUpdater for testing.
-type mockUpdater struct {
-	onUpdate func(*MenuItem)
-}
-
-func (u *mockUpdater) UpdateItem(item *MenuItem) error {
-	if u.onUpdate != nil {
-		u.onUpdate(item)
-	}
 	return nil
 }

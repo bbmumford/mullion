@@ -31,12 +31,6 @@ func UseTypiconsFont() {
 
 func init() { UseTypiconsFont() }
 
-// Typicon renders a Typicons IconGlyph (same as Icon; kept for call sites
-// that name the font explicitly). Prefer Icon for new code.
-func Typicon(g IconGlyph, fns ...TextStyleFn) {
-	Icon(g, fns...)
-}
-
 func typicon(r rune) IconGlyph {
 	return IconGlyph{Font: "Typicons", Rune: r}
 }

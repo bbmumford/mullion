@@ -143,16 +143,6 @@ func (item *MenuItem) setUpdater(u menuItemSnapshotUpdater) {
 	item.mu.Unlock()
 }
 
-// SetUpdater wires the legacy pointer-based platform dispatch. Built-in
-// platforms are wired through the snapshot-based seam by Tray.SetMenu.
-func (item *MenuItem) SetUpdater(u MenuItemUpdater) {
-	if u == nil {
-		item.setUpdater(nil)
-		return
-	}
-	item.setUpdater(legacyMenuItemUpdater{updater: u, item: item})
-}
-
 // Menu represents a context menu with a list of items.
 type Menu struct {
 	Items []*MenuItem
@@ -221,31 +211,6 @@ func (m *Menu) AddWithIcon(label string, icon []byte, onClick func()) *MenuItem 
 	}
 	m.Items = append(m.Items, item)
 	return item
-}
-
-// SetMenuUpdater recursively wires the updater on all items in a menu tree.
-func SetMenuUpdater(menu *Menu, u MenuItemUpdater) {
-	if menu == nil {
-		return
-	}
-	for _, item := range menu.Items {
-		item.SetUpdater(u)
-		if item.Type == MenuItemSubmenu && item.Submenu != nil {
-			SetMenuUpdater(item.Submenu, u)
-		}
-	}
-}
-
-// legacyMenuItemUpdater preserves the original pointer-based extension seam,
-// including canonical MenuItem identity. Built-in platforms use snapshots;
-// custom legacy updaters must synchronize direct field reads themselves.
-type legacyMenuItemUpdater struct {
-	updater MenuItemUpdater
-	item    *MenuItem
-}
-
-func (u legacyMenuItemUpdater) updateItem(menuItemSnapshot) error {
-	return u.updater.UpdateItem(u.item)
 }
 
 func setMenuSnapshotUpdater(menu *Menu, u menuItemSnapshotUpdater) {

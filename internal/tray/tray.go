@@ -84,14 +84,12 @@ func (t *Tray) SetTooltip(text string) error {
 	return t.Platform.SetTooltip(text)
 }
 
-// SetMenu stores the menu, wires the MenuItemUpdater (if supported), and forwards to the platform.
+// SetMenu stores the menu, wires the platform's item updater (if it has one),
+// and forwards to the platform.
 func (t *Tray) SetMenu(menu *Menu) error {
 	t.Menu = menu
-	switch updater := t.Platform.(type) {
-	case menuItemSnapshotUpdater:
+	if updater, ok := t.Platform.(menuItemSnapshotUpdater); ok {
 		setMenuSnapshotUpdater(menu, updater)
-	case MenuItemUpdater:
-		SetMenuUpdater(menu, updater)
 	}
 	return t.Platform.SetMenu(menu)
 }

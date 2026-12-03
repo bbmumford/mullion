@@ -204,9 +204,6 @@ type MacOSConfig struct {
 
 	NotaryProfile string `json:"notary_profile,omitempty"` // notarytool profile for post-build Notarize (self-dist)
 	ReleaseDir    string `json:"release_dir"`
-
-	// Arch is legacy single-arch JSON ("arm64"|"amd64"); migrated into Arch* bools on load.
-	Arch string `json:"arch,omitempty"`
 }
 
 // defaultMacOSCategory is used when Category is empty (App Store validation requires it).
@@ -248,23 +245,12 @@ var macOSAppCategories = []struct{ Label, UTI string }{
 	{"Weather", "public.app-category.weather"},
 }
 
-// normalizeMacOSConfig fills defaults and migrates legacy Arch / missing modes.
+// normalizeMacOSConfig fills the App Store category when none is set. The
+// architectures and outputs are the user's choice; validateMacOSFields refuses
+// a config that names none.
 func normalizeMacOSConfig(c *MacOSConfig) {
 	if c == nil {
 		return
-	}
-	if !c.ArchARM64 && !c.ArchAMD64 {
-		switch strings.TrimSpace(c.Arch) {
-		case "amd64", "x86_64":
-			c.ArchAMD64 = true
-		default:
-			c.ArchARM64 = true
-		}
-	}
-	// Clear legacy field once bools are set (kept in JSON only if still written).
-	if !c.SelfDist && !c.AppStore {
-		// Older configs had no flags → self-dist only.
-		c.SelfDist = true
 	}
 	if strings.TrimSpace(c.Category) == "" {
 		c.Category = defaultMacOSCategory

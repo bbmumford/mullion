@@ -14,13 +14,9 @@ import (
 // in .go files. The list is a typing aid, not a precise package graph: false
 // positives are fine; the menu is filterable.
 type MainPkg struct {
-	ImportPath string // unused for display when Rel is set; kept for callers
-	Dir        string // absolute
-	Rel        string // path relative to scan root, for display / config
+	Dir string // absolute
+	Rel string // path relative to scan root, for display / config
 }
-
-// MullionPkg is an alias kept for call-site compatibility.
-type MullionPkg = MainPkg
 
 type pkgCache struct {
 	mu       sync.Mutex

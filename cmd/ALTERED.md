@@ -44,6 +44,12 @@ The note on reading the text in `../native/ALTERED.md` applies here as well:
 where the tools' comments and READMEs say "mullion", they describe what the
 tools are now; who wrote them is go-shirei's authors.
 
+7. **Changed in mullion since the merge.** Forms kept for older configs and
+   callers are removed: the single-architecture `arch` field of a macOS config
+   and the architecture and output a config without them was given (validation
+   refuses such a config), `versionOKForRelease`, and mullion-mobilerun's
+   `MullionPkg`, `MainPkg.ImportPath` and `-name`.
+
 ## The files
 
 Each file compared with its counterpart at the merged commit, after item 1 and
@@ -51,10 +57,10 @@ the name replacement are applied to the upstream text:
 
 | directory | files | unchanged | rewrite only | changed further |
 |---|---:|---:|---:|---:|
-| `mullion-bundle/` | 29 | 13 | 6 | 10 |
+| `mullion-bundle/` | 29 | 10 | 6 | 13 |
 | `mullion-mobilerun/` | 25 | 5 | 8 | 12 |
 | `mullion-web/` | 7 | 2 | 2 | 3 |
-| **total** | **61** | **20** | **16** | **25** |
+| **total** | **61** | **17** | **16** | **28** |
 
 No file here was added for mullion, and the counts leave out this file and
 `COPYING`.
@@ -68,6 +74,14 @@ Changed further (items 2 to 5):
   `gui.go`, `ios_embed.go`, `ios_run.go`, `ios_sims.go`, `main.go`,
   `packages.go`
 - `mullion-web/`: `compiler.go`, `gallery.go`, `main.go`
+
+Changed further since the merge (item 7):
+
+- `mullion-bundle/config.go`, `mullion-bundle/gui.go`,
+  `mullion-bundle/releases_test.go`, `mullion-bundle/version.go`,
+  `mullion-bundle/version_test.go`
+- `mullion-mobilerun/gui.go`, `mullion-mobilerun/main.go`,
+  `mullion-mobilerun/packages.go`
 
 `mullion-web/wasm_exec.js` is the Go Authors' file, unchanged, under the BSD
 licence in [`../licenses/LICENSE.golang`](../licenses/LICENSE.golang).

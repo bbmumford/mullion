@@ -48,6 +48,12 @@ responsible for them.
 What systray had that was not carried is listed in
 [`../../shell/ALTERED.md`](../../shell/ALTERED.md).
 
+9. **Changed in mullion since the merge.** The macOS tests read Objective-C
+   addresses through `cPointer`, which go vet's unsafeptr check accepts. The
+   pointer-based `MenuItemUpdater` seam (`MenuItem.SetUpdater`,
+   `SetMenuUpdater`) is removed; every platform updates items through the
+   snapshot seam `Tray.SetMenu` wires.
+
 ## The files
 
 Each file compared with its counterpart at the merged commit, after item 1 is
@@ -56,8 +62,8 @@ applied to the upstream text:
 | | files |
 |---|---:|
 | unchanged | 0 |
-| item 1 only | 7 |
-| changed further | 6 |
+| item 1 only | 3 |
+| changed further | 10 |
 | added for mullion | 4 |
 | **total** | **17** |
 
@@ -76,3 +82,7 @@ Added for mullion:
 - `darwin/helpers_darwin_test.go`, `darwin/objc_test.go`,
   `darwin/size_darwin_test.go` (item 2)
 - `platform_unsupported.go` (item 8)
+
+Changed further since the merge (item 9):
+
+- `menu.go`, `menu_test.go`, `platform.go`, `tray.go`, `tray_test.go`

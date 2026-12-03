@@ -62,7 +62,10 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    the cache and input tests hold the frame lock, snapshots compare only where
    default and Japanese text resolve to the faces their goldens were drawn with
    (`snap.go`), the text ring's cost test compares two ring sizes, and the
-   colour-paint test follows the installed emoji font's tables.
+   colour-paint test follows the installed emoji font's tables. Forms kept only
+   for older callers are removed: `widgets.ScrollBarsAttrs`, `ScrollBarsExt`,
+   `DefaultAccent`, `DefaultBackground` and `Typicon`;
+   `docs/appearance-tutorial.md` no longer names the presets.
 
 ### Reading the text in this directory
 
@@ -87,7 +90,7 @@ and 2 are applied to the upstream text:
 | `app/` | 36 | 14 | 22 | 0 | 0 |
 | `audio/` | 6 | 6 | 0 | 0 | 0 |
 | `cocoabackend/` | 9 | 0 | 7 | 2 | 0 |
-| `docs/` | 20 | 0 | 19 | 1 | 0 |
+| `docs/` | 20 | 0 | 18 | 2 | 0 |
 | `drive/` | 4 | 0 | 4 | 0 | 0 |
 | `editorfile/` | 2 | 0 | 2 | 0 | 0 |
 | `ext/` | 35 | 12 | 23 | 0 | 0 |
@@ -99,10 +102,10 @@ and 2 are applied to the upstream text:
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 1 | 0 | 0 |
 | `waylandbackend/` | 34 | 0 | 34 | 0 | 0 |
-| `widgets/` | 102 | 17 | 65 | 1 | 19 |
+| `widgets/` | 102 | 17 | 62 | 4 | 19 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 6 | 14 | 0 | 0 |
-| **total** | **493** | **122** | **330** | **19** | **22** |
+| **total** | **493** | **122** | **326** | **23** | **22** |
 
 The counts leave out this file and `COPYING`.
 
@@ -134,10 +137,12 @@ Changed further since the merge (item 8):
 - `glyphcache_color_test.go`, `im_os_test.go`, `images_registry_test.go`,
   `inputcmd_test.go`, `noescape.go`, `snap.go`
 - `cocoabackend/context_darwin.go`
+- `docs/appearance-tutorial.md`
 - `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
   `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
   `gpurender/metal_macos.go`
-- `widgets/textring_test.go`
+- `widgets/scroll.go`, `widgets/textring_test.go`, `widgets/theme.go`,
+  `widgets/typicons.go`
 
 Added for mullion since the merge (item 8):
 
