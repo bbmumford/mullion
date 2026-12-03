@@ -13,6 +13,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 )
 
@@ -508,51 +509,137 @@ func TestTheViewUnderTheCursorAcceptsTheFirstMouse(t *testing.T) {
 	}
 }
 
-// raiseScenario checks that Raise leaves the window KEY. A window that rose but
-// is not key is exactly the state Raise exists to escape: the next click on it
-// is spent activating instead of pressing what it landed on.
+// raiseScenario checks that Raise activates the application and leaves the
+// window KEY. A window that rose but is not key is exactly the state Raise
+// exists to escape: the next click on it is spent activating instead of
+// pressing what it landed on.
+//
+// Whether a background process may become active is the window server's
+// decision: it refuses while the console session is locked, and may refuse
+// while another application holds the user's focus. So the scenario puts the
+// window out and the application in the background, then activates it
+// directly, the way Raise must. Only when the window server refuses that too
+// is the outcome of Raise left unasserted, and even then Raise must have asked
+// for activation, which recordActivationRequests sees. Otherwise the
+// application goes to the background again, so neither an already key window
+// nor an already active application can pass for what Raise does, and Raise
+// must ask for activation, activate the application and make the window key.
 func raiseScenario() string {
 	w, err := NewWithOptions(Options{})
 	if err != nil {
 		return "new error: " + err.Error()
 	}
 	defer w.Destroy()
-	win := w.(*webview).window
-
-	// Order it out first, so "already key" cannot pass for a working Raise.
-	win.Send(sel("orderOut:"), objc.ID(0))
-	if win.Send(sel("isKeyWindow")) != 0 {
-		return "the window is still key after orderOut: the fixture proves nothing"
+	wv := w.(*webview)
+	win, app := wv.window, wv.app
+	active := func() bool { return app.Send(sel("isActive")) != 0 }
+	key := func() bool { return win.Send(sel("isKeyWindow")) != 0 }
+	requests, restore, bad := recordActivationRequests(app)
+	if bad != "" {
+		return bad
 	}
+	defer restore()
 
 	// Activation goes through the window server, which a loaded machine can
-	// keep busy for seconds; the limit only bounds a failing run. The window
-	// can be key only in the active application, and the window server may
-	// keep the user's frontmost application active instead: then Raise is
-	// held to what it controls, putting the window back on screen.
+	// keep busy for seconds; each limit only bounds a failing run.
+	toBackground := func() string {
+		win.Send(sel("orderOut:"), objc.ID(0))
+		app.Send(sel("deactivate"))
+		if !pumpUntil(wv, 10*time.Second, func() bool { return !active() }) {
+			return "the application stayed active after deactivate: the fixture proves nothing"
+		}
+		if key() {
+			return "the window is still key after orderOut: the fixture proves nothing"
+		}
+		return ""
+	}
+
+	if bad := toBackground(); bad != "" {
+		return bad
+	}
+	autorelease(func() { app.Send(sel("activateIgnoringOtherApps:"), true) })
+	if !pumpUntil(wv, 10*time.Second, active) {
+		requests.Store(0)
+		w.Raise()
+		if requests.Load() == 0 {
+			return "Raise did not ask the window server to activate the application"
+		}
+		return "skip: the window server refused to activate this process from the background, so only Raise's request was checked"
+	}
+	if bad := toBackground(); bad != "" {
+		return bad
+	}
+
+	requests.Store(0)
 	w.Raise()
-	if becameKey(w.(*webview), win, 10*time.Second) {
-		return "raise-ok"
-	}
-	if win.Send(sel("isVisible")) == 0 {
+	pumpUntil(wv, 10*time.Second, func() bool { return active() && key() })
+	switch {
+	case requests.Load() == 0:
+		return "Raise did not ask the window server to activate the application"
+	case !active():
+		return "Raise left the application inactive"
+	case win.Send(sel("isVisible")) == 0:
 		return "Raise left the window off screen"
+	case !key():
+		return "Raise left the window not key"
 	}
-	if w.(*webview).app.Send(sel("isActive")) == 0 {
-		return "skip: the window server kept another application active"
-	}
-	return "Raise left the window not key"
+	return "raise-ok"
 }
 
-// becameKey pumps AppKit events until the window is key or limit passes.
-// Raise asks the window server to activate the application, and the window
-// only becomes key once that is processed, so the result is not observable on
-// the line after the call: asserting it there passes or fails depending on how
-// busy the machine is. The scenarios hold the main thread with no run loop of
-// their own, which is why this pumps instead of sleeping.
-func becameKey(w *webview, win objc.ID, limit time.Duration) bool {
+// recordActivationRequests counts calls to the application's activation
+// methods (activateIgnoringOtherApps:, and activate where AppKit has it) by
+// swapping each implementation for one that counts the call and then runs the
+// original. The returned function puts the originals back. The raise scenario
+// needs it because a refused activation leaves no other trace: the application
+// simply stays inactive, as it would if Raise had never asked.
+func recordActivationRequests(app objc.ID) (*atomic.Int32, func(), string) {
+	rt, err := purego.Dlopen("/usr/lib/libobjc.A.dylib", purego.RTLD_LAZY|purego.RTLD_GLOBAL)
+	if err != nil {
+		return nil, nil, "libobjc: " + err.Error()
+	}
+	var getMethod func(cls objc.Class, name objc.SEL) uintptr
+	var setImp func(method uintptr, imp objc.IMP) objc.IMP
+	purego.RegisterLibFunc(&getMethod, rt, "class_getInstanceMethod")
+	purego.RegisterLibFunc(&setImp, rt, "method_setImplementation")
+	cls := objc.Class(app.Send(sel("class")))
+	n := new(atomic.Int32)
+
+	withFlag := getMethod(cls, sel("activateIgnoringOtherApps:"))
+	if withFlag == 0 {
+		return nil, nil, "the application class has no activateIgnoringOtherApps:"
+	}
+	var origWithFlag objc.IMP
+	origWithFlag = setImp(withFlag, objc.NewIMP(func(self objc.ID, cmd objc.SEL, flag uintptr) {
+		n.Add(1)
+		purego.SyscallN(uintptr(origWithFlag), uintptr(self), uintptr(cmd), flag)
+	}))
+	restore := []func(){func() { setImp(withFlag, origWithFlag) }}
+
+	if plain := getMethod(cls, sel("activate")); plain != 0 {
+		var origPlain objc.IMP
+		origPlain = setImp(plain, objc.NewIMP(func(self objc.ID, cmd objc.SEL) {
+			n.Add(1)
+			purego.SyscallN(uintptr(origPlain), uintptr(self), uintptr(cmd))
+		}))
+		restore = append(restore, func() { setImp(plain, origPlain) })
+	}
+	return n, func() {
+		for _, r := range restore {
+			r()
+		}
+	}, ""
+}
+
+// pumpUntil pumps AppKit events until cond holds or limit passes, and reports
+// whether it held. Activation and key status change only once the window
+// server's answer is processed, so they are not observable on the line after
+// the request: asserting there passes or fails depending on how busy the
+// machine is. The scenarios hold the main thread with no run loop of their
+// own, which is why this pumps instead of sleeping.
+func pumpUntil(w *webview, limit time.Duration, cond func() bool) bool {
 	deadline := time.Now().Add(limit)
 	for {
-		if win.Send(sel("isKeyWindow")) != 0 {
+		if cond() {
 			return true
 		}
 		if !time.Now().Before(deadline) {
