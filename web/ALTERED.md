@@ -44,6 +44,14 @@ responsible for them. glaze's `menu` package is
    glaze's `LICENSE` is carried unchanged, beside this file and as
    [`../licenses/LICENSE.glaze`](../licenses/LICENSE.glaze).
 
+8. **Changed in mullion since the merge.** go vet's unsafeptr check passes:
+   `question_linux.go` reads GLib's strings with the WebView's own `cstr`. Tests
+   no longer depend on the machine: the media-origin scenario starts its servers
+   once both are set up, the local-page scenario links its other stylesheet from
+   `testdata/`, and the raise scenario waits longer for the window server and,
+   when it keeps another application active, holds Raise to putting the window
+   back on screen.
+
 ## The files
 
 Each file compared with its counterpart at the merged commit, after item 1 is
@@ -52,10 +60,10 @@ applied to the upstream text:
 | | files |
 |---|---:|
 | unchanged | 1 |
-| item 1 only | 54 |
-| changed further | 6 |
-| added for mullion | 15 |
-| **total** | **76** |
+| item 1 only | 52 |
+| changed further | 8 |
+| added for mullion | 16 |
+| **total** | **77** |
 
 The counts leave out this file and `LICENSE`.
 
@@ -77,3 +85,11 @@ Added for mullion (items 3 to 6):
   `question_windows.go`, `question_unsupported.go`, `question_test.go`
 - `pump_linux.go`, `pump_other.go`
 - `webview_unsupported.go`
+
+Changed further since the merge (item 8):
+
+- `localpage_test.go`, `mediaorigin_test.go`, `webview_darwin_test.go`
+
+Added for mullion since the merge (item 8):
+
+- `testdata/localpage-outside.css`

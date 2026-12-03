@@ -18,30 +18,34 @@ func TestFileContentCacheEviction(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ui.FrameNumber = 5000
-	got := ReadFileContent(path)
-	if string(got) != "hello" {
-		t.Fatalf("got %q", got)
-	}
-	if _, ok := res.filecontent[path]; !ok {
-		t.Fatal("expected path in res.filecontent after read")
-	}
+	// The caches belong to the frame: the file watchers invalidate them under
+	// the frame lock, so the test reads and sweeps them under it too.
+	WithFrameLock(func() {
+		ui.FrameNumber = 5000
+		got := ReadFileContent(path)
+		if string(got) != "hello" {
+			t.Fatalf("got %q", got)
+		}
+		if _, ok := res.filecontent[path]; !ok {
+			t.Fatal("expected path in res.filecontent after read")
+		}
 
-	ui.FrameNumber = 5003 // lastUsed=5000, stale=5001 → prune
-	maybeSweepContentCaches()
-	if _, ok := res.filecontent[path]; ok {
-		t.Fatal("expected path pruned from res.filecontent")
-	}
-	if _, ok := res.filecontentLastUsed[path]; ok {
-		t.Fatal("expected lastUsed cleared")
-	}
+		ui.FrameNumber = 5003 // lastUsed=5000, stale=5001 → prune
+		maybeSweepContentCaches()
+		if _, ok := res.filecontent[path]; ok {
+			t.Fatal("expected path pruned from res.filecontent")
+		}
+		if _, ok := res.filecontentLastUsed[path]; ok {
+			t.Fatal("expected lastUsed cleared")
+		}
 
-	// Reload after prune
-	ui.FrameNumber = 5004
-	got = ReadFileContent(path)
-	if string(got) != "hello" {
-		t.Fatalf("reload got %q", got)
-	}
+		// Reload after prune
+		ui.FrameNumber = 5004
+		got = ReadFileContent(path)
+		if string(got) != "hello" {
+			t.Fatalf("reload got %q", got)
+		}
+	})
 }
 
 func TestFileContentTouchKeepsAlive(t *testing.T) {
@@ -55,15 +59,19 @@ func TestFileContentTouchKeepsAlive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ui.FrameNumber = 6000
-	ReadFileContent(path)
-	ui.FrameNumber = 6002
-	ReadFileContent(path) // touch
-	ui.FrameNumber = 6003
-	maybeSweepContentCaches()
-	if _, ok := res.filecontent[path]; !ok {
-		t.Fatal("touched path should not be pruned")
-	}
+	// The caches belong to the frame: the file watchers invalidate them under
+	// the frame lock, so the test reads and sweeps them under it too.
+	WithFrameLock(func() {
+		ui.FrameNumber = 6000
+		ReadFileContent(path)
+		ui.FrameNumber = 6002
+		ReadFileContent(path) // touch
+		ui.FrameNumber = 6003
+		maybeSweepContentCaches()
+		if _, ok := res.filecontent[path]; !ok {
+			t.Fatal("touched path should not be pruned")
+		}
+	})
 }
 
 func TestDirListingCacheEviction(t *testing.T) {
@@ -72,17 +80,21 @@ func TestDirListingCacheEviction(t *testing.T) {
 	defer func() { contentCachePruneAfterFrames = savedN }()
 
 	dir := t.TempDir()
-	ui.FrameNumber = 7000
-	_ = DirListing(dir)
-	if _, ok := res.direntries[dir]; !ok {
-		t.Fatal("expected dir in res.direntries")
-	}
+	// The caches belong to the frame: the file watchers invalidate them under
+	// the frame lock, so the test reads and sweeps them under it too.
+	WithFrameLock(func() {
+		ui.FrameNumber = 7000
+		_ = DirListing(dir)
+		if _, ok := res.direntries[dir]; !ok {
+			t.Fatal("expected dir in res.direntries")
+		}
 
-	ui.FrameNumber = 7003
-	maybeSweepContentCaches()
-	if _, ok := res.direntries[dir]; ok {
-		t.Fatal("expected dir pruned")
-	}
+		ui.FrameNumber = 7003
+		maybeSweepContentCaches()
+		if _, ok := res.direntries[dir]; ok {
+			t.Fatal("expected dir pruned")
+		}
+	})
 }
 
 // TestReadFileContentAsyncSmokeLargeFile exercises the real async threshold on a
@@ -101,11 +113,12 @@ func TestReadFileContentAsyncSmokeLargeFile(t *testing.T) {
 		t.Skip("need a file >= fileContentAsyncThreshold (see MULLION_SMOKE_LARGE_FILE)")
 	}
 
-	delete(res.filecontent, path)
-	delete(res.filecontentLastUsed, path)
-	delete(res.fileContentLoadID, path)
-	ui.Host.NextFrame.Store(false)
-
+	WithFrameLock(func() {
+		delete(res.filecontent, path)
+		delete(res.filecontentLastUsed, path)
+		delete(res.fileContentLoadID, path)
+		ui.Host.NextFrame.Store(false)
+	})
 	t0 := time.Now()
 	var id0 uint64
 	WithFrameLock(func() {
@@ -165,10 +178,12 @@ func TestReadFileContentAsyncNoRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	delete(res.filecontent, path)
-	delete(res.filecontentLastUsed, path)
-	delete(res.fileContentLoadID, path)
-	ui.Host.NextFrame.Store(false)
+	WithFrameLock(func() {
+		delete(res.filecontent, path)
+		delete(res.filecontentLastUsed, path)
+		delete(res.fileContentLoadID, path)
+		ui.Host.NextFrame.Store(false)
+	})
 
 	// Hold the frame lock across both misses so the bg completion cannot
 	// install between them (it also takes the frame lock).

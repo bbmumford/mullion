@@ -271,6 +271,10 @@ func TestInputCommandUDP(t *testing.T) {
 	if resp != "" {
 		t.Fatalf("udp move = %q, want empty", resp)
 	}
+	// The server handled each datagram under the frame lock before replying.
+	// Taking the lock once orders its writes to the input state before the
+	// tests that follow, which reset that state without the lock.
+	WithFrameLock(func() {})
 }
 
 func TestInputCommandShowFocused(t *testing.T) {

@@ -119,40 +119,44 @@ func TestImageEvictionFreesAndReloads(t *testing.T) {
 	contentCachePruneAfterFrames = 2
 	defer func() { contentCachePruneAfterFrames = savedN }()
 
-	const key = "test-evict-reload"
-	ui.FrameNumber = 1000
-	id1 := UseImage(key, fillRGBA(0x11))
-	if id1 == 0 {
-		t.Fatal("expected id")
-	}
-	if LookupImage(id1) == nil {
-		t.Fatal("live after UseImage")
-	}
+	// The image table and the file caches it reads belong to the frame; the
+	// file watchers write them under the frame lock, so the test works under it.
+	WithFrameLock(func() {
+		const key = "test-evict-reload"
+		ui.FrameNumber = 1000
+		id1 := UseImage(key, fillRGBA(0x11))
+		if id1 == 0 {
+			t.Fatal("expected id")
+		}
+		if LookupImage(id1) == nil {
+			t.Fatal("live after UseImage")
+		}
 
-	// Untouched for prune window → free.
-	ui.FrameNumber = 1003 // lastUsed=1000, stale=1001 → free
-	maybeSweepImages()
-	if LookupImage(id1) != nil {
-		t.Fatalf("id %d should be freed", id1)
-	}
-	if imageIdForKey(key) != 0 {
-		t.Fatal("key should be gone from res.imageKeys")
-	}
-	st := DebugGetImageCacheStats()
-	if st.FreeList < 1 {
-		t.Fatalf("free list empty after free: %+v", st)
-	}
+		// Untouched for prune window → free.
+		ui.FrameNumber = 1003 // lastUsed=1000, stale=1001 → free
+		maybeSweepImages()
+		if LookupImage(id1) != nil {
+			t.Fatalf("id %d should be freed", id1)
+		}
+		if imageIdForKey(key) != 0 {
+			t.Fatal("key should be gone from res.imageKeys")
+		}
+		st := DebugGetImageCacheStats()
+		if st.FreeList < 1 {
+			t.Fatalf("free list empty after free: %+v", st)
+		}
 
-	// Re-register: free-list should reuse the id; pixels come from new rgba.
-	ui.FrameNumber = 1004
-	id2 := UseImage(key, fillRGBA(0x22))
-	if id2 != id1 {
-		t.Fatalf("expected free-list reuse of id %d, got %d", id1, id2)
-	}
-	data := LookupImage(id2)
-	if data == nil || data.Pix[0] != 0x22 {
-		t.Fatal("reload should install new pixels")
-	}
+		// Re-register: free-list should reuse the id; pixels come from new rgba.
+		ui.FrameNumber = 1004
+		id2 := UseImage(key, fillRGBA(0x22))
+		if id2 != id1 {
+			t.Fatalf("expected free-list reuse of id %d, got %d", id1, id2)
+		}
+		data := LookupImage(id2)
+		if data == nil || data.Pix[0] != 0x22 {
+			t.Fatal("reload should install new pixels")
+		}
+	})
 }
 
 func TestImageEvictionSkipsTouched(t *testing.T) {
@@ -160,15 +164,19 @@ func TestImageEvictionSkipsTouched(t *testing.T) {
 	contentCachePruneAfterFrames = 2
 	defer func() { contentCachePruneAfterFrames = savedN }()
 
-	ui.FrameNumber = 2000
-	id := UseImage("test-evict-touch", fillRGBA(0x33))
-	ui.FrameNumber = 2002
-	touchImage(id) // keep alive
-	ui.FrameNumber = 2003
-	maybeSweepImages()
-	if LookupImage(id) == nil {
-		t.Fatal("touched image should not be freed")
-	}
+	// The image table and the file caches it reads belong to the frame; the
+	// file watchers write them under the frame lock, so the test works under it.
+	WithFrameLock(func() {
+		ui.FrameNumber = 2000
+		id := UseImage("test-evict-touch", fillRGBA(0x33))
+		ui.FrameNumber = 2002
+		touchImage(id) // keep alive
+		ui.FrameNumber = 2003
+		maybeSweepImages()
+		if LookupImage(id) == nil {
+			t.Fatal("touched image should not be freed")
+		}
+	})
 }
 
 func TestShadowKeyDoesNotCollideWithStringKey(t *testing.T) {

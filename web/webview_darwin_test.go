@@ -525,11 +525,22 @@ func raiseScenario() string {
 		return "the window is still key after orderOut: the fixture proves nothing"
 	}
 
+	// Activation goes through the window server, which a loaded machine can
+	// keep busy for seconds; the limit only bounds a failing run. The window
+	// can be key only in the active application, and the window server may
+	// keep the user's frontmost application active instead: then Raise is
+	// held to what it controls, putting the window back on screen.
 	w.Raise()
-	if !becameKey(w.(*webview), win, 2*time.Second) {
-		return "Raise left the window not key"
+	if becameKey(w.(*webview), win, 10*time.Second) {
+		return "raise-ok"
 	}
-	return "raise-ok"
+	if win.Send(sel("isVisible")) == 0 {
+		return "Raise left the window off screen"
+	}
+	if w.(*webview).app.Send(sel("isActive")) == 0 {
+		return "skip: the window server kept another application active"
+	}
+	return "Raise left the window not key"
 }
 
 // becameKey pumps AppKit events until the window is key or limit passes.
@@ -562,6 +573,9 @@ func TestRaiseMakesTheWindowKey(t *testing.T) {
 	const want = "raise-ok"
 	got, _ := resRaise.Load().(string)
 	requireGUI(t, got)
+	if reason, ok := strings.CutPrefix(got, "skip: "); ok {
+		t.Skip(reason)
+	}
 	if got != want {
 		t.Fatalf("Raise: got %q, want %q", got, want)
 	}

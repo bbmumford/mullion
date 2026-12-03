@@ -160,17 +160,24 @@ func TestTextRingChunkBoundaries(t *testing.T) {
 	}
 }
 
-// TestTextRingFloodAppendCost fills past capacity and checks that append cost
-// stays flat (no O(n) starts-slice copies). Run with -v to see the timings:
+// TestTextRingFloodAppendCost fills rings past capacity and checks that an
+// append does no work in proportion to what the ring holds (no starts-slice
+// copies once full). Once full, an append allocates nothing. A ring 64 times
+// larger must append a chunk at a cost of the same order: a copy of the line
+// starts would scale the cost with the ring, while memory caches alone stay
+// within a few times. Each cost is the best of five timed runs, so a burst of
+// load lengthens a run without deciding the outcome, and the ratio cancels
+// the machine's speed and the race detector's overhead. Run with -v to see
+// the timings:
 //
-//	go test ./experimental_widgets -run TestTextRingFloodAppendCost -v
+//	go test ./native/widgets -run TestTextRingFloodAppendCost -v
 func TestTextRingFloodAppendCost(t *testing.T) {
 	const (
-		byteCap  = 1 << 20 // 1 MiB — fast in CI, still exercises wrap
-		maxLines = 64 << 10
+		smallCap = 64 << 10 // bytes; lines are capped at a byte count's eighth so bytes bind first
+		scale    = 64
 		chunkN   = 256 // bytes per Append, with newlines
+		rounds   = 2000
 	)
-	r := NewTextRingSize(byteCap, maxLines)
 
 	// build a chunk of ~chunkN bytes of short lines
 	var chunk []byte
@@ -178,37 +185,40 @@ func TestTextRingFloodAppendCost(t *testing.T) {
 		chunk = fmt.Appendf(chunk, "flood-%d-xxxxxxxx\n", len(chunk))
 	}
 
-	timeN := func(n int) time.Duration {
-		t0 := time.Now()
-		for i := 0; i < n; i++ {
+	steadyCost := func(byteCap int) (time.Duration, *TextRing) {
+		r := NewTextRingSize(byteCap, byteCap/8)
+		for i := 0; i < (byteCap/len(chunk))*2; i++ { // fill to capacity and wrap
 			r.Append(chunk)
 		}
-		return time.Since(t0)
+		if r.Bytes() > int64(byteCap) {
+			t.Fatalf("Bytes=%d > Cap=%d", r.Bytes(), byteCap)
+		}
+		if r.DroppedLines() == 0 && r.Bytes() < int64(byteCap)/2 {
+			t.Fatalf("expected to be near/full after fill; Bytes=%d dropped=%d", r.Bytes(), r.DroppedLines())
+		}
+		if n := testing.AllocsPerRun(200, func() { r.Append(chunk) }); n != 0 {
+			t.Fatalf("a full ring of %d bytes allocates %v times per append, want 0", byteCap, n)
+		}
+		best := time.Duration(-1)
+		for run := 0; run < 5; run++ {
+			t0 := time.Now()
+			for i := 0; i < rounds; i++ {
+				r.Append(chunk)
+			}
+			if d := time.Since(t0) / rounds; best < 0 || d < best {
+				best = d
+			}
+		}
+		return best, r
 	}
 
-	// warm / fill to capacity
-	fill := timeN((byteCap / len(chunk)) * 2)
-	if r.Bytes() > int64(byteCap) {
-		t.Fatalf("Bytes=%d > Cap=%d", r.Bytes(), byteCap)
-	}
-	if r.DroppedLines() == 0 && r.Bytes() < int64(byteCap)/2 {
-		t.Fatalf("expected to be near/full after fill; Bytes=%d dropped=%d", r.Bytes(), r.DroppedLines())
-	}
-
-	const rounds = 4000
-	warm := timeN(200) // steady-state warm-up (discard)
-	_ = warm
-	steady := timeN(rounds)
-
-	per := steady / rounds
-	t.Logf("fill %d chunks in %v; steady %d chunks in %v (%v/chunk); Bytes=%d Len=%d droppedLines=%d",
-		(byteCap/len(chunk))*2, fill, rounds, steady, per, r.Bytes(), r.Len(), r.DroppedLines())
-
-	// Before the ring-starts fix this blew past milliseconds/chunk once full.
-	// A healthy append of 256B should be well under 50µs even on a slow CI box.
-	const budget = 50 * time.Microsecond
-	if per > budget {
-		t.Fatalf("steady append too slow: %v/chunk (budget %v) — starts ring likely copying", per, budget)
+	small, _ := steadyCost(smallCap)
+	large, r := steadyCost(smallCap * scale)
+	t.Logf("steady append per chunk: %v at %d bytes, %v at %d bytes; Bytes=%d Len=%d droppedLines=%d",
+		small, smallCap, large, smallCap*scale, r.Bytes(), r.Len(), r.DroppedLines())
+	if large > 24*small {
+		t.Fatalf("append cost grows with the ring: %v per chunk at %d bytes against %v at %d bytes — starts ring likely copying",
+			large, smallCap*scale, small, smallCap)
 	}
 
 	// spot-check boundaries after flood: every line non-empty-ish and LineID contiguous

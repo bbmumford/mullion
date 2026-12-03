@@ -58,7 +58,11 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    (one copy for Metal and GL in `gpurender/cpointer.go`), GL attribute offsets
    and the GBM device handle are passed as integers, and `noescape` reads its
    pointer back through the uintptr's address (`noescape_test.go` holds the
-   attribute builders at no allocation).
+   attribute builders at no allocation). Tests no longer depend on the machine:
+   the cache and input tests hold the frame lock, snapshots compare only where
+   default and Japanese text resolve to the faces their goldens were drawn with
+   (`snap.go`), the text ring's cost test compares two ring sizes, and the
+   colour-paint test follows the installed emoji font's tables.
 
 ### Reading the text in this directory
 
@@ -78,7 +82,7 @@ and 2 are applied to the upstream text:
 
 | directory | files | unchanged | items 1–2 only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| (top level) | 86 | 0 | 83 | 1 | 2 |
+| (top level) | 86 | 0 | 78 | 6 | 2 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
 | `app/` | 36 | 14 | 22 | 0 | 0 |
 | `audio/` | 6 | 6 | 0 | 0 | 0 |
@@ -95,10 +99,10 @@ and 2 are applied to the upstream text:
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 1 | 0 | 0 |
 | `waylandbackend/` | 34 | 0 | 34 | 0 | 0 |
-| `widgets/` | 102 | 17 | 66 | 0 | 19 |
+| `widgets/` | 102 | 17 | 65 | 1 | 19 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 6 | 14 | 0 | 0 |
-| **total** | **493** | **122** | **336** | **13** | **22** |
+| **total** | **493** | **122** | **330** | **19** | **22** |
 
 The counts leave out this file and `COPYING`.
 
@@ -127,11 +131,13 @@ Added for mullion (item 5):
 
 Changed further since the merge (item 8):
 
-- `noescape.go`
+- `glyphcache_color_test.go`, `im_os_test.go`, `images_registry_test.go`,
+  `inputcmd_test.go`, `noescape.go`, `snap.go`
 - `cocoabackend/context_darwin.go`
 - `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
   `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
   `gpurender/metal_macos.go`
+- `widgets/textring_test.go`
 
 Added for mullion since the merge (item 8):
 

@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/go-text/typesetting/font/opentype"
 )
 
 func appleColorEmojiPath() string {
@@ -50,8 +52,21 @@ func TestColorPaintOnlySkipsCOLR(t *testing.T) {
 	if fid == 0 {
 		t.Fatal("Noto Color Emoji registered but not found in face list")
 	}
-	if !GetFace(fid).colorPaintOnly {
-		t.Fatal("COLR-only Noto Color Emoji must be colorPaintOnly")
+	// Google's release of Noto Color Emoji is COLR vectors only; the Linux
+	// distributions ship its CBDT bitmap build under the same family name.
+	// Only the first is color-paint-only.
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	lds, err := opentype.NewLoaders(f)
+	if err != nil || len(lds) == 0 {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	bitmaps := lds[0].HasTable(opentype.MustNewTag("CBDT"))
+	if got := GetFace(fid).colorPaintOnly; got == bitmaps {
+		t.Fatalf("%s (CBDT bitmaps: %v): colorPaintOnly = %v, want %v", path, bitmaps, got, !bitmaps)
 	}
 }
 

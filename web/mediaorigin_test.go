@@ -49,7 +49,9 @@ navigator.mediaDevices.enumerateDevices().then(function(ds) {
 </script>`, report)
 		}
 	})
-	top = httptest.NewServer(handler)
+	// Top's handler reads other and other's URL, so top serves only once
+	// both are set.
+	top = httptest.NewUnstartedServer(handler)
 	defer top.Close()
 	other = httptest.NewUnstartedServer(handler)
 	l, err := net.Listen("tcp", "localhost:0")
@@ -62,6 +64,7 @@ navigator.mediaDevices.enumerateDevices().then(function(ds) {
 	_, port, _ := net.SplitHostPort(l.Addr().String())
 	otherURL := "http://localhost:" + port
 	other.URL = otherURL
+	top.Start()
 
 	var asked []string
 	name := strings.NewReplacer(top.URL, "TOP", otherURL, "OTHER").Replace

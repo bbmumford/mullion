@@ -150,8 +150,29 @@ func pendingPosts(t *testing.T) []uintptr {
 	return ids
 }
 
+// requirePlatformQueue skips where Post has no platform queue to register
+// with (Linux without libglib-2.0): Post then hands the work to Do, which it
+// checks, and nothing waits in the registry for a platform callback.
+func requirePlatformQueue(t *testing.T) {
+	t.Helper()
+	probe := false
+	Post(func() { probe = true })
+	if ids := pendingPosts(t); len(ids) > 0 {
+		for _, id := range ids {
+			runPosted(id)
+		}
+		return
+	}
+	Drain()
+	if !probe {
+		t.Fatal("with no platform queue, Post neither registered the work nor queued it for Drain")
+	}
+	t.Skip("no platform queue here (on Linux, libglib-2.0 is missing): Post queues the work for Drain")
+}
+
 func TestPostRegistersWorkAndRunsItExactlyOnce(t *testing.T) {
 	t.Cleanup(func() { SetWake(nil); Drain() })
+	requirePlatformQueue(t)
 
 	var ran int
 	Post(func() { ran++ })
@@ -174,6 +195,7 @@ func TestPostRegistersWorkAndRunsItExactlyOnce(t *testing.T) {
 
 func TestPostKeepsEachCallSeparate(t *testing.T) {
 	t.Cleanup(func() { SetWake(nil); Drain() })
+	requirePlatformQueue(t)
 
 	var got []int
 	for i := 1; i <= 5; i++ {

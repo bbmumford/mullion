@@ -153,9 +153,20 @@ func CompareImage(name, goldenPath string, img *image.RGBA) SnapResult {
 	return r
 }
 
+// The goldens under testdata/snapshots are drawn with Noto Sans for default
+// text and Noto Sans JP for Japanese. Where either resolves to another face,
+// the glyphs of a render differ from its golden, which measures the machine's
+// fonts rather than the code, so Snapshot skips there and names the face it
+// found.
+const (
+	snapshotFontFile    = "NotoSans-Regular.ttf"
+	snapshotCJKFontStem = "NotoSansJP-"
+)
+
 // Snapshot renders fn at the given logical size, compares against
 // testdata/snapshots/<name>.png, and calls ReportSnap with the outcome.
-// Skips (Status SnapSkip) when the host has no usable fonts.
+// Skips (Status SnapSkip) when the host has no usable fonts, or when its
+// default or Japanese text is not drawn with the goldens' faces.
 //
 // Each invocation renders inside a fresh pointer-scoped container so every
 // snapshot is a fresh app launch: stable identity across the invocation's
@@ -168,6 +179,17 @@ func Snapshot(testName, name string, w, h int, fn FrameFn) SnapResult {
 	shaped := ShapeText("alpha", DefaultTextStyle())
 	if len(shaped.Lines) != 1 || len(shaped.Lines[0].Segments) == 0 {
 		r := SnapResult{Name: name, Status: SnapSkip, Reason: "no usable system fonts for text shaping"}
+		ReportSnap(testName, r)
+		return r
+	}
+	if face := GetFace(shaped.Lines[0].Segments[0].font).Filepath; filepath.Base(face) != snapshotFontFile {
+		r := SnapResult{Name: name, Status: SnapSkip, Reason: fmt.Sprintf("snapshots are drawn with %s; default text here resolves to %q", snapshotFontFile, face)}
+		ReportSnap(testName, r)
+		return r
+	}
+	cjk, _ := FallbackFontFor('日', DefaultFontAspect())
+	if face := GetFace(cjk).Filepath; !strings.HasPrefix(filepath.Base(face), snapshotCJKFontStem) {
+		r := SnapResult{Name: name, Status: SnapSkip, Reason: fmt.Sprintf("snapshots draw Japanese with %s*; it resolves here to %q", snapshotCJKFontStem, face)}
 		ReportSnap(testName, r)
 		return r
 	}

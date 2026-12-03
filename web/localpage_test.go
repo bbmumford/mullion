@@ -41,18 +41,16 @@ setTimeout(function() { new Image().src = "/r?v=after%3D" + location.protocol; }
 		return "tempdir: " + err.Error()
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	outside, err := os.MkdirTemp("", "glaze_outside")
+	// The other stylesheet is a file of this package's testdata, not a
+	// temporary one: WebKit's content process may read the user's temporary
+	// directory, where the page lives, whatever read scope the page is given.
+	outside, err := filepath.Abs(filepath.Join("testdata", "localpage-outside.css"))
 	if err != nil {
-		return "tempdir: " + err.Error()
-	}
-	defer func() { _ = os.RemoveAll(outside) }()
-	err = os.WriteFile(filepath.Join(outside, "outside.css"), []byte("body { color: rgb(4, 5, 6) }"), 0o600)
-	if err != nil {
-		return "write: " + err.Error()
+		return "abs: " + err.Error()
 	}
 	page := filepath.Join(dir, "index.html")
 	html := `<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="file://` + filepath.Join(outside, "outside.css") + `"></head><body><script>
+<link rel="stylesheet" href="file://` + outside + `"></head><body><script>
 function report(v) { new Image().src = "` + srv.URL + `/r?v=" + encodeURIComponent(v); }
 window.onload = function() {
 	var cs = getComputedStyle(document.body);
