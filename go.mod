@@ -14,7 +14,7 @@ require (
 	github.com/jezek/xgb v1.1.1
 	go.hasen.dev/generic v0.1.8
 	go.hasen.dev/udplib v0.1.0
-	golang.org/x/image v0.43.0
+	golang.org/x/image v0.45.0
 	golang.org/x/sys v0.47.0
-	golang.org/x/text v0.38.0
+	golang.org/x/text v0.41.0
 )
