@@ -53,7 +53,9 @@ func TestClipboardReplacementEvents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer r.Close()
+		defer func() {
+			_ = r.Close()
+		}()
 		mime := clipMimes[0]
 		payload := make([]byte, 12+(len(mime)+4)&^3)
 		binary.LittleEndian.PutUint32(payload, uint32(source.Id()))
@@ -61,14 +63,16 @@ func TestClipboardReplacementEvents(t *testing.T) {
 		binary.LittleEndian.PutUint32(payload[8:], uint32(len(mime)+1))
 		copy(payload[12:], mime)
 		_, _, err = peer.WriteMsgUnix(payload, syscall.UnixRights(int(w.Fd())), nil)
-		w.Close()
+		_ = w.Close()
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := ctx.RunTimeout(time.Second); err != nil {
 			t.Fatal(err)
 		}
-		r.SetReadDeadline(time.Now().Add(time.Second))
+		if err := r.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+			t.Fatal(err)
+		}
 		got, err := io.ReadAll(r)
 		want := "first copy"
 		if source == second {

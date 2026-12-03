@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // FuzzyPathFinderAttrs configures FuzzyPathFinderExt — a Cmd+P-style
@@ -79,11 +79,11 @@ func fuzzyPathFinder(text *string, attrs FuzzyPathFinderAttrs, scheme ColorSchem
 		}
 	}
 
-	st := Use[fuzzyPathFinderState]("fuzzy-path-finder")
+	st := native.Use[fuzzyPathFinderState]("fuzzy-path-finder")
 
-	Container(Attrs(Row, CrossMid, Gap(8), Expand), func() {
-		NextAccessRole("group")
-		AssignAccess()
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Expand), func() {
+		native.NextAccessRole("group")
+		native.AssignAccess()
 		input := DefaultTextInputAttrs()
 		input.NoAutoFocus = attrs.NoAutoFocus
 		if attrs.MinWidth > 0 {
@@ -95,7 +95,7 @@ func fuzzyPathFinder(text *string, attrs FuzzyPathFinderAttrs, scheme ColorSchem
 		if text != nil && *text != "" && attrs.Dirs && !attrs.Files && !pathIsDir(*text) {
 			focus = scheme.List.Error
 		}
-		Container(Attrs(Expand), func() {
+		native.Container(native.Attrs(native.Expand), func() {
 			TextInputStyled(text, input, scheme.TextInput, focus)
 		})
 		if ButtonStyled("Find…", ButtonAttrs{}, DefaultCtrlButtonLook(), scheme.Buttons.Default, scheme.FocusRing) {
@@ -114,8 +114,8 @@ func fuzzyPathFinder(text *string, attrs FuzzyPathFinderAttrs, scheme ColorSchem
 		*st = fuzzyPathFinderState{}
 	}
 
-	ModalStyled(attrs.Width, closeDialog, ModalStyleForScheme(scheme), func() {
-		Label(attrs.Title, FontSize(13), FontWeight(WeightBold), TextColorVec(scheme.List.Surface.Text))
+	native.ModalStyled(attrs.Width, closeDialog, ModalStyleForScheme(scheme), func() {
+		native.Label(attrs.Title, native.FontSize(13), native.FontWeight(native.WeightBold), native.TextColorVec(scheme.List.Surface.Text))
 
 		indexed, ready, scanErr := fuzzyIndexSnapshot(st.root)
 		picked := ""
@@ -229,7 +229,7 @@ func ensureFuzzyIndex(root string, showHidden, dirs, files bool) {
 		globalFuzzyIndex.files == files
 	if same {
 		if !globalFuzzyIndex.ready {
-			RequestNextFrame()
+			native.RequestNextFrame()
 		}
 		return
 	}
@@ -243,7 +243,7 @@ func ensureFuzzyIndex(root string, showHidden, dirs, files bool) {
 	globalFuzzyIndex.err = nil
 	globalFuzzyIndex.ready = false
 	go scanFuzzyIndexBFS(gen, root, showHidden, dirs, files)
-	RequestNextFrame()
+	native.RequestNextFrame()
 }
 
 func fuzzyIndexSnapshot(root string) (paths []string, ready bool, err error) {
@@ -253,7 +253,7 @@ func fuzzyIndexSnapshot(root string) (paths []string, ready bool, err error) {
 		return nil, false, nil
 	}
 	if !globalFuzzyIndex.ready {
-		RequestNextFrame()
+		native.RequestNextFrame()
 	}
 	return append([]string(nil), globalFuzzyIndex.paths...), globalFuzzyIndex.ready, globalFuzzyIndex.err
 }
@@ -271,7 +271,7 @@ func fuzzyPublish(gen uint64, batch []string, done bool, scanErr error) bool {
 		globalFuzzyIndex.err = scanErr
 		globalFuzzyIndex.ready = true
 	}
-	RequestNextFrame()
+	native.RequestNextFrame()
 	return true
 }
 

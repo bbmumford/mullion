@@ -9,7 +9,7 @@ package widgets
 import (
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 type editKeyOpts struct {
@@ -65,8 +65,8 @@ func sanitizeSingleLine(s string) string { return sanitizeEditText(s, false) }
 // editPrimaryMod is the platform shortcut modifier (Cmd on Apple hosts,
 // Ctrl elsewhere). Prefers Host.PrimaryMod so web backends can report the
 // browser OS; falls back to GOOS via native.PrimaryMod.
-func editPrimaryMod() Modifiers {
-	return PrimaryMod()
+func editPrimaryMod() native.Modifiers {
+	return native.PrimaryMod()
 }
 
 // decodeEditKeys turns one frame's key/modifiers/typed-text into edit
@@ -82,52 +82,52 @@ func editPrimaryMod() Modifiers {
 // directly (mac laptops send them for fn+Left/Right). Arrow chords outside
 // the rule (e.g. Cmd+Alt+Left) do nothing rather than falling back to a
 // char step.
-func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers, opts editKeyOpts) (cmds []_EditCommand) {
-	if primary == ModCtrl {
+func decodeEditKeys(key native.KeyCode, mods native.Modifiers, text string, primary native.Modifiers, opts editKeyOpts) (cmds []_EditCommand) {
+	if primary == native.ModCtrl {
 		switch {
-		case key == KeyInsert && mods == ModShift:
+		case key == native.KeyInsert && mods == native.ModShift:
 			return []_EditCommand{{Op: _EditPaste}}
-		case key == KeyInsert && mods == ModCtrl:
+		case key == native.KeyInsert && mods == native.ModCtrl:
 			return []_EditCommand{{Op: _EditCopy}}
-		case key == KeyDeleteForward && mods == ModShift:
+		case key == native.KeyDeleteForward && mods == native.ModShift:
 			return []_EditCommand{{Op: _EditCut}}
 		}
 	}
 
 	if mods == primary {
 		switch key {
-		case KeyV:
+		case native.KeyV:
 			cmds = append(cmds, _EditCommand{Op: _EditPaste})
-		case KeyC:
+		case native.KeyC:
 			cmds = append(cmds, _EditCommand{Op: _EditCopy})
-		case KeyX:
+		case native.KeyX:
 			cmds = append(cmds, _EditCommand{Op: _EditCut})
-		case KeyA:
+		case native.KeyA:
 			cmds = append(cmds, _EditCommand{Op: _EditSelectAll})
-		case KeyZ:
+		case native.KeyZ:
 			cmds = append(cmds, _EditCommand{Op: _EditUndo})
-		case KeyY:
-			if primary == ModCtrl { // Ctrl+Y redo, the win/linux convention
+		case native.KeyY:
+			if primary == native.ModCtrl { // Ctrl+Y redo, the win/linux convention
 				cmds = append(cmds, _EditCommand{Op: _EditRedo})
 			}
 		}
 	}
-	if mods == primary|ModShift && key == KeyZ {
+	if mods == primary|native.ModShift && key == native.KeyZ {
 		cmds = append(cmds, _EditCommand{Op: _EditRedo})
 	}
 
-	extend := mods&ModShift != 0
-	motion := mods &^ ModShift
-	word := motion == ModAlt || (primary == ModCtrl && motion == ModCtrl)
-	lineEdge := primary == ModCmd && motion == ModCmd
-	documentEdge := primary == ModCtrl && motion == ModCtrl
+	extend := mods&native.ModShift != 0
+	motion := mods &^ native.ModShift
+	word := motion == native.ModAlt || (primary == native.ModCtrl && motion == native.ModCtrl)
+	lineEdge := primary == native.ModCmd && motion == native.ModCmd
+	documentEdge := primary == native.ModCtrl && motion == native.ModCtrl
 
 	emit := func(op _EditOp) {
 		cmds = append(cmds, _EditCommand{Op: op, Extend: extend})
 	}
 
 	switch key {
-	case KeyLeft:
+	case native.KeyLeft:
 		switch {
 		case lineEdge:
 			emit(_EditMoveLineStart)
@@ -136,7 +136,7 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		case motion == 0:
 			emit(_EditMoveLeft)
 		}
-	case KeyRight:
+	case native.KeyRight:
 		switch {
 		case lineEdge:
 			emit(_EditMoveLineEnd)
@@ -145,19 +145,19 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		case motion == 0:
 			emit(_EditMoveRight)
 		}
-	case KeyHome:
+	case native.KeyHome:
 		if documentEdge {
 			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: 0, Extend: extend})
 		} else {
 			emit(_EditMoveLineStart)
 		}
-	case KeyEnd:
+	case native.KeyEnd:
 		if documentEdge {
 			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: int(^uint(0) >> 1), Extend: extend})
 		} else {
 			emit(_EditMoveLineEnd)
 		}
-	case KeyUp:
+	case native.KeyUp:
 		switch {
 		case opts.VerticalMotion && motion == primary:
 			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: 0, Extend: extend})
@@ -166,7 +166,7 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		case opts.UpDownLineEdges && motion == 0:
 			emit(_EditMoveLineStart)
 		}
-	case KeyDown:
+	case native.KeyDown:
 		switch {
 		case opts.VerticalMotion && motion == primary:
 			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: int(^uint(0) >> 1), Extend: extend})
@@ -175,7 +175,7 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		case opts.UpDownLineEdges && motion == 0:
 			emit(_EditMoveLineEnd)
 		}
-	case KeyEnter:
+	case native.KeyEnter:
 		if opts.Newlines && mods == 0 {
 			cmds = append(cmds, _EditCommand{Op: _EditInsert, Text: "\n"})
 		}
@@ -183,7 +183,7 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		// newlines from backends that report both and keeps modified
 		// Enter chords unbound for app-level submit conventions.
 		text = ""
-	case KeyDeleteBackward:
+	case native.KeyDeleteBackward:
 		switch {
 		case lineEdge:
 			emit(_EditDeleteToLineStart)
@@ -192,7 +192,7 @@ func decodeEditKeys(key KeyCode, mods Modifiers, text string, primary Modifiers,
 		case motion == 0:
 			emit(_EditDeleteBackward)
 		}
-	case KeyDeleteForward:
+	case native.KeyDeleteForward:
 		switch {
 		case word:
 			emit(_EditDeleteWordForward)

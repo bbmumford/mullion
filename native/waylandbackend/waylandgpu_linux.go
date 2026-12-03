@@ -66,7 +66,7 @@ func tryInitGPU() {
 					break
 				}
 			}
-			fb.Destroy()
+			_ = fb.Destroy()
 			if !fb.Done() {
 				perfLog("[wl] GPU skipped: incomplete surface feedback")
 				return
@@ -225,21 +225,21 @@ func dmabufBuffer(t *gpurender.Target) (*wl.Buffer, error) {
 		fd, off, stride := t.Plane(i)
 		if err := p.Add(uintptr(fd), uint32(i), uint32(off), uint32(stride),
 			uint32(mod>>32), uint32(mod)); err != nil {
-			p.Destroy()
+			_ = p.Destroy()
 			return nil, err
 		}
 	}
 	w, h := t.Size()
 	if err := p.Create(int32(w), int32(h), t.Format(), 0); err != nil {
-		p.Destroy()
+		_ = p.Destroy()
 		return nil, err
 	}
 	if err := wlclient.DisplayRoundtrip(disp); err != nil {
-		p.Destroy()
+		_ = p.Destroy()
 		return nil, err
 	}
 	buf, err := p.Buffer()
-	p.Destroy()
+	_ = p.Destroy()
 	if err != nil {
 		return nil, fmt.Errorf("%w (format=%#x modifier=%#x planes=%d)",
 			err, t.Format(), t.Modifier(), t.Planes())

@@ -1,7 +1,7 @@
 package widgets
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // a LogView line index, used as the per-row container key when LineID is unavailable
@@ -27,7 +27,7 @@ type _LogLineNo int
 // Appends from background goroutines must happen under the frame lock
 // (native.WithFrameLock) followed by native.RequestNextFrame. A nil ring
 // draws an empty view.
-func LogView(ring *TextRing, attrs TextStyleAttrs) {
+func LogView(ring *TextRing, attrs native.TextStyleAttrs) {
 	LogViewExt(ring, attrs, nil, nil)
 }
 
@@ -43,21 +43,21 @@ type LogViewProbe struct {
 
 // LogViewExt is LogView with optional listKey (for command addressing) and
 // probe (per-frame scroll/pin readbacks). Either may be nil.
-func LogViewExt(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewProbe) {
+func LogViewExt(ring *TextRing, attrs native.TextStyleAttrs, listKey any, probe *LogViewProbe) {
 	logView(ring, attrs, listKey, probe, CurrentColorScheme.Log, ScrollBars)
 }
 
 // LogViewStyled supplies literal selection, copy-control, and scrollbar colors.
 // attrs supplies the log text style.
-func LogViewStyled(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewProbe, style LogStyle) {
+func LogViewStyled(ring *TextRing, attrs native.TextStyleAttrs, listKey any, probe *LogViewProbe, style LogStyle) {
 	logView(ring, attrs, listKey, probe, style, scrollBarWithStyle(style.ScrollBar))
 }
 
-func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewProbe, style LogStyle, scrollBar ScrollBarFn) {
+func logView(ring *TextRing, attrs native.TextStyleAttrs, listKey any, probe *LogViewProbe, style LogStyle, scrollBar ScrollBarFn) {
 	if ring == nil {
 		ring = &TextRing{}
 	}
-	Container(Attrs(Viewport, NoAnimate), func() {
+	native.Container(native.Attrs(native.Viewport, native.NoAnimate), func() {
 		var vpad = attrs.FontSize / 4
 
 		type logViewState struct {
@@ -72,7 +72,7 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 			lastN       int
 			lastHead    int64
 		}
-		st := Use[logViewState]("log-view")
+		st := native.Use[logViewState]("log-view")
 		sel := &st.sel
 		if listKey == nil {
 			listKey = st
@@ -93,14 +93,14 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 		}
 
 		n := ring.Len()
-		LineSelectionFrame(sel, IsHovered(), n, ring.Line)
+		LineSelectionFrame(sel, native.IsHovered(), n, ring.Line)
 		if probe != nil {
 			probe.ItemCount = n
 		}
 		newContent := n != st.lastN || ring.firstID != st.lastHead
 		prevMax := st.maxScroll
 
-		wheelUp := IsHovered() && GetFrameInput().Scroll[1] < 0
+		wheelUp := native.IsHovered() && native.GetFrameInput().Scroll[1] < 0
 		// When pinned, stick to the true end if content changed (max will
 		// grow) or we are short of last frame's max (TotalHeight still
 		// learning). ScrollToEnd measures a real tail; ScrollTo(∞) did not.
@@ -112,8 +112,8 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 			return ring.LineID(idx)
 		}
 
-		shapeLine := func(idx int, width f32) ShapedText {
-			return ShapeTextMax(ring.Line(idx), attrs, width)
+		shapeLine := func(idx int, width f32) native.ShapedText {
+			return native.ShapeTextMax(ring.Line(idx), attrs, width)
 		}
 
 		itemHeight := func(idx int, width f32) f32 {
@@ -132,27 +132,27 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 			}
 			shaped := shapeLine(idx, width)
 			rowHeight := itemHeight(idx, width)
-			Container(Attrs(Pad2(vpad, 0), Expand, Grow(1), MaxWidth(width)), func() {
-				rowHovered := IsHovered()
+			native.Container(native.Attrs(native.Pad2(vpad, 0), native.Expand, native.Grow(1), native.MaxWidth(width)), func() {
+				rowHovered := native.IsHovered()
 				btnHovered := false
 
 				type logCopyBtn int
 				hasSelection := !sel.Empty()
 				if rowHovered && !sel.Selecting && !hasSelection {
-					ModAttrs(BackgroundVec(style.Hovered))
+					native.ModAttrs(native.BackgroundVec(style.Hovered))
 					btnSize := attrs.FontSize + 8
 					btnY := (rowHeight - btnSize) / 2
-					ContainerWithKey(logCopyBtn(0), Attrs(NoAnimate, FloatVec(Vec2{width - btnSize - 2, btnY}),
-						FixSize(btnSize, btnSize), Center, Corners(3),
-						BackgroundVec(style.CopyBackground)), func() {
-						btnHovered = IsHovered()
+					native.ContainerWithKey(logCopyBtn(0), native.Attrs(native.NoAnimate, native.FloatVec(native.Vec2{width - btnSize - 2, btnY}),
+						native.FixSize(btnSize, btnSize), native.Center, native.Corners(3),
+						native.BackgroundVec(style.CopyBackground)), func() {
+						btnHovered = native.IsHovered()
 						if btnHovered {
-							ModAttrs(BackgroundVec(style.CopyHovered))
+							native.ModAttrs(native.BackgroundVec(style.CopyHovered))
 						}
-						if PressAction() {
-							RequestTextCopy(ring.Line(idx))
+						if native.PressAction() {
+							native.RequestTextCopy(ring.Line(idx))
 						}
-						Icon(SymCopy, FontSize(attrs.FontSize), TextColorVec(style.CopyText))
+						Icon(SymCopy, native.FontSize(attrs.FontSize), native.TextColorVec(style.CopyText))
 					})
 				}
 
@@ -167,7 +167,7 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 					lastLine := &shaped.Lines[len(shaped.Lines)-1]
 					if idx > from.Line && idx <= to.Line && selTo > 0 {
 						w := SelectedPrefixWidth(shaped, selTo)
-						Element(Attrs(NoAnimate, FloatVec(Vec2{}), FixSize(w, vpad), BackgroundVec(style.Selection)))
+						native.Element(native.Attrs(native.NoAnimate, native.FloatVec(native.Vec2{}), native.FixSize(w, vpad), native.BackgroundVec(style.Selection)))
 					}
 					if idx >= from.Line && idx < to.Line {
 						lastLeading := lastLine.Height - attrs.FontSize
@@ -176,12 +176,12 @@ func logView(ring *TextRing, attrs TextStyleAttrs, listKey any, probe *LogViewPr
 							blockH += shaped.Lines[li].Height
 						}
 						blockH = max(blockH-lastLeading, attrs.FontSize)
-						Element(Attrs(NoAnimate, FloatVec(Vec2{0, vpad + blockH}),
-							FixSize(lastLine.Width, vpad+lastLeading), BackgroundVec(style.Selection)))
+						native.Element(native.Attrs(native.NoAnimate, native.FloatVec(native.Vec2{0, vpad + blockH}),
+							native.FixSize(lastLine.Width, vpad+lastLeading), native.BackgroundVec(style.Selection)))
 					}
 				}
 
-				ShapedTextLayoutStyled(shaped, attrs, selFrom, selTo, style.Selection)
+				native.ShapedTextLayoutStyled(shaped, attrs, selFrom, selTo, style.Selection)
 			})
 		}
 

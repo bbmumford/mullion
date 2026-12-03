@@ -45,7 +45,7 @@ func TestInputCommandCPUProfile(t *testing.T) {
 			t.Fatal(err)
 		}
 		payload, err := io.ReadAll(z)
-		z.Close()
+		_ = z.Close()
 		if err != nil || len(payload) == 0 {
 			t.Fatalf("incomplete profile: %v (%d bytes)", err, len(payload))
 		}

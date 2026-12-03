@@ -82,7 +82,9 @@ func hashEmbed() (string, error) {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
+		defer func() {
+			_ = f.Close()
+		}()
 		if _, err := io.Copy(h, f); err != nil {
 			return err
 		}
@@ -122,7 +124,9 @@ func extractEmbed(destRoot string) error {
 		if err != nil {
 			return err
 		}
-		defer src.Close()
+		defer func() {
+			_ = src.Close()
+		}()
 		dst, err := os.OpenFile(out, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 		if err != nil {
 			return err

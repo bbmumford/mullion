@@ -12,8 +12,8 @@ import (
 
 	"github.com/bbmumford/mullion/native/app"
 
-	. "github.com/bbmumford/mullion/native"
-	. "github.com/bbmumford/mullion/native/widgets"
+	"github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native/widgets"
 )
 
 const (
@@ -109,7 +109,7 @@ type platformSnap struct {
 	Mutable   bool
 }
 
-func wakeUI() { RequestNextFrame() }
+func wakeUI() { native.RequestNextFrame() }
 
 func initGUIState() {
 	wd, _ = os.Getwd()
@@ -245,10 +245,10 @@ func refreshVersionSnaps() {
 // Still cheap (Stats), but must not mutate UI state off the frame lock.
 func refreshVersionSnapsFromBackground() {
 	snaps := computeVersionSnaps()
-	WithFrameLock(func() {
+	native.WithFrameLock(func() {
 		versionSnaps = snaps
 	})
-	RequestNextFrame()
+	native.RequestNextFrame()
 }
 
 func computeVersionSnaps() map[string]platformSnap {
@@ -325,7 +325,7 @@ func guiMain() {
 			teamsReady = true
 			identsReady = true
 		}
-		ensurePackages(wd)
+		_, _, _ = ensurePackages(wd)
 		wakeUI()
 	}()
 
@@ -337,7 +337,7 @@ func guiMain() {
 func RootView() {
 	// Engine root is already window-sized. Viewport here matches mobilerun:
 	// extrinsic budget so Grow children can take leftover main-axis space.
-	ModAttrs(Viewport, Expand, Background(220, 12, 96, 1))
+	native.ModAttrs(native.Viewport, native.Expand, native.Background(220, 12, 96, 1))
 
 	switch screen {
 	case screenApp:
@@ -349,54 +349,54 @@ func RootView() {
 	case screenHistory:
 		viewHistory()
 	default:
-		Container(Attrs(Pad2(12, 16), Gap(10), Expand), func() {
+		native.Container(native.Attrs(native.Pad2(12, 16), native.Gap(10), native.Expand), func() {
 			viewMain()
 		})
 	}
 }
 
 func header(title, subtitle string) {
-	Container(Attrs(Row, CrossMid, Gap(12)), func() {
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12)), func() {
 		if appIcon != nil {
-			ImageView(UseImage("bundle-app-icon", appIcon), Vec2{48, 48})
+			native.ImageView(native.UseImage("bundle-app-icon", appIcon), native.Vec2{48, 48})
 		}
-		Container(Attrs(Gap(4)), func() {
-			Label(title, FontSize(22), FontWeight(WeightBold))
+		native.Container(native.Attrs(native.Gap(4)), func() {
+			native.Label(title, native.FontSize(22), native.FontWeight(native.WeightBold))
 			if subtitle != "" {
-				Label(subtitle, FontSize(12), TextColor(0, 0, 45, 1))
+				native.Label(subtitle, native.FontSize(12), native.TextColor(0, 0, 45, 1))
 			}
 		})
 	})
 }
 
 func fieldLabel(s string) {
-	Label(s, FontSize(11), FontWeight(WeightBold), TextColor(220, 15, 30, 1))
+	native.Label(s, native.FontSize(11), native.FontWeight(native.WeightBold), native.TextColor(220, 15, 30, 1))
 }
 
 // --- Main: list of apps ---
 
 func viewMain() {
 	header(brand.Title+" Bundle", "Release packaging for "+brand.Name+" apps")
-	Label(wd, FontSize(11), TextColor(0, 0, 55, 1))
+	native.Label(wd, native.FontSize(11), native.TextColor(0, 0, 55, 1))
 
 	if len(store.Apps) == 0 {
-		Container(Attrs(Pad(40), Gap(16), Center, Expand), func() {
-			Label("No applications configured yet.", FontSize(14), TextColor(0, 0, 40, 1))
-			if ButtonExt("Add application", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+		native.Container(native.Attrs(native.Pad(40), native.Gap(16), native.Center, native.Expand), func() {
+			native.Label("No applications configured yet.", native.FontSize(14), native.TextColor(0, 0, 40, 1))
+			if widgets.ButtonExt("Add application", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 				startAddApp()
 			}
 		})
 		return
 	}
 
-	Container(Attrs(Row, CrossMid, Gap(10)), func() {
-		Filler(1)
-		if ButtonExt("Add application", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10)), func() {
+		widgets.Filler(1)
+		if widgets.ButtonExt("Add application", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 			startAddApp()
 		}
 	})
 
-	Container(Attrs(Gap(12), Expand), func() {
+	native.Container(native.Attrs(native.Gap(12), native.Expand), func() {
 		for i := range store.Apps {
 			i := i
 			a := store.Apps[i]
@@ -413,56 +413,56 @@ func appListCard(i int, a App) {
 		snap = mainSnaps[i]
 	}
 
-	Container(Attrs(Expand, Pad(16), Gap(12),
-		Background(0, 0, 100, 1),
-		BorderWidth(1), BorderColor(0, 0, 82, 1),
-		Corners(10)), func() {
-		st := ProcessButtonEvents(false)
+	native.Container(native.Attrs(native.Expand, native.Pad(16), native.Gap(12),
+		native.Background(0, 0, 100, 1),
+		native.BorderWidth(1), native.BorderColor(0, 0, 82, 1),
+		native.Corners(10)), func() {
+		st := widgets.ProcessButtonEvents(false)
 		if st.Hovered {
-			ModAttrs(Background(0, 0, 97, 1))
+			native.ModAttrs(native.Background(0, 0, 97, 1))
 		}
 		if st.Clicked {
 			openAppScreen(i)
 		}
 
-		Container(Attrs(Row, CrossAlign(AlignStart), Gap(16), Expand), func() {
-			Container(Attrs(FixSize(72, 72), Clip, Corners(16),
-				Background(0, 0, 92, 1), BorderWidth(1), BorderColor(0, 0, 80, 1), Center), func() {
+		native.Container(native.Attrs(native.Row, native.CrossAlign(native.AlignStart), native.Gap(16), native.Expand), func() {
+			native.Container(native.Attrs(native.FixSize(72, 72), native.Clip, native.Corners(16),
+				native.Background(0, 0, 92, 1), native.BorderWidth(1), native.BorderColor(0, 0, 80, 1), native.Center), func() {
 				if snap.IconOK && snap.IconPath != "" {
-					Image(snap.IconPath, Vec2{72, 72})
+					native.Image(snap.IconPath, native.Vec2{72, 72})
 					return
 				}
-				Label("—", FontSize(18), TextColor(0, 0, 60, 1))
+				native.Label("—", native.FontSize(18), native.TextColor(0, 0, 60, 1))
 			})
 
-			Container(Attrs(Gap(8), Expand), func() {
-				Container(Attrs(Row, CrossMid, Gap(10), Expand), func() {
-					Container(Attrs(Gap(2)), func() {
-						Label(a.displayName(), FontSize(17), FontWeight(WeightBold))
+			native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+				native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10), native.Expand), func() {
+					native.Container(native.Attrs(native.Gap(2)), func() {
+						native.Label(a.displayName(), native.FontSize(17), native.FontWeight(native.WeightBold))
 						pkg := a.Package
 						if pkg == "" {
 							pkg = "(no package)"
 						}
-						Label(pkg, FontSize(12), TextColor(0, 0, 45, 1))
+						native.Label(pkg, native.FontSize(12), native.TextColor(0, 0, 45, 1))
 					})
-					Filler(1)
+					widgets.Filler(1)
 					if snap.Invalid {
-						Label("Invalid configuration", FontSize(11), TextColor(10, 70, 40, 1))
+						native.Label("Invalid configuration", native.FontSize(11), native.TextColor(10, 70, 40, 1))
 					}
 					openVer := openVersionFor(a.ID)
 					if openVer != "" {
-						Label("v"+openVer+" open", FontSize(12), TextColor(220, 55, 40, 1))
+						native.Label("v"+openVer+" open", native.FontSize(12), native.TextColor(220, 55, 40, 1))
 					} else if lv := releaseLog.latestVersion(a.ID); lv != "" {
-						Label("v"+lv, FontSize(12), TextColor(0, 0, 45, 1))
+						native.Label("v"+lv, native.FontSize(12), native.TextColor(0, 0, 45, 1))
 					}
 				})
 
-				Container(Attrs(Row, CrossAlign(AlignStart), Gap(20), Wrap), func() {
-					mainPlatformChip(a, platformIOS, TypVendorApple, "iOS", a.IOS != nil)
-					mainPlatformChip(a, platformAndroid, TypVendorAndroid, "Android", a.Android != nil)
-					mainPlatformChip(a, platformMacOS, TypDeviceDesktop, "macOS", a.MacOS != nil)
-					mainPlatformChip(a, platformLinux, TypDeviceLaptop, "Linux", a.Linux != nil)
-					mainPlatformChip(a, platformWindows, TypVendorMicrosoft, "Windows", a.Windows != nil)
+				native.Container(native.Attrs(native.Row, native.CrossAlign(native.AlignStart), native.Gap(20), native.Wrap), func() {
+					mainPlatformChip(a, platformIOS, widgets.TypVendorApple, "iOS", a.IOS != nil)
+					mainPlatformChip(a, platformAndroid, widgets.TypVendorAndroid, "Android", a.Android != nil)
+					mainPlatformChip(a, platformMacOS, widgets.TypDeviceDesktop, "macOS", a.MacOS != nil)
+					mainPlatformChip(a, platformLinux, widgets.TypDeviceLaptop, "Linux", a.Linux != nil)
+					mainPlatformChip(a, platformWindows, widgets.TypVendorMicrosoft, "Windows", a.Windows != nil)
 				})
 			})
 		})
@@ -470,18 +470,18 @@ func appListCard(i int, a App) {
 }
 
 // mainPlatformChip shows enabled platforms with last release, or muted "not configured".
-func mainPlatformChip(a App, platform string, icon IconGlyph, name string, enabled bool) {
+func mainPlatformChip(a App, platform string, icon widgets.IconGlyph, name string, enabled bool) {
 	if enabled {
 		ver, build := releaseLog.lastForPlatform(a.ID, platform)
 		platformReleaseChip(icon, name, ver, build)
 		return
 	}
-	Container(Attrs(Gap(4), MinWidth(88)), func() {
-		Container(Attrs(Row, CrossMid, Gap(6)), func() {
-			Icon(icon, FontSize(16), TextColor(0, 0, 60, 1))
-			Label(name, FontSize(13), FontWeight(WeightBold), TextColor(0, 0, 55, 1))
+	native.Container(native.Attrs(native.Gap(4), native.MinWidth(88)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(6)), func() {
+			widgets.Icon(icon, native.FontSize(16), native.TextColor(0, 0, 60, 1))
+			native.Label(name, native.FontSize(13), native.FontWeight(native.WeightBold), native.TextColor(0, 0, 55, 1))
 		})
-		Label("not configured", FontSize(11), TextColor(0, 0, 60, 1))
+		native.Label("not configured", native.FontSize(11), native.TextColor(0, 0, 60, 1))
 	})
 }
 
@@ -529,21 +529,21 @@ func openAppScreen(i int) {
 	screen = screenApp
 }
 
-func platformReleaseChip(icon IconGlyph, name, version, build string) {
-	Container(Attrs(Gap(4), MinWidth(88)), func() {
-		Container(Attrs(Row, CrossMid, Gap(6)), func() {
-			Icon(icon, FontSize(16), TextColor(0, 0, 35, 1))
-			Label(name, FontSize(13), FontWeight(WeightBold))
+func platformReleaseChip(icon widgets.IconGlyph, name, version, build string) {
+	native.Container(native.Attrs(native.Gap(4), native.MinWidth(88)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(6)), func() {
+			widgets.Icon(icon, native.FontSize(16), native.TextColor(0, 0, 35, 1))
+			native.Label(name, native.FontSize(13), native.FontWeight(native.WeightBold))
 		})
 		if version != "" {
-			Label("v"+version, FontSize(12), TextColor(0, 0, 30, 1))
+			native.Label("v"+version, native.FontSize(12), native.TextColor(0, 0, 30, 1))
 		} else {
-			Label("no release", FontSize(12), TextColor(0, 0, 55, 1))
+			native.Label("no release", native.FontSize(12), native.TextColor(0, 0, 55, 1))
 		}
 		if build != "" {
-			Label("build "+build, FontSize(11), TextColor(0, 0, 50, 1))
+			native.Label("build "+build, native.FontSize(11), native.TextColor(0, 0, 50, 1))
 		} else {
-			Label("—", FontSize(11), TextColor(0, 0, 60, 1))
+			native.Label("—", native.FontSize(11), native.TextColor(0, 0, 60, 1))
 		}
 	})
 }
@@ -650,11 +650,11 @@ func viewBasic() {
 	}
 	sub := "Shared package, name, app ID, and icon. Platforms can override these."
 
-	Container(Attrs(Pad2(12, 16), Gap(10), Grow(1), Expand), func() {
+	native.Container(native.Attrs(native.Pad2(12, 16), native.Gap(10), native.Grow(1), native.Expand), func() {
 		header(title, sub)
 
-		Container(Attrs(Row, CrossMid, Gap(8)), func() {
-			if ButtonExt("← Back", ButtonAttrs{}, DefaultButtonLook()) {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
+			if widgets.ButtonExt("← Back", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				if editIsNew || editIndex < 0 {
 					refreshMainSnaps()
 					screen = screenMain
@@ -662,27 +662,27 @@ func viewBasic() {
 					openAppScreen(editIndex)
 				}
 			}
-			Filler(1)
-			if ButtonExt("Save", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+			widgets.Filler(1)
+			if widgets.ButtonExt("Save", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 				doSaveEdit()
 			}
 		})
 		if saveErr != "" {
-			Label(saveErr, FontSize(12), TextColor(10, 70, 40, 1))
+			native.Label(saveErr, native.FontSize(12), native.TextColor(10, 70, 40, 1))
 		}
 		if !editIsNew && len(editSnap.Issues) > 0 {
-			Container(Attrs(Pad(8), Gap(2), Background(15, 40, 96, 1), Corners(6)), func() {
-				Label("Needs attention:", FontSize(11), FontWeight(WeightBold), TextColor(10, 60, 30, 1))
+			native.Container(native.Attrs(native.Pad(8), native.Gap(2), native.Background(15, 40, 96, 1), native.Corners(6)), func() {
+				native.Label("Needs attention:", native.FontSize(11), native.FontWeight(native.WeightBold), native.TextColor(10, 60, 30, 1))
 				for _, is := range editSnap.Issues {
-					Label("• "+is.Message, FontSize(11), TextColor(10, 55, 30, 1))
+					native.Label("• "+is.Message, native.FontSize(11), native.TextColor(10, 55, 30, 1))
 				}
 			})
 		}
 
-		Container(Attrs(Viewport), func() {
-			ScrollOnInput()
+		native.Container(native.Attrs(native.Viewport), func() {
+			native.ScrollOnInput()
 			basicFormBody(pkgs, pkgsReady, pkgsErr)
-			ScrollBars()
+			widgets.ScrollBars()
 		})
 	})
 }
@@ -694,11 +694,11 @@ func viewPlatform() {
 	title := platformDisplayName(plat) + " configuration"
 	sub := "Empty identity fields inherit from basic configuration."
 
-	Container(Attrs(Pad2(12, 16), Gap(10), Grow(1), Expand), func() {
+	native.Container(native.Attrs(native.Pad2(12, 16), native.Gap(10), native.Grow(1), native.Expand), func() {
 		header(title, sub)
 
-		Container(Attrs(Row, CrossMid, Gap(8)), func() {
-			if ButtonExt("← Back", ButtonAttrs{}, DefaultButtonLook()) {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
+			if widgets.ButtonExt("← Back", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				if editIndex >= 0 {
 					openAppScreen(editIndex)
 				} else {
@@ -706,25 +706,25 @@ func viewPlatform() {
 					screen = screenMain
 				}
 			}
-			Filler(1)
-			if ButtonExt("Save", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+			widgets.Filler(1)
+			if widgets.ButtonExt("Save", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 				doSaveEdit()
 			}
 		})
 		if saveErr != "" {
-			Label(saveErr, FontSize(12), TextColor(10, 70, 40, 1))
+			native.Label(saveErr, native.FontSize(12), native.TextColor(10, 70, 40, 1))
 		}
 
 		pkgDir := resolvePackagePath(wd, editApp.Package)
-		Container(Attrs(Viewport), func() {
-			ScrollOnInput()
-			Container(Attrs(Gap(12), Expand), func() {
-				Label("Identity overrides", FontSize(14), FontWeight(WeightBold))
+		native.Container(native.Attrs(native.Viewport), func() {
+			native.ScrollOnInput()
+			native.Container(native.Attrs(native.Gap(12), native.Expand), func() {
+				native.Label("Identity overrides", native.FontSize(14), native.FontWeight(native.WeightBold))
 				id := editApp.platformIdentityPtr(plat)
 				if id != nil {
 					platformIdentityFields(id, pkgDir)
 				}
-				Label("Packaging", FontSize(14), FontWeight(WeightBold))
+				native.Label("Packaging", native.FontSize(14), native.FontWeight(native.WeightBold))
 				switch plat {
 				case platformIOS:
 					if editApp.IOS != nil {
@@ -748,39 +748,39 @@ func viewPlatform() {
 					}
 				}
 			})
-			ScrollBars()
+			widgets.ScrollBars()
 		})
 	})
 }
 
 func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
-	Container(Attrs(Gap(12), Expand), func() {
+	native.Container(native.Attrs(native.Gap(12), native.Expand), func() {
 		// Package
-		Container(Attrs(Gap(4)), func() {
+		native.Container(native.Attrs(native.Gap(4)), func() {
 			fieldLabel("Package")
 			current := editApp.Package
 			if current == "" {
 				current = "Select package…"
 			}
-			Container(Attrs(Row, CrossMid, Gap(8)), func() {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
 				switch {
 				case pkgsErr != nil && len(pkgs) == 0:
-					ButtonExt(current, ButtonAttrs{Icon: TypArrowSortedDown, Disabled: true}, DefaultButtonLook())
+					widgets.ButtonExt(current, widgets.ButtonAttrs{Icon: widgets.TypArrowSortedDown, Disabled: true}, widgets.DefaultButtonLook())
 				case !pkgsReady && len(pkgs) == 0:
-					ButtonExt("Scanning…", ButtonAttrs{Icon: TypArrowSortedDown, Disabled: true}, DefaultButtonLook())
+					widgets.ButtonExt("Scanning…", widgets.ButtonAttrs{Icon: widgets.TypArrowSortedDown, Disabled: true}, widgets.DefaultButtonLook())
 				default:
-					MenuButton(MenuIcon, current, func() {
-						_ = MenuFilterQuery()
+					widgets.MenuButton(widgets.MenuIcon, current, func() {
+						_ = widgets.MenuFilterQuery()
 						for _, p := range pkgs {
 							p := p
 							label := p.Rel
 							if label == "" || label == "." {
 								label = p.Dir
 							}
-							if !MenuFilterMatches(label) {
+							if !widgets.MenuFilterMatches(label) {
 								continue
 							}
-							if MenuItem(NoIcon, label) {
+							if widgets.MenuItem(widgets.NoIcon, label) {
 								editApp.Package = p.Rel
 								if p.Rel == "." {
 									editApp.Package = p.Dir
@@ -802,9 +802,9 @@ func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
 						}
 					})
 				}
-				if ButtonExt("", ButtonAttrs{Icon: SymRefresh}, DefaultButtonLook()) {
+				if widgets.ButtonExt("", widgets.ButtonAttrs{Icon: widgets.SymRefresh}, widgets.DefaultButtonLook()) {
 					invalidatePackages()
-					ensurePackages(wd)
+					_, _, _ = ensurePackages(wd)
 				}
 			})
 		})
@@ -812,42 +812,42 @@ func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
 		pkgDir := resolvePackagePath(wd, editApp.Package)
 
 		// Identity row
-		Container(Attrs(Row, Gap(16), CrossAlign(AlignStart)), func() {
+		native.Container(native.Attrs(native.Row, native.Gap(16), native.CrossAlign(native.AlignStart)), func() {
 			// Icon preview
-			Container(Attrs(FixSize(96, 96), Clip, Corners(18),
-				Background(0, 0, 90, 1), BorderWidth(1), BorderColor(0, 0, 75, 1), Center), func() {
+			native.Container(native.Attrs(native.FixSize(96, 96), native.Clip, native.Corners(18),
+				native.Background(0, 0, 90, 1), native.BorderWidth(1), native.BorderColor(0, 0, 75, 1), native.Center), func() {
 				if editSnap.IconOK && editSnap.IconAbs != "" {
-					Image(editSnap.IconAbs, Vec2{96, 96})
+					native.Image(editSnap.IconAbs, native.Vec2{96, 96})
 					return
 				}
-				Label("no icon", FontSize(11), TextColor(0, 0, 55, 1))
+				native.Label("no icon", native.FontSize(11), native.TextColor(0, 0, 55, 1))
 			})
 
-			Container(Attrs(Gap(8), Expand), func() {
-				Container(Attrs(Gap(3)), func() {
+			native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Application name")
-					TextInput(&editApp.Name)
+					widgets.TextInput(&editApp.Name)
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App ID prefix")
-					TextInput(&editApp.AppIDPrefix)
+					widgets.TextInput(&editApp.AppIDPrefix)
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App ID (full reverse-DNS)")
-					TextInput(&editApp.AppID)
+					widgets.TextInput(&editApp.AppID)
 					if bid := editApp.effectiveBundleID(); bid != "" {
-						Label("Effective: "+bid, FontSize(10), TextColor(0, 0, 50, 1))
+						native.Label("Effective: "+bid, native.FontSize(10), native.TextColor(0, 0, 50, 1))
 					}
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Icon")
-					DirectoryBrowseExt(&editApp.IconPath, FileBrowserAttrs{
+					widgets.DirectoryBrowseExt(&editApp.IconPath, widgets.FileBrowserAttrs{
 						Files: true, Dirs: false, Title: "Choose app icon",
 						Width: 560, Start: iconBrowseStart(pkgDir, editApp.IconPath),
 						Exts: []string{".png", ".jpg", ".jpeg", ".webp", ".gif"},
 					})
-					Label("Relative to package when under the package directory",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Relative to package when under the package directory",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 			})
 		})
@@ -855,8 +855,8 @@ func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
 }
 
 func iosPackagingFields(c *IOSConfig) {
-	Container(Attrs(Gap(8), Expand), func() {
-		Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Apple Team ID")
 			if teamsReady && len(teams) > 0 {
 				cur := c.TeamID
@@ -870,126 +870,126 @@ func iosPackagingFields(c *IOSConfig) {
 						break
 					}
 				}
-				MenuButton(MenuIcon, lab, func() {
+				widgets.MenuButton(widgets.MenuIcon, lab, func() {
 					for _, t := range teams {
 						t := t
-						if MenuItem(NoIcon, teamLabel(t)) {
+						if widgets.MenuItem(widgets.NoIcon, teamLabel(t)) {
 							c.TeamID = t.ID
 						}
 					}
 				})
 			} else {
-				TextInput(&c.TeamID)
+				widgets.TextInput(&c.TeamID)
 			}
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Signing identity (optional pin)")
 			cur := c.Identity
 			if cur == "" {
 				cur = "Automatic"
 			}
-			MenuButton(MenuIcon, cur, func() {
-				if MenuItem(NoIcon, "Automatic") {
+			widgets.MenuButton(widgets.MenuIcon, cur, func() {
+				if widgets.MenuItem(widgets.NoIcon, "Automatic") {
 					c.Identity = ""
 				}
 				for _, id := range identities {
 					id := id
-					if MenuItem(NoIcon, id) {
+					if widgets.MenuItem(widgets.NoIcon, id) {
 						c.Identity = id
 					}
 				}
 			})
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Export method")
-			SegmentedControl(&c.Method, func() {
-				SegmentedCell("Debugging", "debugging")
-				SegmentedCell("App Store", "app-store-connect")
-				SegmentedCell("Ad Hoc", "ad-hoc")
+			widgets.SegmentedControl(&c.Method, func() {
+				widgets.SegmentedCell("Debugging", "debugging")
+				widgets.SegmentedCell("App Store", "app-store-connect")
+				widgets.SegmentedCell("Ad Hoc", "ad-hoc")
 			})
-			Label("App Store export may show a system keychain password dialog (Allow / Always Allow).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("App Store export may show a system keychain password dialog (Allow / Always Allow).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Release directory")
-			DirectoryBrowseExt(&c.ReleaseDir, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.ReleaseDir, widgets.FileBrowserAttrs{
 				Files: false, Dirs: true, Title: "Release output directory",
 				Width: 560, Start: releaseDirStart(c.ReleaseDir),
 			})
-			Label("IPA is written here (created if missing). Relative paths are from the working directory.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("IPA is written here (created if missing). Relative paths are from the working directory.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 	})
 }
 
 func androidPackagingFields(c *AndroidConfig) {
-	Container(Attrs(Gap(8), Expand), func() {
-		Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Keystore")
-			DirectoryBrowseExt(&c.Keystore, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.Keystore, widgets.FileBrowserAttrs{
 				Files: true, Dirs: false, Title: "Choose release keystore",
 				Width: 560, Start: keystoreBrowseStart(c.Keystore),
 				Exts: []string{".jks", ".keystore"},
 			})
-			Label("Path to your .jks / .keystore. Passwords are prompted when bundling, not saved.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Path to your .jks / .keystore. Passwords are prompted when bundling, not saved.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Key alias")
-			TextInput(&c.KeyAlias)
+			widgets.TextInput(&c.KeyAlias)
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("ABI")
-			SegmentedControl(&c.Arch, func() {
-				SegmentedCell("arm64", "arm64")
-				SegmentedCell("arm 32-bit", "arm")
+			widgets.SegmentedControl(&c.Arch, func() {
+				widgets.SegmentedCell("arm64", "arm64")
+				widgets.SegmentedCell("arm 32-bit", "arm")
 			})
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Release directory")
-			DirectoryBrowseExt(&c.ReleaseDir, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.ReleaseDir, widgets.FileBrowserAttrs{
 				Files: false, Dirs: true, Title: "Release output directory",
 				Width: 560, Start: releaseDirStart(c.ReleaseDir),
 			})
-			Label("APK is written here (created if missing).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("APK is written here (created if missing).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 	})
 }
 
 func macosPackagingFields(c *MacOSConfig) {
 	normalizeMacOSConfig(c)
-	Container(Attrs(Gap(8), Expand), func() {
-		Container(Attrs(Gap(4)), func() {
+	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+		native.Container(native.Attrs(native.Gap(4)), func() {
 			fieldLabel("Architectures")
-			Container(Attrs(Row, Gap(16), CrossMid, Wrap), func() {
-				CheckBox(&c.ArchARM64, "arm64")
-				CheckBox(&c.ArchAMD64, "amd64")
+			native.Container(native.Attrs(native.Row, native.Gap(16), native.CrossMid, native.Wrap), func() {
+				widgets.CheckBox(&c.ArchARM64, "arm64")
+				widgets.CheckBox(&c.ArchAMD64, "amd64")
 			})
-			Label("Select both to produce a universal binary (lipo).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Select both to produce a universal binary (lipo).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
-		Container(Attrs(Gap(4)), func() {
+		native.Container(native.Attrs(native.Gap(4)), func() {
 			fieldLabel("Outputs")
-			Container(Attrs(Row, Gap(16), CrossMid, Wrap), func() {
-				CheckBox(&c.SelfDist, "Self distribution (.app + zip)")
-				CheckBox(&c.AppStore, "App Store submission (.pkg)")
+			native.Container(native.Attrs(native.Row, native.Gap(16), native.CrossMid, native.Wrap), func() {
+				widgets.CheckBox(&c.SelfDist, "Self distribution (.app + zip)")
+				widgets.CheckBox(&c.AppStore, "App Store submission (.pkg)")
 			})
-			Label("Self-dist uses Developer ID + optional notarize. App Store uses productbuild → Transporter.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Self-dist uses Developer ID + optional notarize. App Store uses productbuild → Transporter.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 		if c.SelfDist {
-			Container(Attrs(Pad(10), Gap(8),
-				Background(0, 0, 97, 1), BorderWidth(1), BorderColor(0, 0, 88, 1), Corners(6)), func() {
-				Label("Self distribution", FontSize(12), FontWeight(WeightBold))
-				Container(Attrs(Gap(3)), func() {
+			native.Container(native.Attrs(native.Pad(10), native.Gap(8),
+				native.Background(0, 0, 97, 1), native.BorderWidth(1), native.BorderColor(0, 0, 88, 1), native.Corners(6)), func() {
+				native.Label("Self distribution", native.FontSize(12), native.FontWeight(native.WeightBold))
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Developer ID identity (optional pin)")
 					cur := c.Identity
 					if cur == "" {
 						cur = "Automatic (first Developer ID Application)"
 					}
-					MenuButton(MenuIcon, cur, func() {
-						if MenuItem(NoIcon, "Automatic") {
+					widgets.MenuButton(widgets.MenuIcon, cur, func() {
+						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
 							c.Identity = ""
 						}
 						for _, id := range identities {
@@ -997,45 +997,45 @@ func macosPackagingFields(c *MacOSConfig) {
 							if !strings.Contains(id, "Developer ID Application") {
 								continue
 							}
-							if MenuItem(NoIcon, id) {
+							if widgets.MenuItem(widgets.NoIcon, id) {
 								c.Identity = id
 							}
 						}
 					})
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Notary keychain profile (for later notarize)")
-					TextInput(&c.NotaryProfile)
-					Label("Used when you run Notarize on a self-dist build.",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					widgets.TextInput(&c.NotaryProfile)
+					native.Label("Used when you run Notarize on a self-dist build.",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 			})
 		}
 		if c.AppStore {
-			Container(Attrs(Pad(10), Gap(8),
-				Background(0, 0, 97, 1), BorderWidth(1), BorderColor(0, 0, 88, 1), Corners(6)), func() {
-				Label("App Store", FontSize(12), FontWeight(WeightBold))
-				Container(Attrs(Gap(3)), func() {
+			native.Container(native.Attrs(native.Pad(10), native.Gap(8),
+				native.Background(0, 0, 97, 1), native.BorderWidth(1), native.BorderColor(0, 0, 88, 1), native.Corners(6)), func() {
+				native.Label("App Store", native.FontSize(12), native.FontWeight(native.WeightBold))
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App category (LSApplicationCategoryType)")
-					MenuButton(MenuIcon, macOSCategoryLabel(c.Category), func() {
+					widgets.MenuButton(widgets.MenuIcon, macOSCategoryLabel(c.Category), func() {
 						for _, cat := range macOSAppCategories {
 							cat := cat
-							if MenuItem(NoIcon, cat.Label) {
+							if widgets.MenuItem(widgets.NoIcon, cat.Label) {
 								c.Category = cat.UTI
 							}
 						}
 					})
-					Label("Required in Info.plist for Transporter / Mac App Store.",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Required in Info.plist for Transporter / Mac App Store.",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App signing identity (optional pin)")
 					cur := c.AppStoreIdentity
 					if cur == "" {
 						cur = "Automatic (Mac App Distribution)"
 					}
-					MenuButton(MenuIcon, cur, func() {
-						if MenuItem(NoIcon, "Automatic") {
+					widgets.MenuButton(widgets.MenuIcon, cur, func() {
+						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
 							c.AppStoreIdentity = ""
 						}
 						for _, id := range identities {
@@ -1045,20 +1045,20 @@ func macosPackagingFields(c *MacOSConfig) {
 								!strings.Contains(id, "Mac App Distribution") {
 								continue
 							}
-							if MenuItem(NoIcon, id) {
+							if widgets.MenuItem(widgets.NoIcon, id) {
 								c.AppStoreIdentity = id
 							}
 						}
 					})
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Installer identity for .pkg")
 					cur := c.InstallerIdentity
 					if cur == "" {
 						cur = "Automatic (3rd Party Mac Developer Installer)"
 					}
-					MenuButton(MenuIcon, cur, func() {
-						if MenuItem(NoIcon, "Automatic") {
+					widgets.MenuButton(widgets.MenuIcon, cur, func() {
+						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
 							c.InstallerIdentity = ""
 						}
 						for _, id := range installerIdentities {
@@ -1066,24 +1066,24 @@ func macosPackagingFields(c *MacOSConfig) {
 							if !isMacAppStoreInstallerIdentity(id) {
 								continue
 							}
-							if MenuItem(NoIcon, id) {
+							if widgets.MenuItem(widgets.NoIcon, id) {
 								c.InstallerIdentity = id
 							}
 						}
 						if len(installerIdentities) == 0 {
-							MenuItem(NoIcon, "(none found — create Mac Installer Distribution in Xcode)")
+							widgets.MenuItem(widgets.NoIcon, "(none found — create Mac Installer Distribution in Xcode)")
 						}
 					})
-					Label("Required for Transporter. Uses Mac Installer Distribution.",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Required for Transporter. Uses Mac Installer Distribution.",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Provisioning profile (Mac App Store)")
 					bundleID := editApp.platformBundleID(platformMacOS)
 					cur := strings.TrimSpace(c.ProvisionProfile)
 					curLabel := provisionProfileMenuLabel(cur)
-					MenuButton(MenuIcon, curLabel, func() {
-						if MenuItem(NoIcon, "Automatic (from Xcode / known folders)") {
+					widgets.MenuButton(widgets.MenuIcon, curLabel, func() {
+						if widgets.MenuItem(widgets.NoIcon, "Automatic (from Xcode / known folders)") {
 							c.ProvisionProfile = ""
 						}
 						found := filterMacProfilesCached(bundleID)
@@ -1096,82 +1096,82 @@ func macosPackagingFields(c *MacOSConfig) {
 							if p.BundleID != "" {
 								label += " · " + p.BundleID
 							}
-							if MenuItem(NoIcon, label) {
+							if widgets.MenuItem(widgets.NoIcon, label) {
 								c.ProvisionProfile = p.Path
 								provisionLabelPath = ""
 							}
 						}
 						if len(found) == 0 {
-							MenuItem(NoIcon, "(none cached — Browse or restart after Download Manual Profiles)")
+							widgets.MenuItem(widgets.NoIcon, "(none cached — Browse or restart after Download Manual Profiles)")
 						}
 					})
-					DirectoryBrowseExt(&c.ProvisionProfile, FileBrowserAttrs{
+					widgets.DirectoryBrowseExt(&c.ProvisionProfile, widgets.FileBrowserAttrs{
 						Files: true, Dirs: false,
 						Title: "Mac App Store provisioning profile",
 						Width: 560,
 						Start: provisionBrowseStart(c.ProvisionProfile),
 					})
-					Label("Automatic uses profiles loaded at startup from Xcode’s folder.",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Automatic uses profiles loaded at startup from Xcode’s folder.",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 			})
 		}
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Release directory")
-			DirectoryBrowseExt(&c.ReleaseDir, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.ReleaseDir, widgets.FileBrowserAttrs{
 				Files: false, Dirs: true, Title: "Release output directory",
 				Width: 560, Start: releaseDirStart(c.ReleaseDir),
 			})
-			Label("Artifacts (.app, .zip, .pkg) are written under this directory.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Artifacts (.app, .zip, .pkg) are written under this directory.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 	})
 }
 
 func linuxPackagingFields(c *LinuxConfig) {
 	normalizeLinuxConfig(c)
-	Container(Attrs(Gap(8), Expand), func() {
-		Container(Attrs(Gap(4)), func() {
+	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+		native.Container(native.Attrs(native.Gap(4)), func() {
 			fieldLabel("Architectures")
-			Container(Attrs(Row, Gap(16), CrossMid, Wrap), func() {
-				CheckBox(&c.ArchARM64, "arm64")
-				CheckBox(&c.ArchAMD64, "amd64")
+			native.Container(native.Attrs(native.Row, native.Gap(16), native.CrossMid, native.Wrap), func() {
+				widgets.CheckBox(&c.ArchARM64, "arm64")
+				widgets.CheckBox(&c.ArchAMD64, "amd64")
 			})
-			Label("One .tar.gz per selected arch (binary + .desktop + icon).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("One .tar.gz per selected arch (binary + .desktop + icon).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Release directory")
-			DirectoryBrowseExt(&c.ReleaseDir, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.ReleaseDir, widgets.FileBrowserAttrs{
 				Files: false, Dirs: true, Title: "Release output directory",
 				Width: 560, Start: releaseDirStart(c.ReleaseDir),
 			})
-			Label("Tarballs are written under this directory.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Tarballs are written under this directory.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 	})
 }
 
 func windowsPackagingFields(c *WindowsConfig) {
 	normalizeWindowsConfig(c)
-	Container(Attrs(Gap(8), Expand), func() {
-		Container(Attrs(Gap(4)), func() {
+	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
+		native.Container(native.Attrs(native.Gap(4)), func() {
 			fieldLabel("Architectures")
-			Container(Attrs(Row, Gap(16), CrossMid, Wrap), func() {
-				CheckBox(&c.ArchARM64, "arm64")
-				CheckBox(&c.ArchAMD64, "amd64")
+			native.Container(native.Attrs(native.Row, native.Gap(16), native.CrossMid, native.Wrap), func() {
+				widgets.CheckBox(&c.ArchARM64, "arm64")
+				widgets.CheckBox(&c.ArchAMD64, "amd64")
 			})
-			Label("One .zip per selected arch (App.exe + optional icon).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("One .zip per selected arch (App.exe + optional icon).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
-		Container(Attrs(Gap(3)), func() {
+		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Release directory")
-			DirectoryBrowseExt(&c.ReleaseDir, FileBrowserAttrs{
+			widgets.DirectoryBrowseExt(&c.ReleaseDir, widgets.FileBrowserAttrs{
 				Files: false, Dirs: true, Title: "Release output directory",
 				Width: 560, Start: releaseDirStart(c.ReleaseDir),
 			})
-			Label("Zips are written under this directory.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Zips are written under this directory.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 	})
 }
@@ -1273,32 +1273,32 @@ func platformIdentityFields(id *PlatformIdentity, pkgDir string) {
 	inheritHint := func(empty bool, inherited, emptyMsg string) {
 		if empty {
 			if inherited != "" {
-				Label("Inherits: "+inherited, FontSize(10), TextColor(0, 0, 50, 1))
+				native.Label("Inherits: "+inherited, native.FontSize(10), native.TextColor(0, 0, 50, 1))
 			} else {
-				Label(emptyMsg, FontSize(10), TextColor(0, 0, 50, 1))
+				native.Label(emptyMsg, native.FontSize(10), native.TextColor(0, 0, 50, 1))
 			}
 		} else {
-			Label("Platform-specific; clear to inherit", FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Platform-specific; clear to inherit", native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		}
 	}
-	Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(3)), func() {
 		fieldLabel("Application name (optional override)")
-		TextInput(&id.Name)
+		widgets.TextInput(&id.Name)
 		inheritHint(strings.TrimSpace(id.Name) == "", strings.TrimSpace(editApp.Name), "Empty = use shared name")
 	})
-	Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(3)), func() {
 		fieldLabel("App ID prefix (optional override)")
-		TextInput(&id.AppIDPrefix)
+		widgets.TextInput(&id.AppIDPrefix)
 		inheritHint(strings.TrimSpace(id.AppIDPrefix) == "", strings.TrimSpace(editApp.AppIDPrefix), "Empty = use shared prefix")
 	})
-	Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(3)), func() {
 		fieldLabel("App ID (optional override)")
-		TextInput(&id.AppID)
+		widgets.TextInput(&id.AppID)
 		inheritHint(strings.TrimSpace(id.AppID) == "", editApp.effectiveBundleID(), "Empty = use shared App ID")
 	})
-	Container(Attrs(Gap(3)), func() {
+	native.Container(native.Attrs(native.Gap(3)), func() {
 		fieldLabel("Icon (optional override)")
-		DirectoryBrowseExt(&id.IconPath, FileBrowserAttrs{
+		widgets.DirectoryBrowseExt(&id.IconPath, widgets.FileBrowserAttrs{
 			Files: true, Dirs: false, Title: "Choose platform icon",
 			Width: 560, Start: iconBrowseStart(pkgDir, id.IconPath),
 			Exts: []string{".png", ".jpg", ".jpeg", ".webp", ".gif"},
@@ -1450,25 +1450,25 @@ func viewApp() {
 		detailVersion = ver
 	}
 
-	Container(Attrs(Pad2(12, 16), Gap(10), Grow(1), Expand), func() {
+	native.Container(native.Attrs(native.Pad2(12, 16), native.Gap(10), native.Grow(1), native.Expand), func() {
 		header(a.displayName(), a.Package)
 
 		// Confirm re-bundle (delete existing then build / password prompt).
 		if confirmDeletePlat != "" && confirmDeleteVer == ver && ver != "" {
-			Modal(420, func() {
+			native.Modal(420, func() {
 				confirmDeletePlat = ""
 				confirmDeleteVer = ""
 			}, func() {
-				Label("Re-bundle "+platformDisplayName(confirmDeletePlat)+"?",
-					FontSize(16), FontWeight(WeightBold))
-				Label(fmt.Sprintf("Removes the existing v%s build for this platform, then starts a new bundle.", ver),
-					FontSize(13), TextColor(0, 0, 35, 1))
-				Container(Attrs(Row, Gap(10), CrossMid), func() {
-					if ButtonExt("Cancel", ButtonAttrs{}, DefaultButtonLook()) {
+				native.Label("Re-bundle "+platformDisplayName(confirmDeletePlat)+"?",
+					native.FontSize(16), native.FontWeight(native.WeightBold))
+				native.Label(fmt.Sprintf("Removes the existing v%s build for this platform, then starts a new bundle.", ver),
+					native.FontSize(13), native.TextColor(0, 0, 35, 1))
+				native.Container(native.Attrs(native.Row, native.Gap(10), native.CrossMid), func() {
+					if widgets.ButtonExt("Cancel", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 						confirmDeletePlat = ""
 						confirmDeleteVer = ""
 					}
-					if ButtonExt("Re-bundle", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Re-bundle", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 						plat := confirmDeletePlat
 						doDeletePlatformBuild(a.ID, ver, plat)
 						confirmDeletePlat = ""
@@ -1481,31 +1481,31 @@ func viewApp() {
 
 		// Android keystore passwords (only when bundling).
 		if showAndroidPassModal {
-			Modal(420, func() {
+			native.Modal(420, func() {
 				showAndroidPassModal = false
 				androidPassErr = ""
 			}, func() {
-				Label("Android keystore", FontSize(16), FontWeight(WeightBold))
-				Label("Passwords are not saved — enter them to sign this bundle.",
-					FontSize(13), TextColor(0, 0, 35, 1))
-				Container(Attrs(Gap(3), Expand), func() {
+				native.Label("Android keystore", native.FontSize(16), native.FontWeight(native.WeightBold))
+				native.Label("Passwords are not saved — enter them to sign this bundle.",
+					native.FontSize(13), native.TextColor(0, 0, 35, 1))
+				native.Container(native.Attrs(native.Gap(3), native.Expand), func() {
 					fieldLabel("Keystore password")
-					PasswordInput(&androidStorePass)
+					widgets.PasswordInput(&androidStorePass)
 				})
-				Container(Attrs(Gap(3), Expand), func() {
+				native.Container(native.Attrs(native.Gap(3), native.Expand), func() {
 					fieldLabel("Key password (optional)")
-					PasswordInput(&androidKeyPass)
+					widgets.PasswordInput(&androidKeyPass)
 				})
 				if androidPassErr != "" {
-					Label(androidPassErr, FontSize(12), TextColor(10, 70, 40, 1))
+					native.Label(androidPassErr, native.FontSize(12), native.TextColor(10, 70, 40, 1))
 				}
-				Container(Attrs(Row, Gap(10), CrossMid), func() {
-					if ButtonExt("Cancel", ButtonAttrs{}, DefaultButtonLook()) {
+				native.Container(native.Attrs(native.Row, native.Gap(10), native.CrossMid), func() {
+					if widgets.ButtonExt("Cancel", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 						showAndroidPassModal = false
 						androidPassErr = ""
 					}
 					can := strings.TrimSpace(androidStorePass) != "" && !jobs.isBusy(platformAndroid)
-					if ButtonExt("Bundle", ButtonAttrs{Accent: AccentMeadow, Disabled: !can}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Bundle", widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: !can}, widgets.DefaultButtonLook()) {
 						androidPassErr = ""
 						startAndroidBundle(historyIndex)
 						if actionErr != "" {
@@ -1520,8 +1520,8 @@ func viewApp() {
 			})
 		}
 
-		Container(Attrs(Row, CrossMid, Gap(8), Wrap), func() {
-			if ButtonExt("← Apps", ButtonAttrs{}, DefaultButtonLook()) {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Wrap), func() {
+			if widgets.ButtonExt("← Apps", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				if jobs.anyBusy() {
 					actionErr = "Cancel running jobs before leaving"
 				} else {
@@ -1530,13 +1530,13 @@ func viewApp() {
 					screen = screenMain
 				}
 			}
-			if ButtonExt("Basic config", ButtonAttrs{}, DefaultButtonLook()) {
+			if widgets.ButtonExt("Basic config", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				startBasicEdit(historyIndex)
 			}
-			if ButtonExt("History", ButtonAttrs{}, DefaultButtonLook()) {
+			if widgets.ButtonExt("History", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				openHistoryScreen(historyIndex)
 			}
-			Filler(1)
+			widgets.Filler(1)
 			if a.Android != nil {
 				devices, devsReady, devsErr := ensureADBDevices()
 				devLabel := "No Android device"
@@ -1556,39 +1556,39 @@ func viewApp() {
 						}
 					}
 				}
-				MenuButton(MenuIcon, devLabel, func() {
+				widgets.MenuButton(widgets.MenuIcon, devLabel, func() {
 					if len(devices) == 0 {
-						MenuItem(NoIcon, "(none — Refresh after plugging in)")
+						widgets.MenuItem(widgets.NoIcon, "(none — Refresh after plugging in)")
 						return
 					}
 					for _, d := range devices {
 						d := d
-						if MenuItem(NoIcon, d.Display()) {
+						if widgets.MenuItem(widgets.NoIcon, d.Display()) {
 							installSerial = d.Serial
 						}
 					}
 				})
-				if CtrlButton(SymRefresh, "", true) {
+				if widgets.CtrlButton(widgets.SymRefresh, "", true) {
 					rescanADBDevices()
 				}
 			}
 		})
 
 		// Current version strip
-		Container(Attrs(Pad(14), Gap(8), Expand,
-			Background(0, 0, 100, 1), BorderWidth(1), BorderColor(0, 0, 82, 1), Corners(8)), func() {
-			Container(Attrs(Row, CrossMid, Gap(10), Expand), func() {
+		native.Container(native.Attrs(native.Pad(14), native.Gap(8), native.Expand,
+			native.Background(0, 0, 100, 1), native.BorderWidth(1), native.BorderColor(0, 0, 82, 1), native.Corners(8)), func() {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10), native.Expand), func() {
 				if ver != "" {
-					Label("Current version", FontSize(12), TextColor(0, 0, 45, 1))
-					Label("v"+ver, FontSize(18), FontWeight(WeightBold))
-					Label("Open", FontSize(11), TextColor(220, 55, 40, 1))
+					native.Label("Current version", native.FontSize(12), native.TextColor(0, 0, 45, 1))
+					native.Label("v"+ver, native.FontSize(18), native.FontWeight(native.WeightBold))
+					native.Label("Open", native.FontSize(11), native.TextColor(220, 55, 40, 1))
 				} else {
-					Label("No open version", FontSize(16), FontWeight(WeightBold))
-					Label("Create a version to start bundling", FontSize(12), TextColor(0, 0, 45, 1))
+					native.Label("No open version", native.FontSize(16), native.FontWeight(native.WeightBold))
+					native.Label("Create a version to start bundling", native.FontSize(12), native.TextColor(0, 0, 45, 1))
 				}
-				Filler(1)
+				widgets.Filler(1)
 				if !showNewVersion {
-					if ButtonExt("New version", ButtonAttrs{Accent: AccentMeadow, Disabled: jobs.anyBusy()}, DefaultButtonLook()) {
+					if widgets.ButtonExt("New version", widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: jobs.anyBusy()}, widgets.DefaultButtonLook()) {
 						showNewVersion = true
 						if ver != "" {
 							newVersionDraft = bumpPatchVersion(ver)
@@ -1599,44 +1599,44 @@ func viewApp() {
 				}
 			})
 			if showNewVersion {
-				Container(Attrs(Row, CrossMid, Gap(10), Expand), func() {
-					Container(Attrs(Gap(3), Expand), func() {
+				native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10), native.Expand), func() {
+					native.Container(native.Attrs(native.Gap(3), native.Expand), func() {
 						fieldLabel("Version")
-						TextInput(&newVersionDraft)
+						widgets.TextInput(&newVersionDraft)
 					})
-					if ButtonExt("Create", ButtonAttrs{Accent: AccentMeadow, Disabled: jobs.anyBusy()}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Create", widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: jobs.anyBusy()}, widgets.DefaultButtonLook()) {
 						createNewVersion(a)
 					}
-					if ButtonExt("Cancel", ButtonAttrs{}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Cancel", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 						showNewVersion = false
 						actionErr = ""
 					}
 				})
 				if ver != "" {
-					Label("Creating a new version freezes v"+ver+" (no further builds).",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Creating a new version freezes v"+ver+" (no further builds).",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				}
 			}
 		})
 
 		if actionErr != "" {
-			Label(actionErr, FontSize(12), TextColor(10, 70, 40, 1))
+			native.Label(actionErr, native.FontSize(12), native.TextColor(10, 70, 40, 1))
 		}
 		if installMsg != "" {
-			Label(installMsg, FontSize(12), TextColor(0, 0, 35, 1))
+			native.Label(installMsg, native.FontSize(12), native.TextColor(0, 0, 35, 1))
 		}
 
-		Label("Platforms", FontSize(14), FontWeight(WeightBold))
-		Container(Attrs(Viewport), func() {
-			ScrollOnInput()
-			Container(Attrs(Gap(8), Expand), func() {
+		native.Label("Platforms", native.FontSize(14), native.FontWeight(native.WeightBold))
+		native.Container(native.Attrs(native.Viewport), func() {
+			native.ScrollOnInput()
+			native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
 				appPlatformRow(a, platformIOS, ver)
 				appPlatformRow(a, platformAndroid, ver)
 				appPlatformRow(a, platformMacOS, ver)
 				appPlatformRow(a, platformLinux, ver)
 				appPlatformRow(a, platformWindows, ver)
 			})
-			ScrollBars()
+			widgets.ScrollBars()
 		})
 	})
 }
@@ -1670,33 +1670,33 @@ func createNewVersion(a App) {
 
 // appPlatformRow is one platform on the app page (enabled or Enable CTA).
 func appPlatformRow(a App, platform, version string) {
-	var icon IconGlyph
+	var icon widgets.IconGlyph
 	var name string
 	var enabled bool
 	switch platform {
 	case platformIOS:
-		icon, name, enabled = TypVendorApple, "iOS", a.IOS != nil
+		icon, name, enabled = widgets.TypVendorApple, "iOS", a.IOS != nil
 	case platformAndroid:
-		icon, name, enabled = TypVendorAndroid, "Android", a.Android != nil
+		icon, name, enabled = widgets.TypVendorAndroid, "Android", a.Android != nil
 	case platformMacOS:
-		icon, name, enabled = TypDeviceDesktop, "macOS", a.MacOS != nil
+		icon, name, enabled = widgets.TypDeviceDesktop, "macOS", a.MacOS != nil
 	case platformLinux:
-		icon, name, enabled = TypDeviceLaptop, "Linux", a.Linux != nil
+		icon, name, enabled = widgets.TypDeviceLaptop, "Linux", a.Linux != nil
 	case platformWindows:
-		icon, name, enabled = TypVendorMicrosoft, "Windows", a.Windows != nil
+		icon, name, enabled = widgets.TypVendorMicrosoft, "Windows", a.Windows != nil
 	default:
 		return
 	}
 
-	Container(Attrs(Pad(14), Gap(6), Expand,
-		Background(0, 0, 100, 1), BorderWidth(1), BorderColor(0, 0, 82, 1), Corners(8)), func() {
+	native.Container(native.Attrs(native.Pad(14), native.Gap(6), native.Expand,
+		native.Background(0, 0, 100, 1), native.BorderWidth(1), native.BorderColor(0, 0, 82, 1), native.Corners(8)), func() {
 		if !enabled {
-			Container(Attrs(Row, CrossMid, Gap(10), Expand), func() {
-				Icon(icon, FontSize(18))
-				Label(name, FontSize(16), FontWeight(WeightBold))
-				Label("not configured", FontSize(12), TextColor(0, 0, 50, 1))
-				Filler(1)
-				if ButtonExt("Enable", ButtonAttrs{Accent: AccentMeadow}, DefaultButtonLook()) {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10), native.Expand), func() {
+				widgets.Icon(icon, native.FontSize(18))
+				native.Label(name, native.FontSize(16), native.FontWeight(native.WeightBold))
+				native.Label("not configured", native.FontSize(12), native.TextColor(0, 0, 50, 1))
+				widgets.Filler(1)
+				if widgets.ButtonExt("Enable", widgets.ButtonAttrs{Accent: widgets.AccentMeadow}, widgets.DefaultButtonLook()) {
 					startPlatformEdit(historyIndex, platform)
 				}
 			})
@@ -1726,53 +1726,53 @@ func appPlatformRow(a App, platform, version string) {
 
 		// Left: metadata. Filler pushes the action column to the right edge.
 		// (Expand is cross-axis only — need Filler/Grow on the main axis.)
-		Container(Attrs(Row, CrossAlign(AlignStart), Gap(16), Expand), func() {
-			Container(Attrs(Gap(3)), func() {
-				Container(Attrs(Row, CrossMid, Gap(8)), func() {
-					Icon(icon, FontSize(18))
-					Label(name, FontSize(16), FontWeight(WeightBold))
+		native.Container(native.Attrs(native.Row, native.CrossAlign(native.AlignStart), native.Gap(16), native.Expand), func() {
+			native.Container(native.Attrs(native.Gap(3)), func() {
+				native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
+					widgets.Icon(icon, native.FontSize(18))
+					native.Label(name, native.FontSize(16), native.FontWeight(native.WeightBold))
 					if version == "" {
-						Label("no open version", FontSize(11), TextColor(0, 0, 55, 1))
+						native.Label("no open version", native.FontSize(11), native.TextColor(0, 0, 55, 1))
 					} else if snap.Has && snap.Exists {
-						Label("Built", FontSize(11), TextColor(140, 50, 35, 1))
+						native.Label("Built", native.FontSize(11), native.TextColor(140, 50, 35, 1))
 						if snap.Entry.Notarized {
-							Label("Notarized", FontSize(11), TextColor(140, 50, 35, 1))
+							native.Label("Notarized", native.FontSize(11), native.TextColor(140, 50, 35, 1))
 						}
 					} else if snap.Has && !snap.Exists {
-						Label("file missing", FontSize(11), TextColor(10, 60, 40, 1))
+						native.Label("file missing", native.FontSize(11), native.TextColor(10, 60, 40, 1))
 					} else {
-						Label("Not built", FontSize(11), TextColor(0, 0, 55, 1))
+						native.Label("Not built", native.FontSize(11), native.TextColor(0, 0, 55, 1))
 					}
 				})
 				if version != "" && snap.Has {
-					Label(fmt.Sprintf("v%s · build %s", version, orDash(snap.Entry.Build)),
-						FontSize(12), TextColor(0, 0, 40, 1))
+					native.Label(fmt.Sprintf("v%s · build %s", version, orDash(snap.Entry.Build)),
+						native.FontSize(12), native.TextColor(0, 0, 40, 1))
 					if when != "" {
-						Label(when, FontSize(11), TextColor(0, 0, 55, 1))
+						native.Label(when, native.FontSize(11), native.TextColor(0, 0, 55, 1))
 					}
 				} else {
-					Label(fmt.Sprintf("Last: v%s · build %s", orDash(lastVer), orDash(lastBuild)),
-						FontSize(12), TextColor(0, 0, 45, 1))
+					native.Label(fmt.Sprintf("Last: v%s · build %s", orDash(lastVer), orDash(lastBuild)),
+						native.FontSize(12), native.TextColor(0, 0, 45, 1))
 				}
-				Label(a.platformBundleID(platform), FontSize(11), TextColor(0, 0, 50, 1))
+				native.Label(a.platformBundleID(platform), native.FontSize(11), native.TextColor(0, 0, 50, 1))
 			})
 
-			Filler(1)
+			widgets.Filler(1)
 
 			// Action column (right edge): top = ctrl row, then Bundle below
-			Container(Attrs(Gap(10), CrossAlign(AlignEnd)), func() {
-				Container(Attrs(Row, CrossMid, Gap(6)), func() {
+			native.Container(native.Attrs(native.Gap(10), native.CrossAlign(native.AlignEnd)), func() {
+				native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(6)), func() {
 					// Open the platform output folder (all archs / formats live there).
 					folder := ""
 					if has {
 						folder = artifactFolderFor(snap.Entry)
 					}
-					if CtrlButton(SymFolder, "Folder", folder != "" && !thisBusy) {
+					if widgets.CtrlButton(widgets.SymFolder, "Folder", folder != "" && !thisBusy) {
 						if err := revealInFileManager(folder); err != nil {
 							installMsg = "reveal: " + err.Error()
 						}
 					}
-					if CtrlButton(SymEdit, "Edit", !thisBusy) {
+					if widgets.CtrlButton(widgets.SymEdit, "Edit", !thisBusy) {
 						startPlatformEdit(historyIndex, platform)
 					}
 					if platform == platformMacOS && has && exists && mutable {
@@ -1783,12 +1783,12 @@ func appPlatformRow(a App, platform, version string) {
 						}
 						canNotary := zipPath != "" && snap.PathOK[zipPath] && profile != "" &&
 							!snap.Entry.Notarized && !thisBusy
-						if CtrlButton(TypCloudStorage, "Notarize", canNotary) {
+						if widgets.CtrlButton(widgets.TypCloudStorage, "Notarize", canNotary) {
 							startMacOSNotarize(historyIndex, snap.Entry)
 						}
 					}
 					if platform == platformAndroid && has && exists {
-						if CtrlButton(SymPlay, "Install", !installBusy && installSerial != "" && !thisBusy) {
+						if widgets.CtrlButton(widgets.SymPlay, "Install", !installBusy && installSerial != "" && !thisBusy) {
 							startInstallAPK(a, snap.Entry)
 						}
 					}
@@ -1798,22 +1798,22 @@ func appPlatformRow(a App, platform, version string) {
 				if version == "" {
 					// need an open version first
 				} else if !mutable {
-					Label("frozen", FontSize(11), TextColor(0, 0, 50, 1))
+					native.Label("frozen", native.FontSize(11), native.TextColor(0, 0, 50, 1))
 				} else if has {
-					if ButtonExt("Re-bundle", ButtonAttrs{
+					if widgets.ButtonExt("Re-bundle", widgets.ButtonAttrs{
 						TextSize: bundleTextSize,
 						Disabled: thisBusy,
-					}, DefaultButtonLook()) {
+					}, widgets.DefaultButtonLook()) {
 						confirmDeletePlat = platform
 						confirmDeleteVer = version
 					}
 				} else {
 					can := len(snap.Issues) == 0 && versionFormatOK(version) == nil && !thisBusy
-					if ButtonExt("Bundle", ButtonAttrs{
-						Accent:   AccentMeadow,
+					if widgets.ButtonExt("Bundle", widgets.ButtonAttrs{
+						Accent:   widgets.AccentMeadow,
 						TextSize: bundleTextSize,
 						Disabled: !can || thisBusy,
-					}, DefaultButtonLook()) {
+					}, widgets.DefaultButtonLook()) {
 						startPlatformBundle(historyIndex, platform)
 					}
 				}
@@ -1827,21 +1827,21 @@ func appPlatformRow(a App, platform, version string) {
 		if has {
 			paths := releaseEntryPaths(snap.Entry)
 			if len(paths) > 0 {
-				Container(Attrs(Gap(4), Expand), func() {
-					Label("Artifacts", FontSize(11), FontWeight(WeightBold), TextColor(0, 0, 45, 1))
+				native.Container(native.Attrs(native.Gap(4), native.Expand), func() {
+					native.Label("Artifacts", native.FontSize(11), native.FontWeight(native.WeightBold), native.TextColor(0, 0, 45, 1))
 					for _, p := range paths {
 						p := p
 						ok := snap.PathOK == nil || snap.PathOK[p]
-						Container(Attrs(Row, CrossMid, Gap(8), Expand), func() {
+						native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Expand), func() {
 							name := filepath.Base(p)
-							col := TextColor(0, 0, 35, 1)
+							col := native.TextColor(0, 0, 35, 1)
 							if !ok {
-								col = TextColor(10, 55, 35, 1)
+								col = native.TextColor(10, 55, 35, 1)
 								name = name + " (missing)"
 							}
-							Label(name, FontSize(12), col)
-							Filler(1)
-							if CtrlButton(SymFolder, "Reveal", ok && !thisBusy) {
+							native.Label(name, native.FontSize(12), col)
+							widgets.Filler(1)
+							if widgets.CtrlButton(widgets.SymFolder, "Reveal", ok && !thisBusy) {
 								if err := revealInFileManager(p); err != nil {
 									installMsg = "reveal: " + err.Error()
 								}
@@ -1854,7 +1854,7 @@ func appPlatformRow(a App, platform, version string) {
 
 		if !snap.Has && version != "" && releaseLog.versionIsMutable(a.ID, version) {
 			for _, is := range snap.Issues {
-				Label("• "+is.Message, FontSize(11), TextColor(10, 55, 30, 1))
+				native.Label("• "+is.Message, native.FontSize(11), native.TextColor(10, 55, 30, 1))
 			}
 		}
 	})
@@ -1886,34 +1886,34 @@ func viewHistory() {
 	a := store.Apps[historyIndex]
 	versions := releaseLog.versionList(a.ID)
 
-	Container(Attrs(Pad2(12, 16), Gap(10), Grow(1), Expand), func() {
+	native.Container(native.Attrs(native.Pad2(12, 16), native.Gap(10), native.Grow(1), native.Expand), func() {
 		header(a.displayName(), "History")
 
-		Container(Attrs(Row, CrossMid, Gap(8), Wrap), func() {
-			if ButtonExt("← App", ButtonAttrs{}, DefaultButtonLook()) {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Wrap), func() {
+			if widgets.ButtonExt("← App", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 				openAppScreen(historyIndex)
 			}
 		})
 		if actionErr != "" {
-			Label(actionErr, FontSize(12), TextColor(10, 70, 40, 1))
+			native.Label(actionErr, native.FontSize(12), native.TextColor(10, 70, 40, 1))
 		}
 
 		if len(versions) == 0 {
-			Container(Attrs(Pad(24), Center, Expand), func() {
-				Label("No version history yet.", FontSize(13), TextColor(0, 0, 50, 1))
+			native.Container(native.Attrs(native.Pad(24), native.Center, native.Expand), func() {
+				native.Label("No version history yet.", native.FontSize(13), native.TextColor(0, 0, 50, 1))
 			})
 			return
 		}
 
-		Container(Attrs(Viewport), func() {
-			ScrollOnInput()
-			Container(Attrs(Gap(8), Expand), func() {
+		native.Container(native.Attrs(native.Viewport), func() {
+			native.ScrollOnInput()
+			native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
 				for _, vr := range versions {
 					vr := vr
 					historyVersionRow(a, vr)
 				}
 			})
-			ScrollBars()
+			widgets.ScrollBars()
 		})
 	})
 }
@@ -1932,33 +1932,33 @@ func historyVersionRow(a App, vr VersionRelease) {
 		status = "Open"
 	}
 
-	Container(Attrs(Expand, Pad(14), Gap(6),
-		Background(0, 0, 100, 1), BorderWidth(1), BorderColor(0, 0, 82, 1), Corners(8)), func() {
-		Container(Attrs(Row, CrossMid, Gap(8)), func() {
-			Label("v"+vr.Version, FontSize(16), FontWeight(WeightBold))
+	native.Container(native.Attrs(native.Expand, native.Pad(14), native.Gap(6),
+		native.Background(0, 0, 100, 1), native.BorderWidth(1), native.BorderColor(0, 0, 82, 1), native.Corners(8)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
+			native.Label("v"+vr.Version, native.FontSize(16), native.FontWeight(native.WeightBold))
 			if status != "" {
-				col := TextColor(0, 0, 45, 1)
+				col := native.TextColor(0, 0, 45, 1)
 				if open {
-					col = TextColor(220, 55, 40, 1)
+					col = native.TextColor(220, 55, 40, 1)
 				} else if released {
-					col = TextColor(140, 50, 35, 1)
+					col = native.TextColor(140, 50, 35, 1)
 				}
-				Label(status, FontSize(11), col)
+				native.Label(status, native.FontSize(11), col)
 			}
-			Filler(1)
+			widgets.Filler(1)
 			if when != "" {
-				Label(when, FontSize(11), TextColor(0, 0, 55, 1))
+				native.Label(when, native.FontSize(11), native.TextColor(0, 0, 55, 1))
 			}
 		})
 		// Placeholder: per-platform artifact reveal when present.
-		Container(Attrs(Row, CrossMid, Gap(12), Wrap), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12), native.Wrap), func() {
 			for _, plat := range []string{platformIOS, platformAndroid, platformMacOS, platformLinux, platformWindows} {
 				e, ok := vr.Platforms[plat]
 				if !ok {
 					continue
 				}
 				label := platformDisplayName(plat) + " build " + orDash(e.Build)
-				if CtrlButton(NoIcon, label, e.Path != "") {
+				if widgets.CtrlButton(widgets.NoIcon, label, e.Path != "") {
 					_ = revealInFileManager(e.Path)
 				}
 			}
@@ -1983,47 +1983,47 @@ func platformJobChrome(platform string) {
 		if !busy && result == "" && errMsg == "" {
 			continue
 		}
-		Container(Attrs(Pad(10), Gap(6), Expand,
-			Background(220, 10, 97, 1), BorderWidth(1), BorderColor(0, 0, 88, 1), Corners(6)), func() {
-			Container(Attrs(Row, CrossMid, Gap(8), Expand), func() {
+		native.Container(native.Attrs(native.Pad(10), native.Gap(6), native.Expand,
+			native.Background(220, 10, 97, 1), native.BorderWidth(1), native.BorderColor(0, 0, 88, 1), native.Corners(6)), func() {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Expand), func() {
 				title := jobTitle(key)
 				if busy {
-					Label(title+"…", FontSize(12), FontWeight(WeightBold))
+					native.Label(title+"…", native.FontSize(12), native.FontWeight(native.WeightBold))
 				} else if errMsg != "" {
-					Label(title+" failed", FontSize(12), FontWeight(WeightBold), TextColor(10, 70, 40, 1))
+					native.Label(title+" failed", native.FontSize(12), native.FontWeight(native.WeightBold), native.TextColor(10, 70, 40, 1))
 				} else {
-					Label(title+" done", FontSize(12), FontWeight(WeightBold), TextColor(140, 50, 30, 1))
+					native.Label(title+" done", native.FontSize(12), native.FontWeight(native.WeightBold), native.TextColor(140, 50, 30, 1))
 				}
-				Filler(1)
+				widgets.Filler(1)
 				if busy {
-					if ButtonExt("Cancel", ButtonAttrs{}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Cancel", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 						prog.RequestCancel()
 						prog.appendfOnFrame("— cancel requested —")
 					}
 				} else {
-					if ButtonExt("Dismiss", ButtonAttrs{}, DefaultButtonLook()) {
+					if widgets.ButtonExt("Dismiss", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 						prog.clearChrome()
 						*jobLogOpen(key) = false
 					}
 				}
 				logOpen := jobLogOpen(key)
-				if ButtonExt("Show log", ButtonAttrs{}, DefaultButtonLook()) {
+				if widgets.ButtonExt("Show log", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 					*logOpen = !*logOpen
 				}
-				PopupPanel(logOpen, GetLastId(), Attrs(Pad(10), Gap(6),
-					Background(0, 0, 100, 1), BorderWidth(1), BorderColor(0, 0, 80, 1),
-					Corners(6), FixSize(520, 320)), func() {
+				widgets.PopupPanel(logOpen, native.GetLastId(), native.Attrs(native.Pad(10), native.Gap(6),
+					native.Background(0, 0, 100, 1), native.BorderWidth(1), native.BorderColor(0, 0, 80, 1),
+					native.Corners(6), native.FixSize(520, 320)), func() {
 					ring := prog.Ring()
 					if ring == nil {
-						Label("No log yet.", FontSize(12), TextColor(0, 0, 55, 1))
+						native.Label("No log yet.", native.FontSize(12), native.TextColor(0, 0, 55, 1))
 						return
 					}
-					Container(Attrs(Viewport, Expand, Grow(1)), func() {
-						attrs := DefaultTextStyle()
+					native.Container(native.Attrs(native.Viewport, native.Expand, native.Grow(1)), func() {
+						attrs := native.DefaultTextStyle()
 						attrs.FontSize = 11
-						attrs.SetFontFamilies(Monospace...)
-						attrs.TextColor = Vec4{0, 0, 15, 1}
-						LogView(ring, attrs)
+						attrs.SetFontFamilies(native.Monospace...)
+						attrs.TextColor = native.Vec4{0, 0, 15, 1}
+						widgets.LogView(ring, attrs)
 					})
 				})
 			})
@@ -2050,11 +2050,11 @@ func platformJobChrome(platform string) {
 			}
 			progressBar(frac)
 			if busy && activeName != "" {
-				Label(activeName, FontSize(11), TextColor(0, 0, 40, 1))
+				native.Label(activeName, native.FontSize(11), native.TextColor(0, 0, 40, 1))
 			} else if errMsg != "" {
-				Label(errMsg, FontSize(11), TextColor(10, 60, 30, 1))
+				native.Label(errMsg, native.FontSize(11), native.TextColor(10, 60, 30, 1))
 			} else if result != "" {
-				Label(result, FontSize(11), TextColor(0, 0, 35, 1))
+				native.Label(result, native.FontSize(11), native.TextColor(0, 0, 35, 1))
 			}
 		})
 	}
@@ -2107,34 +2107,34 @@ func platformVersionCard(a App, platform, version string) {
 	entry, has, exists := snap.Entry, snap.Has, snap.Exists
 	mutable := snap.Mutable
 
-	var icon IconGlyph
+	var icon widgets.IconGlyph
 	var name string
 	switch platform {
 	case platformIOS:
-		icon, name = TypVendorApple, "iOS"
+		icon, name = widgets.TypVendorApple, "iOS"
 	case platformAndroid:
-		icon, name = TypVendorAndroid, "Android"
+		icon, name = widgets.TypVendorAndroid, "Android"
 	case platformMacOS:
-		icon, name = TypDeviceDesktop, "macOS"
+		icon, name = widgets.TypDeviceDesktop, "macOS"
 	default:
-		icon, name = TypDeviceDesktop, platform
+		icon, name = widgets.TypDeviceDesktop, platform
 	}
 
 	lastVer, lastBuild, nextBuild := snap.LastVer, snap.LastBuild, snap.NextBuild
 	thisBusy := jobs.isBusy(platform) || (platform == platformMacOS && jobs.isBusy("macos-notarize"))
 
-	Container(Attrs(Pad(14), Gap(8), Expand,
-		Background(0, 0, 100, 1), BorderWidth(1), BorderColor(0, 0, 82, 1), Corners(8)), func() {
-		Container(Attrs(Row, CrossMid, Gap(10)), func() {
-			Icon(icon, FontSize(18))
-			Label(name, FontSize(16), FontWeight(WeightBold))
-			Filler(1)
+	native.Container(native.Attrs(native.Pad(14), native.Gap(8), native.Expand,
+		native.Background(0, 0, 100, 1), native.BorderWidth(1), native.BorderColor(0, 0, 82, 1), native.Corners(8)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10)), func() {
+			widgets.Icon(icon, native.FontSize(18))
+			native.Label(name, native.FontSize(16), native.FontWeight(native.WeightBold))
+			widgets.Filler(1)
 			if has && exists {
-				Label("Built", FontSize(11), TextColor(140, 50, 35, 1))
+				native.Label("Built", native.FontSize(11), native.TextColor(140, 50, 35, 1))
 			} else if has && !exists {
-				Label("file missing", FontSize(11), TextColor(10, 60, 40, 1))
+				native.Label("file missing", native.FontSize(11), native.TextColor(10, 60, 40, 1))
 			} else {
-				Label("Not built", FontSize(11), TextColor(0, 0, 55, 1))
+				native.Label("Not built", native.FontSize(11), native.TextColor(0, 0, 55, 1))
 			}
 		})
 
@@ -2142,14 +2142,14 @@ func platformVersionCard(a App, platform, version string) {
 		switch platform {
 		case platformIOS:
 			if a.IOS != nil {
-				Label(fmt.Sprintf("Team %s · %s", orDash(a.IOS.TeamID), orDash(a.IOS.Method)),
-					FontSize(11), TextColor(0, 0, 45, 1))
+				native.Label(fmt.Sprintf("Team %s · %s", orDash(a.IOS.TeamID), orDash(a.IOS.Method)),
+					native.FontSize(11), native.TextColor(0, 0, 45, 1))
 			}
 		case platformAndroid:
 			if a.Android != nil {
-				Label(fmt.Sprintf("Keystore %s · %s",
+				native.Label(fmt.Sprintf("Keystore %s · %s",
 					orDash(filepath.Base(a.Android.Keystore)), orDash(a.Android.Arch)),
-					FontSize(11), TextColor(0, 0, 45, 1))
+					native.FontSize(11), native.TextColor(0, 0, 45, 1))
 			}
 		case platformMacOS:
 			if a.MacOS != nil {
@@ -2161,53 +2161,53 @@ func platformVersionCard(a App, platform, version string) {
 				if a.MacOS.AppStore {
 					outs = append(outs, "app-store")
 				}
-				Label(fmt.Sprintf("%s · %s", a.MacOS.macOSArchLabel(), strings.Join(outs, "+")),
-					FontSize(11), TextColor(0, 0, 45, 1))
+				native.Label(fmt.Sprintf("%s · %s", a.MacOS.macOSArchLabel(), strings.Join(outs, "+")),
+					native.FontSize(11), native.TextColor(0, 0, 45, 1))
 			}
 		}
 
 		if has {
-			Label(fmt.Sprintf("build %s", orDash(entry.Build)), FontSize(11), TextColor(0, 0, 45, 1))
+			native.Label(fmt.Sprintf("build %s", orDash(entry.Build)), native.FontSize(11), native.TextColor(0, 0, 45, 1))
 			for _, p := range append([]string{entry.Path}, entry.Extra...) {
 				if p == "" {
 					continue
 				}
-				col := TextColor(0, 0, 45, 1)
+				col := native.TextColor(0, 0, 45, 1)
 				if snap.PathOK != nil && !snap.PathOK[p] {
-					col = TextColor(10, 50, 40, 1)
+					col = native.TextColor(10, 50, 40, 1)
 				}
-				Label(p, FontSize(11), col)
+				native.Label(p, native.FontSize(11), col)
 			}
 			if entry.Notarized {
-				Label("Notarized", FontSize(11), TextColor(140, 50, 35, 1))
+				native.Label("Notarized", native.FontSize(11), native.TextColor(140, 50, 35, 1))
 			}
 		} else {
-			Label(fmt.Sprintf("Last for this platform: v%s · build %s → next build %s",
+			native.Label(fmt.Sprintf("Last for this platform: v%s · build %s → next build %s",
 				orDash(lastVer), orDash(lastBuild), nextBuild),
-				FontSize(11), TextColor(0, 0, 45, 1))
+				native.FontSize(11), native.TextColor(0, 0, 45, 1))
 		}
 
 		// Validation + build affordances when not yet built for this version
 		if !has {
 			if !mutable {
-				Label("This version is frozen — open the latest Open version to build.",
-					FontSize(11), TextColor(0, 0, 50, 1))
+				native.Label("This version is frozen — open the latest Open version to build.",
+					native.FontSize(11), native.TextColor(0, 0, 50, 1))
 				return
 			}
 			for _, is := range snap.Issues {
-				Label("• "+is.Message, FontSize(11), TextColor(10, 55, 30, 1))
+				native.Label("• "+is.Message, native.FontSize(11), native.TextColor(10, 55, 30, 1))
 			}
 			if verErr := versionFormatOK(version); verErr != nil {
-				Label("• "+verErr.Error(), FontSize(11), TextColor(10, 55, 30, 1))
+				native.Label("• "+verErr.Error(), native.FontSize(11), native.TextColor(10, 55, 30, 1))
 			}
 			if platform == platformAndroid {
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Keystore password")
-					PasswordInput(&androidStorePass)
+					widgets.PasswordInput(&androidStorePass)
 				})
-				Container(Attrs(Gap(3)), func() {
+				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Key password (optional)")
-					PasswordInput(&androidKeyPass)
+					widgets.PasswordInput(&androidKeyPass)
 				})
 			}
 			can := len(snap.Issues) == 0 &&
@@ -2217,7 +2217,7 @@ func platformVersionCard(a App, platform, version string) {
 				can = can && strings.TrimSpace(androidStorePass) != ""
 			}
 			label := "Build " + name
-			if ButtonExt(label, ButtonAttrs{Accent: AccentMeadow, Disabled: !can || thisBusy}, DefaultButtonLook()) {
+			if widgets.ButtonExt(label, widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: !can || thisBusy}, widgets.DefaultButtonLook()) {
 				switch platform {
 				case platformIOS:
 					startIOSBundle(historyIndex)
@@ -2231,16 +2231,16 @@ func platformVersionCard(a App, platform, version string) {
 		}
 
 		// Built: post-build actions
-		Container(Attrs(Row, CrossMid, Gap(8), Wrap), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Wrap), func() {
 			if exists {
-				if ButtonExt(revealButtonLabel(), ButtonAttrs{}, DefaultButtonLook()) {
+				if widgets.ButtonExt(revealButtonLabel(), widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 					if err := revealInFileManager(entry.Path); err != nil {
 						installMsg = "reveal: " + err.Error()
 					}
 				}
 			}
 			if mutable {
-				if ButtonExt("Delete build…", ButtonAttrs{Disabled: thisBusy}, DefaultButtonLook()) {
+				if widgets.ButtonExt("Delete build…", widgets.ButtonAttrs{Disabled: thisBusy}, widgets.DefaultButtonLook()) {
 					confirmDeletePlat = platform
 					confirmDeleteVer = version
 				}
@@ -2248,42 +2248,42 @@ func platformVersionCard(a App, platform, version string) {
 			switch platform {
 			case platformAndroid:
 				if exists {
-					if ButtonExt("Install", ButtonAttrs{
-						Accent:   AccentMeadow,
+					if widgets.ButtonExt("Install", widgets.ButtonAttrs{
+						Accent:   widgets.AccentMeadow,
 						Disabled: installBusy || installSerial == "" || thisBusy,
-					}, DefaultButtonLook()) {
+					}, widgets.DefaultButtonLook()) {
 						startInstallAPK(a, entry)
 					}
 				}
 			case platformIOS:
-				Label("Upload with Transporter / App Store Connect for TestFlight",
-					FontSize(11), TextColor(0, 0, 50, 1))
+				native.Label("Upload with Transporter / App Store Connect for TestFlight",
+					native.FontSize(11), native.TextColor(0, 0, 50, 1))
 			case platformMacOS:
 				zipPath, pkgPath := macOSArtifacts(entry)
 				if pkgPath != "" {
-					Label("Upload .pkg with Transporter for Mac App Store",
-						FontSize(11), TextColor(0, 0, 50, 1))
+					native.Label("Upload .pkg with Transporter for Mac App Store",
+						native.FontSize(11), native.TextColor(0, 0, 50, 1))
 					if snap.PathOK[pkgPath] {
-						if ButtonExt("Reveal pkg", ButtonAttrs{}, DefaultButtonLook()) {
+						if widgets.ButtonExt("Reveal pkg", widgets.ButtonAttrs{}, widgets.DefaultButtonLook()) {
 							_ = revealInFileManager(pkgPath)
 						}
 					}
 				}
 				if zipPath != "" {
 					if entry.Notarized {
-						Label("Self-dist notarized", FontSize(11), TextColor(0, 0, 50, 1))
+						native.Label("Self-dist notarized", native.FontSize(11), native.TextColor(0, 0, 50, 1))
 					} else if mutable {
 						profile := ""
 						if a.MacOS != nil {
 							profile = strings.TrimSpace(a.MacOS.NotaryProfile)
 						}
 						canNotary := snap.PathOK[zipPath] && profile != "" && !thisBusy
-						if ButtonExt("Notarize", ButtonAttrs{Accent: AccentMeadow, Disabled: !canNotary}, DefaultButtonLook()) {
+						if widgets.ButtonExt("Notarize", widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: !canNotary}, widgets.DefaultButtonLook()) {
 							startMacOSNotarize(historyIndex, entry)
 						}
 						if profile == "" {
-							Label("Set notary profile in Edit to enable Notarize (self-dist)",
-								FontSize(10), TextColor(0, 0, 50, 1))
+							native.Label("Set notary profile in Edit to enable Notarize (self-dist)",
+								native.FontSize(10), native.TextColor(0, 0, 50, 1))
 						}
 					}
 				}
@@ -2356,7 +2356,7 @@ func startInstallAPK(a App, e ReleaseEntry) {
 		err := installAndroidAPK(path, packageID, serial, logf)
 		// Apply result on frame lock path via simple assignment + RequestNextFrame
 		// (installBusy is only set from UI + this goroutine).
-		WithFrameLock(func() {
+		native.WithFrameLock(func() {
 			installBusy = false
 			if err != nil {
 				installMsg = "Install failed: " + err.Error()
@@ -2367,7 +2367,7 @@ func startInstallAPK(a App, e ReleaseEntry) {
 				installMsg = "Installed and launched on " + serial
 			}
 		})
-		RequestNextFrame()
+		native.RequestNextFrame()
 	}()
 }
 
@@ -3002,7 +3002,7 @@ func progressBar(frac float32) {
 	r := barH / 2
 	// Outer capsule = full track. Clip so the fill is squared at the seam
 	// but still rounded on the left by the parent.
-	Container(Attrs(FixSize(barW, barH), Corners(r), Clip, Background(0, 0, 88, 1)), func() {
+	native.Container(native.Attrs(native.FixSize(barW, barH), native.Corners(r), native.Clip, native.Background(0, 0, 88, 1)), func() {
 		if frac <= 0 {
 			return
 		}
@@ -3013,11 +3013,11 @@ func progressBar(frac float32) {
 		if fillW > barW {
 			fillW = barW
 		}
-		Element(Attrs(
-			Float(0, 0),
-			FixSize(fillW, barH),
-			Background(140, 55, 45, 1),
-			ClickThrough,
+		native.Element(native.Attrs(
+			native.Float(0, 0),
+			native.FixSize(fillW, barH),
+			native.Background(140, 55, 45, 1),
+			native.ClickThrough,
 		))
 	})
 }

@@ -427,7 +427,7 @@ func bindMetal() error {
 		class_MTLSampDesc = objc.GetClass("MTLSamplerDescriptor")
 		class_MTLPass = objc.GetClass("MTLRenderPassDescriptor")
 		if class_MTLPipeDesc == 0 || class_MTLTexDesc == 0 {
-			metalErr = fmt.Errorf("Metal classes missing")
+			metalErr = fmt.Errorf("the Metal classes are missing")
 		}
 	})
 	return metalErr

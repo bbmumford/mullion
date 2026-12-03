@@ -5,7 +5,7 @@ package widgets
 import (
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // MarkdownAttrs tunes how a document is drawn. The zero value is the ordinary
@@ -48,8 +48,8 @@ func MarkdownBlocks(blocks []MarkdownBlock, attrs MarkdownAttrs) {
 	// whatever the surrounding container happens to have set. A help pane
 	// dropped into a plain container was unreadable without it: dark text on
 	// a dark canvas, because nothing in the chain had said otherwise.
-	Container(Attrs(Expand, Gap(comfort(attrs.Gap)),
-		AmendTextStyle(TextColorVec(scheme.Surfaces.Canvas.Text))), func() {
+	native.Container(native.Attrs(native.Expand, native.Gap(comfort(attrs.Gap)),
+		native.AmendTextStyle(native.TextColorVec(scheme.Surfaces.Canvas.Text))), func() {
 		for _, b := range blocks {
 			markdownBlock(b, attrs, scheme)
 		}
@@ -64,55 +64,55 @@ func markdownBlock(b MarkdownBlock, attrs MarkdownAttrs, scheme ColorScheme) {
 		// Six levels over a narrow range: a document whose h1 is twice the
 		// body text reads as a poster rather than a page.
 		scale := []float32{1.7, 1.45, 1.25, 1.1, 1.0, 0.95}[min(b.Level, 6)-1]
-		Container(Attrs(Expand, Pad4(comfort(4), 0, 0, 0)), func() {
-			markdownSpans(b.Spans, attrs, scheme, body*scale, WeightBold)
+		native.Container(native.Attrs(native.Expand, native.Pad4(comfort(4), 0, 0, 0)), func() {
+			markdownSpans(b.Spans, attrs, scheme, body*scale, native.WeightBold)
 		})
 
 	case MarkdownParagraph:
-		Container(Attrs(Expand), func() {
-			markdownSpans(b.Spans, attrs, scheme, body, WeightNormal)
+		native.Container(native.Attrs(native.Expand), func() {
+			markdownSpans(b.Spans, attrs, scheme, body, native.WeightNormal)
 		})
 
 	case MarkdownCode:
-		Container(Attrs(Expand, Pad(comfort(8)), Corners(comfort(4)),
-			BackgroundVec(scheme.Surfaces.Panel.Background),
-			BorderColorVec(scheme.Surfaces.Panel.Border), BorderWidth(1)), func() {
+		native.Container(native.Attrs(native.Expand, native.Pad(comfort(8)), native.Corners(comfort(4)),
+			native.BackgroundVec(scheme.Surfaces.Panel.Background),
+			native.BorderColorVec(scheme.Surfaces.Panel.Border), native.BorderWidth(1)), func() {
 			// Every line its own label: a code block is pre-formatted, so its
 			// lines must not be reflowed to the width of the window.
 			for _, line := range strings.Split(b.Text, "\n") {
-				Label(line, FontSize(body*0.92), Fonts(Monospace...),
-					TextColorVec(scheme.Surfaces.Panel.Text))
+				native.Label(line, native.FontSize(body*0.92), native.Fonts(native.Monospace...),
+					native.TextColorVec(scheme.Surfaces.Panel.Text))
 			}
 		})
 
 	case MarkdownQuote:
-		Container(Attrs(Row, Expand, Gap(comfort(8))), func() {
+		native.Container(native.Attrs(native.Row, native.Expand, native.Gap(comfort(8))), func() {
 			// A bar down the left rather than an indent, so a quote is still
 			// a quote when it wraps.
-			Element(Attrs(FixWidth(comfort(3)), Expand, Corners(comfort(2)),
-				BackgroundVec(scheme.List.Muted)))
-			Container(Attrs(Grow(1)), func() {
-				markdownSpans(b.Spans, attrs, scheme, body, WeightNormal)
+			native.Element(native.Attrs(native.FixWidth(comfort(3)), native.Expand, native.Corners(comfort(2)),
+				native.BackgroundVec(scheme.List.Muted)))
+			native.Container(native.Attrs(native.Grow(1)), func() {
+				markdownSpans(b.Spans, attrs, scheme, body, native.WeightNormal)
 			})
 		})
 
 	case MarkdownList:
-		Container(Attrs(Expand, Gap(comfort(3)), Pad4(0, 0, 0, comfort(4))), func() {
+		native.Container(native.Attrs(native.Expand, native.Gap(comfort(3)), native.Pad4(0, 0, 0, comfort(4))), func() {
 			for i, item := range b.Items {
-				Container(Attrs(Row, Expand, Gap(comfort(6))), func() {
-					Container(Attrs(FixWidth(comfort(18))), func() {
-						Label(markdownMarker(b.Ordered, i), FontSize(body),
-							TextColorVec(scheme.List.Muted))
+				native.Container(native.Attrs(native.Row, native.Expand, native.Gap(comfort(6))), func() {
+					native.Container(native.Attrs(native.FixWidth(comfort(18))), func() {
+						native.Label(markdownMarker(b.Ordered, i), native.FontSize(body),
+							native.TextColorVec(scheme.List.Muted))
 					})
-					Container(Attrs(Grow(1)), func() {
-						markdownSpans(item, attrs, scheme, body, WeightNormal)
+					native.Container(native.Attrs(native.Grow(1)), func() {
+						markdownSpans(item, attrs, scheme, body, native.WeightNormal)
 					})
 				})
 			}
 		})
 
 	case MarkdownRule:
-		Element(Attrs(Expand, FixHeight(1), BackgroundVec(scheme.Surfaces.Panel.Border)))
+		native.Element(native.Attrs(native.Expand, native.FixHeight(1), native.BackgroundVec(scheme.Surfaces.Panel.Border)))
 	}
 }
 
@@ -130,8 +130,8 @@ func markdownMarker(ordered bool, i int) string {
 // own label, so bold and code keep their own styling, and the row flows them
 // onto further lines as the window narrows.
 func markdownSpans(spans []MarkdownSpan, attrs MarkdownAttrs, scheme ColorScheme,
-	size float32, weight Weight) {
-	Container(Attrs(Row, Wrap, Expand, CrossMid), func() {
+	size float32, weight native.Weight) {
+	native.Container(native.Attrs(native.Row, native.Wrap, native.Expand, native.CrossMid), func() {
 		for _, s := range spans {
 			markdownSpan(s, attrs, scheme, size, weight)
 		}
@@ -139,7 +139,7 @@ func markdownSpans(spans []MarkdownSpan, attrs MarkdownAttrs, scheme ColorScheme
 }
 
 func markdownSpan(s MarkdownSpan, attrs MarkdownAttrs, scheme ColorScheme,
-	size float32, weight Weight) {
+	size float32, weight native.Weight) {
 	// A span is split on spaces so a long paragraph wraps between words rather
 	// than only between spans: without this, a sentence with no markup in it
 	// is one unbreakable label.
@@ -155,38 +155,38 @@ func markdownSpan(s MarkdownSpan, attrs MarkdownAttrs, scheme ColorScheme,
 			// colour, and is what makes a link look like one against both
 			// the light and the dark canvas.
 			if attrs.OnLink == nil {
-				Link(w, s.URL, FontSize(size), TextColorVec(scheme.List.Folder))
+				Link(w, s.URL, native.FontSize(size), native.TextColorVec(scheme.List.Folder))
 				continue
 			}
 			// A caller that wants to decide for itself gets a link-looking
 			// label it handles, rather than one that opens a browser behind
 			// its back. Untrusted text is the case this exists for.
-			Container(Attrs(CrossMid), func() {
+			native.Container(native.Attrs(native.CrossMid), func() {
 				st := ProcessButtonEvents(false)
-				AssignAccess()
-				fns := []TextStyleFn{FontSize(size), TextColorVec(scheme.List.Folder)}
+				native.AssignAccess()
+				fns := []native.TextStyleFn{native.FontSize(size), native.TextColorVec(scheme.List.Folder)}
 				if st.Hovered {
-					ModAttrs(AmendTextStyle(TextColorVec(scheme.List.Selected.Background)))
+					native.ModAttrs(native.AmendTextStyle(native.TextColorVec(scheme.List.Selected.Background)))
 				}
-				Label(w, fns...)
+				native.Label(w, fns...)
 				if st.Clicked {
 					attrs.OnLink(s.URL)
 				}
 			})
 		case s.Code:
-			Container(Attrs(Pad2(comfort(1), comfort(4)), Corners(comfort(3)),
-				BackgroundVec(scheme.Surfaces.Panel.Background)), func() {
-				Label(w, FontSize(size*0.92), Fonts(Monospace...))
+			native.Container(native.Attrs(native.Pad2(comfort(1), comfort(4)), native.Corners(comfort(3)),
+				native.BackgroundVec(scheme.Surfaces.Panel.Background)), func() {
+				native.Label(w, native.FontSize(size*0.92), native.Fonts(native.Monospace...))
 			})
 		default:
-			fns := []TextStyleFn{FontSize(size)}
-			if s.Bold || weight == WeightBold {
-				fns = append(fns, FontWeight(WeightBold))
+			fns := []native.TextStyleFn{native.FontSize(size)}
+			if s.Bold || weight == native.WeightBold {
+				fns = append(fns, native.FontWeight(native.WeightBold))
 			}
 			if s.Italic {
-				fns = append(fns, FontStyle(StyleItalic))
+				fns = append(fns, native.FontStyle(native.StyleItalic))
 			}
-			Label(w, fns...)
+			native.Label(w, fns...)
 		}
 	}
 }

@@ -1,13 +1,13 @@
 package widgets
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
-func _popupShadow(a *AttrSet) {
-	a.Shadow.Blur = 6
-	a.Shadow.Alpha = 0.12
-	a.Shadow.Offset[1] = 2
+func _popupShadow(a *native.AttrSet) {
+	a.Blur = 6
+	a.Alpha = 0.12
+	a.Offset[1] = 2
 }
 
 var MenuIcon = TypArrowSortedDown
@@ -103,16 +103,16 @@ func menuButtonExt(label string, attrs ButtonAttrs, look ButtonLook, fn func()) 
 // MenuButtonStyled uses explicit paint and focus colors for the menu trigger.
 // It follows ButtonStyled's attribute and pending-property rules. Popup surfaces
 // and the widgets built by fn use their own styling.
-func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style ButtonStyle, focusRing Vec4, fn func()) {
+func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style ButtonStyle, focusRing native.Vec4, fn func()) {
 	nextButtonAttrs = ButtonAttrs{}
-	Container(Attrs(), func() {
-		NextAccessRole("menu")
-		NextAccessDisabled(attrs.Disabled)
-		AssignAccess()
+	native.Container(native.Attrs(), func() {
+		native.NextAccessRole("menu")
+		native.NextAccessDisabled(attrs.Disabled)
+		native.AssignAccess()
 		type MenuState struct {
 			open   bool
-			btnId  ContainerId
-			menuId ContainerId
+			btnId  native.ContainerId
+			menuId native.ContainerId
 			// wantsFilter is sticky for this open session once MenuFilterQuery runs.
 			wantsFilter bool
 			filterQuery string
@@ -124,12 +124,12 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 			lastFilterQuery string
 			itemCount       int // last frame's count; for clamp
 		}
-		var state = Use[MenuState]("menu-state")
+		var state = native.Use[MenuState]("menu-state")
 		if ButtonStyled(label, attrs, look, style, focusRing) {
-			key := GetFrameInput().Key
+			key := native.GetFrameInput().Key
 			// While open, Space/Enter belong to the item list (activate the
 			// highlight). A pointer click on the trigger still toggles.
-			if state.open && (key == KeyEnter || key == KeySpace) {
+			if state.open && (key == native.KeyEnter || key == native.KeySpace) {
 				// leave open
 			} else {
 				state.open = !state.open
@@ -146,27 +146,27 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 			}
 		}
 
-		state.btnId = GetLastId()
+		state.btnId = native.GetLastId()
 		if attrs.Disabled {
 			state.open = false
 		}
-		if !attrs.Disabled && !state.open && IdHasFocus(state.btnId) && GetFrameInput().Key == KeyDown {
-			ShowFocusIndicator()
+		if !attrs.Disabled && !state.open && native.IdHasFocus(state.btnId) && native.GetFrameInput().Key == native.KeyDown {
+			native.ShowFocusIndicator()
 			state.open = true
 			state.filterQuery = ""
 			state.composing = false
 			state.selected = 0
 			state.lastFilterQuery = ""
 			state.itemCount = 0
-			GetFrameInput().Key = KeyCodeNone
+			native.GetFrameInput().Key = native.KeyCodeNone
 		}
 
 		if state.open && menuStateForUI().pressed {
 			menuStateForUI().pressed = false
 			state.open = false
-			FocusImmediateOn(state.btnId)
+			native.FocusImmediateOn(state.btnId)
 			if menuStateForUI().keyboard {
-				ShowFocusIndicator()
+				native.ShowFocusIndicator()
 			}
 			menuStateForUI().keyboard = false
 		}
@@ -188,39 +188,39 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 				menuStateForUI().trigger = _prevTrigger
 			}()
 
-			Popup(func() {
+			native.Popup(func() {
 				// A long menu must never extend past the window: cap its
 				// height to the viewport (small margin for the drop shadow)
 				// and scroll the items inside. Short menus size intrinsically
 				// as before — the cap only engages on overflow.
-				maxH := GetHost().WindowSize[1] - 8
-				ContainerWithKey("action-menu", Attrs(MinWidth(100), MaxWidth(600), MaxHeight(maxH),
-					Corners(4), Pad2(6, 0), Gap(2), Clip, NoAnimate, BackgroundVec(CurrentColorScheme.Menu.Surface.Background), AmendTextStyle(TextColorVec(CurrentColorScheme.Menu.Surface.Text)), BorderWidth(1), BorderColorVec(CurrentColorScheme.Menu.Surface.Border), _popupShadow,
-					TabAfter(state.btnId)), func() {
-					ModAttrs(FloatVec(_getPositionRelativeTo(state.btnId)))
-					state.menuId = CurrentId()
+				maxH := native.GetHost().WindowSize[1] - 8
+				native.ContainerWithKey("action-menu", native.Attrs(native.MinWidth(100), native.MaxWidth(600), native.MaxHeight(maxH),
+					native.Corners(4), native.Pad2(6, 0), native.Gap(2), native.Clip, native.NoAnimate, native.BackgroundVec(CurrentColorScheme.Menu.Surface.Background), native.AmendTextStyle(native.TextColorVec(CurrentColorScheme.Menu.Surface.Text)), native.BorderWidth(1), native.BorderColorVec(CurrentColorScheme.Menu.Surface.Border), _popupShadow,
+					native.TabAfter(state.btnId)), func() {
+					native.ModAttrs(native.FloatVec(_getPositionRelativeTo(state.btnId)))
+					state.menuId = native.CurrentId()
 
 					// Filter field first when this open session has opted in
 					// (sticky wantsFilter). First frame before any
 					// MenuFilterQuery: no field — appears next frame.
 					if state.wantsFilter {
 						const fs f32 = 12
-						pad := N4(fs / 2)
+						pad := native.N4(fs / 2)
 						// Show strip when there is committed text or IME preedit.
 						// ProcessTextInput runs first so same-frame typing can show.
 						show := state.filterQuery != "" || state.composing
-						fieldAttrs := Attrs(Expand, Focusable, Clip, Corners(2))
+						var fieldAttrs native.AttrSet
 						if show {
-							fieldAttrs = Attrs(Expand, Focusable, Clip, Corners(2),
-								PadVec(pad),
-								BackgroundVec(CurrentColorScheme.TextInput.Background),
-								BorderWidth(1), BorderColorVec(CurrentColorScheme.TextInput.Border),
-								MinHeight(fs+pad[PAD_TOP]+pad[PAD_BOTTOM]))
+							fieldAttrs = native.Attrs(native.Expand, native.Focusable, native.Clip, native.Corners(2),
+								native.PadVec(pad),
+								native.BackgroundVec(CurrentColorScheme.TextInput.Background),
+								native.BorderWidth(1), native.BorderColorVec(CurrentColorScheme.TextInput.Border),
+								native.MinHeight(fs+pad[native.PAD_TOP]+pad[native.PAD_BOTTOM]))
 						} else {
 							// Invisible sink: zero height, not a tab stop.
-							fieldAttrs = Attrs(Expand, Clip, MaxHeight(0), MinHeight(0))
+							fieldAttrs = native.Attrs(native.Expand, native.Clip, native.MaxHeight(0), native.MinHeight(0))
 						}
-						ContainerWithKey("menu-filter", fieldAttrs, func() {
+						native.ContainerWithKey("menu-filter", fieldAttrs, func() {
 							// AutoFocus only runs on FirstRender; after the menu
 							// has been opened once the filter identity often
 							// still has prev data, so AutoFocus never re-fires
@@ -229,8 +229,8 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 							// idea as keeping the filter box focused in
 							// FileSelector). Skip on Tab so prologue cycling
 							// is not overwritten.
-							if GetFrameInput().Key != KeyTab {
-								Focus()
+							if native.GetFrameInput().Key != native.KeyTab {
+								native.Focus()
 							}
 
 							cfg := TextInputConfig{
@@ -241,7 +241,7 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 								NoUpDownLineEdges: true, // Up/Down navigate the list
 							}.withDefaults()
 							if !show {
-								cfg.Padding = N4(0)
+								cfg.Padding = native.N4(0)
 							}
 							cfg = TextInputConfigWithStyle(cfg, CurrentColorScheme.TextInput)
 							st := ProcessTextInput(&state.filterQuery, cfg)
@@ -252,7 +252,7 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 							}
 						})
 						if state.filterQuery != "" || state.composing {
-							Element(Attrs(Expand, FixHeight(1), BackgroundVec(CurrentColorScheme.Menu.Separator)))
+							native.Element(native.Attrs(native.Expand, native.FixHeight(1), native.BackgroundVec(CurrentColorScheme.Menu.Separator)))
 						}
 
 						// Reset keyboard selection when the query changes
@@ -263,7 +263,7 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 						}
 					}
 
-					ScrollOnInput()
+					native.ScrollOnInput()
 					ScrollBars()
 
 					itemCount := 0
@@ -289,8 +289,8 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 
 					// Skip list keys while IME is composing (Enter commits composition).
 					if !state.composing {
-						switch GetFrameInput().Key {
-						case KeyDown:
+						switch native.GetFrameInput().Key {
+						case native.KeyDown:
 							if itemCount > 0 {
 								if state.selected < 0 {
 									state.selected = 0
@@ -298,15 +298,15 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 									state.selected++
 								}
 							}
-							GetFrameInput().Key = KeyCodeNone
-						case KeyUp:
+							native.GetFrameInput().Key = native.KeyCodeNone
+						case native.KeyUp:
 							if state.selected > 0 {
 								state.selected--
 							} else if state.selected == 0 {
 								state.selected = -1
 							}
-							GetFrameInput().Key = KeyCodeNone
-						case KeyEscape:
+							native.GetFrameInput().Key = native.KeyCodeNone
+						case native.KeyEscape:
 							if state.filterQuery != "" || state.composing {
 								state.filterQuery = ""
 								state.composing = false
@@ -314,10 +314,10 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 								state.lastFilterQuery = ""
 							} else {
 								state.open = false
-								FocusImmediateOn(state.btnId)
-								ShowFocusIndicator()
+								native.FocusImmediateOn(state.btnId)
+								native.ShowFocusIndicator()
 							}
-							GetFrameInput().Key = KeyCodeNone
+							native.GetFrameInput().Key = native.KeyCodeNone
 						}
 						// Enter/Space: handled in MenuItem while building (selected match).
 					}
@@ -326,30 +326,30 @@ func MenuButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Bu
 		}
 
 		// do this after handling the open menu so that clicks inside the menu can still register!
-		if !IdIsHovered(state.btnId) && !IdIsHovered(state.menuId) && GetFrameInput().Mouse.Has(MouseClick) { // click outside!
+		if !native.IdIsHovered(state.btnId) && !native.IdIsHovered(state.menuId) && native.GetFrameInput().Mouse.Has(native.MouseClick) { // click outside!
 			state.open = false
 		}
-		if state.open && state.menuId != nil && FocusedId() != nil &&
-			!IdHasFocus(state.btnId) && !IdHasFocusWithin(state.menuId) {
+		if state.open && state.menuId != nil && native.FocusedId() != nil &&
+			!native.IdHasFocus(state.btnId) && !native.IdHasFocusWithin(state.menuId) {
 			state.open = false
 		}
 	})
 }
 
-func _getPositionRelativeTo(anchorId ContainerId) Vec2 {
-	targetRect := GetResolvedRectOf(anchorId)
+func _getPositionRelativeTo(anchorId native.ContainerId) native.Vec2 {
+	targetRect := native.GetResolvedRectOf(anchorId)
 
 	// naive: place it at the bottom of the target!
 	const sp = 4
 	var pos = targetRect.Origin
 	pos[1] += targetRect.Size[1] + sp
 
-	var selfSize = GetResolvedSize()
-	if pos[0]+selfSize[0] > GetHost().WindowSize[0] {
-		pos[0] = GetHost().WindowSize[0] - selfSize[0] - sp
+	var selfSize = native.GetResolvedSize()
+	if pos[0]+selfSize[0] > native.GetHost().WindowSize[0] {
+		pos[0] = native.GetHost().WindowSize[0] - selfSize[0] - sp
 	}
-	if pos[1]+selfSize[1] > GetHost().WindowSize[1] {
-		pos[1] = GetHost().WindowSize[1] - selfSize[1] - sp
+	if pos[1]+selfSize[1] > native.GetHost().WindowSize[1] {
+		pos[1] = native.GetHost().WindowSize[1] - selfSize[1] - sp
 	}
 
 	pos[0] = max(0, pos[0])
@@ -362,9 +362,9 @@ func _getPositionRelativeTo(anchorId ContainerId) Vec2 {
 func MenuSeparator() { MenuSeparatorStyled(CurrentColorScheme.Menu.Separator) }
 
 // MenuSeparatorStyled draws a separator with a literal color.
-func MenuSeparatorStyled(color Vec4) {
-	Container(Attrs(Expand, Pad2(4, 10)), func() {
-		Element(Attrs(BackgroundVec(color), MinSize(1, 1), Expand))
+func MenuSeparatorStyled(color native.Vec4) {
+	native.Container(native.Attrs(native.Expand, native.Pad2(4, 10)), func() {
+		native.Element(native.Attrs(native.BackgroundVec(color), native.MinSize(1, 1), native.Expand))
 	})
 }
 
@@ -385,9 +385,9 @@ func MenuItem(icon IconGlyph, label string) bool {
 // not tab stops — arrows move the selection; Tab dismisses the menu.
 func MenuItemExt(label string, attrs ButtonAttrs) bool {
 	style := CurrentColorScheme.Menu
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style.Hovered.Background = attrs.Accent
-		style.Hovered.Text = ContrastingTextColor(attrs.Accent)
+		style.Hovered.Text = native.ContrastingTextColor(attrs.Accent)
 		style.Pressed = style.Hovered
 	}
 	return MenuItemStyled(label, attrs, style)
@@ -399,10 +399,9 @@ func MenuItemStyled(label string, attrs ButtonAttrs, style MenuStyle) bool {
 	var keyboardAction bool
 
 	// Keyboard selection index (stable order of MenuItem calls this frame).
-	itemIdx := -1
 	kbSelected := false
 	if menuStateForUI().filter != nil && menuStateForUI().filter.itemCount != nil {
-		itemIdx = *menuStateForUI().filter.itemCount
+		itemIdx := *menuStateForUI().filter.itemCount
 		*menuStateForUI().filter.itemCount++
 		if menuStateForUI().filter.selected != nil && *menuStateForUI().filter.selected == itemIdx {
 			kbSelected = true
@@ -410,22 +409,22 @@ func MenuItemStyled(label string, attrs ButtonAttrs, style MenuStyle) bool {
 		// Enter/Space activate the keyboard-selected row (previous-frame
 		// selection index; Up/Down are applied after the item list each frame).
 		if kbSelected && !menuStateForUI().filter.composing {
-			switch GetFrameInput().Key {
-			case KeyEnter, KeySpace:
+			switch native.GetFrameInput().Key {
+			case native.KeyEnter, native.KeySpace:
 				action = true
 				keyboardAction = true
-				GetFrameInput().Key = KeyCodeNone
+				native.GetFrameInput().Key = native.KeyCodeNone
 			}
 		}
 	}
 
-	Container(Attrs(Row, Expand, CrossAlign(AlignMiddle), BackgroundVec(style.Normal.Background), Pad2(4, 8), Gap(12)), func() {
+	native.Container(native.Attrs(native.Row, native.Expand, native.CrossAlign(native.AlignMiddle), native.BackgroundVec(style.Normal.Background), native.Pad2(4, 8), native.Gap(12)), func() {
 		st := ProcessButtonEvents(attrs.Disabled)
-		NextAccessRole("menuitem")
-		NextAccessDisabled(attrs.Disabled)
-		AssignAccess()
+		native.NextAccessRole("menuitem")
+		native.NextAccessDisabled(attrs.Disabled)
+		native.AssignAccess()
 		// Rows are arrow-activated, not tab stops.
-		ModAttrs(func(a *AttrSet) { a.Focusable = false })
+		native.ModAttrs(func(a *native.AttrSet) { a.Focusable = false })
 		if st.Clicked {
 			action = true
 			keyboardAction = st.FocusVisible
@@ -440,13 +439,13 @@ func MenuItemStyled(label string, attrs ButtonAttrs, style MenuStyle) bool {
 		case st.Hovered || kbSelected:
 			paint = style.Hovered
 		}
-		ModAttrs(BackgroundVec(paint.Background))
+		native.ModAttrs(native.BackgroundVec(paint.Background))
 		textColor := paint.Text
 
 		if attrs.Icon.Rune != 0 {
-			Icon(attrs.Icon, TextColor(textColor[0], textColor[1], textColor[2], textColor[3]))
+			Icon(attrs.Icon, native.TextColor(textColor[0], textColor[1], textColor[2], textColor[3]))
 		}
-		Label(label, FontSize(12), TextColor(textColor[0], textColor[1], textColor[2], textColor[3]))
+		native.Label(label, native.FontSize(12), native.TextColor(textColor[0], textColor[1], textColor[2], textColor[3]))
 	})
 	if attrs.Disabled {
 		action = false
@@ -462,44 +461,44 @@ func MenuItemStyled(label string, attrs ButtonAttrs, style MenuStyle) bool {
 // anchorId while *toggle is true. It closes (setting *toggle to false) when the
 // user clicks outside it or presses Escape (unless fn already consumed the
 // key). anchorId is typically the ContainerId of the control that toggles it.
-func PopupPanel(toggle *bool, anchorId ContainerId, a AttrSet, fn func()) {
+func PopupPanel(toggle *bool, anchorId native.ContainerId, a native.AttrSet, fn func()) {
 	PopupPanelStyled(toggle, anchorId, a, CurrentColorScheme.Menu.Surface, fn)
 }
 
 // PopupPanelStyled supplies literal popup surface colors; fn owns its child styling.
-func PopupPanelStyled(toggle *bool, anchorId ContainerId, a AttrSet, style SurfaceColors, fn func()) {
+func PopupPanelStyled(toggle *bool, anchorId native.ContainerId, a native.AttrSet, style SurfaceColors, fn func()) {
 	if *toggle {
 		var _prevTrigger = menuStateForUI().trigger
 		menuStateForUI().trigger = toggle
 		defer func() {
 			menuStateForUI().trigger = _prevTrigger
 		}()
-		var selfId ContainerId
-		Popup(func() {
-			Container(AttrsWith(a, BackgroundVec(style.Background), AmendTextStyle(TextColorVec(style.Text)), BorderWidth(1), BorderColorVec(style.Border), _popupShadow, Clip, NoAnimate, TabAfter(anchorId)), func() {
-				ModAttrs(FloatVec(_getPositionRelativeTo(anchorId)))
-				selfId = CurrentId()
+		var selfId native.ContainerId
+		native.Popup(func() {
+			native.Container(native.AttrsWith(a, native.BackgroundVec(style.Background), native.AmendTextStyle(native.TextColorVec(style.Text)), native.BorderWidth(1), native.BorderColorVec(style.Border), _popupShadow, native.Clip, native.NoAnimate, native.TabAfter(anchorId)), func() {
+				native.ModAttrs(native.FloatVec(_getPositionRelativeTo(anchorId)))
+				selfId = native.CurrentId()
 				fn()
 			})
 
 			// After fn so inner content can consume Escape (e.g. a nested
 			// field). Same idea as Modal.
-			if GetFrameInput().Key == KeyEscape {
+			if native.GetFrameInput().Key == native.KeyEscape {
 				*toggle = false
-				FocusImmediateOn(anchorId)
-				ShowFocusIndicator()
-				GetFrameInput().Key = KeyCodeNone
+				native.FocusImmediateOn(anchorId)
+				native.ShowFocusIndicator()
+				native.GetFrameInput().Key = native.KeyCodeNone
 			}
 
 			// do this after handling the open menu so that clicks inside the
 			// menu can still register, but inside the popup call so that the
 			// selfid has been set
 
-			if !IdIsHovered(anchorId) && !IdIsHovered(selfId) && GetFrameInput().Mouse.Has(MouseClick) { // click outside!
+			if !native.IdIsHovered(anchorId) && !native.IdIsHovered(selfId) && native.GetFrameInput().Mouse.Has(native.MouseClick) { // click outside!
 				*toggle = false
 			}
-			if *toggle && selfId != nil && FocusedId() != nil &&
-				!IdHasFocus(anchorId) && !IdHasFocusWithin(selfId) {
+			if *toggle && selfId != nil && native.FocusedId() != nil &&
+				!native.IdHasFocus(anchorId) && !native.IdHasFocusWithin(selfId) {
 				*toggle = false
 			}
 		})
@@ -513,4 +512,4 @@ type menuState struct {
 	filter            *menuFilterSession
 }
 
-func menuStateForUI() *menuState { return LocalState[menuState]("widgets.menu") }
+func menuStateForUI() *menuState { return native.LocalState[menuState]("widgets.menu") }

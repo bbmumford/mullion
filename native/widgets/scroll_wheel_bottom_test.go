@@ -12,13 +12,11 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListContinuousWheelReachesTrueBottom(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	// Same corpus shape as behavior_test/vlist-wheel-to-bottom (seed 1).
 	rng := rand.New(rand.NewSource(1))
@@ -52,22 +50,22 @@ func TestVirtualListContinuousWheelReachesTrueBottom(t *testing.T) {
 
 	frame := func(dy f32) {
 		lastID = 0
-		native.GetHost().WindowSize = Vec2{960, 720}
-		native.GetInputState().MousePoint = Vec2{480, 360}
+		native.GetHost().WindowSize = native.Vec2{960, 720}
+		native.GetInputState().MousePoint = native.Vec2{480, 360}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{0, dy}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{0, dy}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: len(items),
 					ItemKey:   func(i int) any { return items[i].id },
 					ItemHeight: func(i int, w f32) f32 {
-						a := TextStyle(FontSize(fontSize))
-						sh := ShapeTextMax(items[i].text, a, w)
+						a := native.TextStyle(native.FontSize(fontSize))
+						sh := native.ShapeTextMax(items[i].text, a, w)
 						var h f32
 						for _, ln := range sh.Lines {
 							h += ln.Height

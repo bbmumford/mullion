@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // ToastDuration is the default auto-dismiss lifetime when ToastAttrs.Duration is 0.
@@ -41,16 +41,16 @@ type ToastAttrs struct {
 	Icon IconGlyph
 	// Image is an optional leading bitmap (e.g. from UseImage). Takes
 	// precedence over Icon. Ignored when Content is set.
-	Image ImageId
+	Image native.ImageId
 
 	// Content, when non-nil, replaces the icon/title/body area with arbitrary
 	// UI. The card still provides dismiss and the countdown bar.
 	Content func()
 
-	Background Vec4 // card fill; zero → scheme background
-	TitleColor Vec4 // zero → scheme title
-	BodyColor  Vec4 // zero → scheme body
-	Accent     Vec4 // countdown bar; zero → scheme accent
+	Background native.Vec4 // card fill; zero → scheme background
+	TitleColor native.Vec4 // zero → scheme title
+	BodyColor  native.Vec4 // zero → scheme body
+	Accent     native.Vec4 // countdown bar; zero → scheme accent
 
 	// Duration until auto-dismiss. 0 → ToastDuration; negative → sticky
 	// (no timer, no auto-dismiss).
@@ -65,11 +65,11 @@ type ToastAttrs struct {
 
 // Common card backgrounds (HSLA). Assign to ToastAttrs.Background.
 var (
-	ToastBackgroundDefault = Vec4{0, 0, 18, 0.92}
-	ToastBackgroundSuccess = Vec4{140, 45, 22, 0.94}
-	ToastBackgroundWarning = Vec4{40, 70, 28, 0.94}
-	ToastBackgroundDanger  = Vec4{5, 65, 28, 0.94}
-	ToastBackgroundInfo    = Vec4{210, 55, 28, 0.94}
+	ToastBackgroundDefault = native.Vec4{0, 0, 18, 0.92}
+	ToastBackgroundSuccess = native.Vec4{140, 45, 22, 0.94}
+	ToastBackgroundWarning = native.Vec4{40, 70, 28, 0.94}
+	ToastBackgroundDanger  = native.Vec4{5, 65, 28, 0.94}
+	ToastBackgroundInfo    = native.Vec4{210, 55, 28, 0.94}
 )
 
 type toastEntry struct {
@@ -87,14 +87,14 @@ type toastState struct {
 	toastLayouts []ToastLayout
 }
 
-func toastStateForUI() *toastState { return LocalState[toastState]("widgets.toasts") }
+func toastStateForUI() *toastState { return native.LocalState[toastState]("widgets.toasts") }
 
 // ToastLayout holds identity handles for one painted toast card. Use with
 // GetResolvedRectOf / GetScreenRectOf (previous-frame geometry).
 type ToastLayout struct {
 	Id        ToastId
-	CardId    ContainerId
-	DismissId ContainerId // nil when NoDismiss
+	CardId    native.ContainerId
+	DismissId native.ContainerId // nil when NoDismiss
 }
 
 // ToastCount returns how many toasts are currently queued (including those
@@ -116,7 +116,7 @@ func ActiveToastLayouts() []ToastLayout {
 }
 
 func init() {
-	RegisterFramePopup(toastFrame)
+	native.RegisterFramePopup(toastFrame)
 }
 
 // Toast pushes a toast with icon, title, and body.
@@ -130,7 +130,7 @@ func ToastMessage(msg string) ToastId {
 }
 
 // ToastWithAccent is Toast plus a countdown-bar accent color.
-func ToastWithAccent(icon IconGlyph, title, msg string, accent Vec4) ToastId {
+func ToastWithAccent(icon IconGlyph, title, msg string, accent native.Vec4) ToastId {
 	return ToastExt(ToastAttrs{Icon: icon, Title: title, Body: msg, Accent: accent})
 }
 
@@ -166,7 +166,7 @@ func enqueueToast(attrs ToastAttrs, style *ToastStyle) ToastId {
 	state.toasts = append(state.toasts, toastEntry{id: id, attrs: attrs, style: style, born: now, until: until})
 	state.toastMu.Unlock()
 
-	RequestNextFrame()
+	native.RequestNextFrame()
 	return id
 }
 
@@ -215,7 +215,7 @@ func toastFrame() {
 	snapshot := append([]toastEntry(nil), state.toasts...)
 	state.toastMu.Unlock()
 
-	RequestNextFrame()
+	native.RequestNextFrame()
 
 	byCorner := [4][]toastEntry{}
 	for _, t := range snapshot {
@@ -226,8 +226,8 @@ func toastFrame() {
 		byCorner[c] = append(byCorner[c], t)
 	}
 
-	Popup(func() {
-		ws := GetHost().WindowSize
+	native.Popup(func() {
+		ws := native.GetHost().WindowSize
 		const pad f32 = 16
 		const stackGap f32 = 8
 		for corner, list := range byCorner {
@@ -236,13 +236,13 @@ func toastFrame() {
 			}
 			bottom := corner == int(ToastBottomRight) || corner == int(ToastBottomLeft)
 			right := corner == int(ToastBottomRight) || corner == int(ToastTopRight)
-			main := AlignStart
-			cross := AlignStart
+			main := native.AlignStart
+			cross := native.AlignStart
 			if bottom {
-				main = AlignEnd
+				main = native.AlignEnd
 			}
 			if right {
-				cross = AlignEnd
+				cross = native.AlignEnd
 			}
 			// Bottom: oldest first so newest sits on the corner.
 			// Top: newest first so newest sits on the corner.
@@ -255,8 +255,8 @@ func toastFrame() {
 			}
 			// ClickThrough on the full-window host so empty areas do not steal
 			// hits; each card opts back in with NoClickThrough.
-			Container(Attrs(Float(0, 0), FixSizeVec(ws), ClickThrough, Pad(pad),
-				MainAlign(main), CrossAlign(cross), Gap(stackGap)), func() {
+			native.Container(native.Attrs(native.Float(0, 0), native.FixSizeVec(ws), native.ClickThrough, native.Pad(pad),
+				native.MainAlign(main), native.CrossAlign(cross), native.Gap(stackGap)), func() {
 				for _, t := range ordered {
 					toastCard(t, now)
 				}
@@ -274,16 +274,16 @@ func toastCard(t toastEntry, now time.Time) {
 		style = *t.style
 	} else {
 		style = CurrentColorScheme.Toast
-		if a.Background != (Vec4{}) {
+		if a.Background != (native.Vec4{}) {
 			style.Background = a.Background
 		}
-		if a.TitleColor != (Vec4{}) {
+		if a.TitleColor != (native.Vec4{}) {
 			style.Title = a.TitleColor
 		}
-		if a.BodyColor != (Vec4{}) {
+		if a.BodyColor != (native.Vec4{}) {
 			style.Body = a.BodyColor
 		}
-		if a.Accent != (Vec4{}) {
+		if a.Accent != (native.Vec4{}) {
 			style.Accent = a.Accent
 		}
 	}
@@ -310,28 +310,28 @@ func toastCard(t toastEntry, now time.Time) {
 		}
 	}
 
-	var dismissId ContainerId
+	var dismissId native.ContainerId
 	// NoClickThrough: sit inside the ClickThrough corner host but accept hits.
-	cardId := ContainerWithKey(t.id, Attrs(NoClickThrough, FixWidth(w), Clip, Corners(8),
-		BackgroundVec(a.Background), AmendTextStyle(TextColorVec(a.BodyColor)), BoxShadow(12), NoAnimate), func() {
-		NextAccessRole("alert")
+	cardId := native.ContainerWithKey(t.id, native.Attrs(native.NoClickThrough, native.FixWidth(w), native.Clip, native.Corners(8),
+		native.BackgroundVec(a.Background), native.AmendTextStyle(native.TextColorVec(a.BodyColor)), native.BoxShadow(12), native.NoAnimate), func() {
+		native.NextAccessRole("alert")
 		if a.Title != "" {
-			NextAccessValue(a.Title)
+			native.NextAccessValue(a.Title)
 		} else if a.Body != "" {
-			NextAccessValue(a.Body)
+			native.NextAccessValue(a.Body)
 		}
-		AssignAccess()
+		native.AssignAccess()
 		// Expand so this column takes the card width; without it the row is
 		// content-sized and Filler/Grow have no leftover to push × right.
-		Container(Attrs(Expand, Pad(pad), Gap(8)), func() {
+		native.Container(native.Attrs(native.Expand, native.Pad(pad), native.Gap(8)), func() {
 			textMax := w - pad*2
 			if !a.NoDismiss {
 				textMax -= dismissBox + gap
 			}
 
 			if a.Content != nil {
-				Container(Attrs(Row, Expand, CrossAlign(AlignStart), Gap(gap)), func() {
-					Container(Attrs(MaxWidth(textMax), Gap(4)), func() {
+				native.Container(native.Attrs(native.Row, native.Expand, native.CrossAlign(native.AlignStart), native.Gap(gap)), func() {
+					native.Container(native.Attrs(native.MaxWidth(textMax), native.Gap(4)), func() {
 						a.Content()
 					})
 					if !a.NoDismiss {
@@ -350,21 +350,21 @@ func toastCard(t toastEntry, now time.Time) {
 				textMax = 40
 			}
 
-			Container(Attrs(Row, Expand, CrossAlign(AlignStart), Gap(gap)), func() {
+			native.Container(native.Attrs(native.Row, native.Expand, native.CrossAlign(native.AlignStart), native.Gap(gap)), func() {
 				if a.Image != 0 {
-					ImageView(a.Image, Vec2{iconBox, iconBox})
+					native.ImageView(a.Image, native.Vec2{iconBox, iconBox})
 				} else if a.Icon.Rune != 0 {
-					Container(Attrs(FixSize(iconBox, iconBox), Center), func() {
-						Icon(a.Icon, FontSize(18), TextColorVec(a.TitleColor))
+					native.Container(native.Attrs(native.FixSize(iconBox, iconBox), native.Center), func() {
+						Icon(a.Icon, native.FontSize(18), native.TextColorVec(a.TitleColor))
 					})
 				}
 
-				Container(Attrs(MaxWidth(textMax), Gap(4)), func() {
+				native.Container(native.Attrs(native.MaxWidth(textMax), native.Gap(4)), func() {
 					if a.Title != "" {
-						Label(a.Title, FontSize(13), FontWeight(WeightBold), TextColorVec(a.TitleColor))
+						native.Label(a.Title, native.FontSize(13), native.FontWeight(native.WeightBold), native.TextColorVec(a.TitleColor))
 					}
 					if a.Body != "" {
-						Label(a.Body, FontSize(12), TextColorVec(a.BodyColor))
+						native.Label(a.Body, native.FontSize(12), native.TextColorVec(a.BodyColor))
 					}
 				})
 
@@ -378,25 +378,25 @@ func toastCard(t toastEntry, now time.Time) {
 		if showTimer {
 			// Countdown: full → empty (remaining fraction of lifetime).
 			barH := comfort(3)
-			Container(Attrs(Expand, FixHeight(barH), BackgroundVec(style.Track), NoAnimate, Clip), func() {
-				Element(Attrs(FixWidth(w*remaining), FixHeight(barH), BackgroundVec(a.Accent), NoAnimate))
+			native.Container(native.Attrs(native.Expand, native.FixHeight(barH), native.BackgroundVec(style.Track), native.NoAnimate, native.Clip), func() {
+				native.Element(native.Attrs(native.FixWidth(w*remaining), native.FixHeight(barH), native.BackgroundVec(a.Accent), native.NoAnimate))
 			})
 		}
 	})
 	state.toastLayouts = append(state.toastLayouts, ToastLayout{Id: t.id, CardId: cardId, DismissId: dismissId})
 }
 
-func toastDismissButton(id ToastId, fg, hovered Vec4) ContainerId {
-	return ContainerWithKey(toastDismissKey(id), Attrs(FixSize(28, 28), Center, Corners(4)), func() {
-		NextAccessRole("button")
-		AssignAccess()
-		if IsHovered() {
-			ModAttrs(BackgroundVec(hovered))
+func toastDismissButton(id ToastId, fg, hovered native.Vec4) native.ContainerId {
+	return native.ContainerWithKey(toastDismissKey(id), native.Attrs(native.FixSize(28, 28), native.Center, native.Corners(4)), func() {
+		native.NextAccessRole("button")
+		native.AssignAccess()
+		if native.IsHovered() {
+			native.ModAttrs(native.BackgroundVec(hovered))
 		}
-		if PressAction() {
+		if native.PressAction() {
 			DismissToast(id)
 		}
-		Icon(TypTimes, FontSize(12), TextColorVec(fg))
+		Icon(TypTimes, native.FontSize(12), native.TextColorVec(fg))
 	})
 }
 

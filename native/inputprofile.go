@@ -39,8 +39,8 @@ func inputCmdProfileStart(path string) string {
 		return "error: " + err.Error()
 	}
 	if err := pprof.StartCPUProfile(f); err != nil {
-		f.Close()
-		os.Remove(f.Name())
+		_ = f.Close()
+		_ = os.Remove(f.Name())
 		return "error: " + err.Error()
 	}
 	inputCPUProfile.file = f

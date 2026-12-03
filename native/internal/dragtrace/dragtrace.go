@@ -42,5 +42,5 @@ func Logf(event, format string, args ...any) {
 	defer mu.Unlock()
 	sequence++
 	line := fmt.Sprintf(format, args...)
-	fmt.Fprintf(output, "seq=%d us=%d event=%s %s\n", sequence, time.Since(started).Microseconds(), event, line)
+	_, _ = fmt.Fprintf(output, "seq=%d us=%d event=%s %s\n", sequence, time.Since(started).Microseconds(), event, line)
 }

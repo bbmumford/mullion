@@ -158,11 +158,17 @@ func tarGzipDir(dir, destTarGz string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	gz := gzip.NewWriter(f)
-	defer gz.Close()
+	defer func() {
+		_ = gz.Close()
+	}()
 	tw := tar.NewWriter(gz)
-	defer tw.Close()
+	defer func() {
+		_ = tw.Close()
+	}()
 
 	base := filepath.Base(dir)
 	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
@@ -197,7 +203,7 @@ func tarGzipDir(dir, destTarGz string) error {
 			return err
 		}
 		_, copyErr := io.Copy(tw, rf)
-		rf.Close()
+		_ = rf.Close()
 		return copyErr
 	})
 }
@@ -209,9 +215,13 @@ func zipDir(dir, destZip string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	zw := zip.NewWriter(f)
-	defer zw.Close()
+	defer func() {
+		_ = zw.Close()
+	}()
 
 	base := filepath.Base(dir)
 	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
@@ -242,7 +252,7 @@ func zipDir(dir, destZip string) error {
 			return err
 		}
 		_, copyErr := io.Copy(w, rf)
-		rf.Close()
+		_ = rf.Close()
 		return copyErr
 	})
 }

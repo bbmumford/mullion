@@ -329,7 +329,9 @@ func writeOpaqueAppIconPNG(src, dst string, size int) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	img, _, err := image.Decode(f)
 	if err != nil {
 		return fmt.Errorf("decode icon: %w", err)
@@ -354,7 +356,9 @@ func writeOpaqueAppIconPNG(src, dst string, size int) error {
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	defer func() {
+		_ = out.Close()
+	}()
 	enc := png.Encoder{CompressionLevel: png.DefaultCompression}
 	if err := enc.Encode(out, opaque); err != nil {
 		return err
@@ -477,7 +481,9 @@ func mullion_ios_run() {
 	if err := os.WriteFile(exportFile, []byte(content), 0o644); err != nil {
 		return err
 	}
-	defer os.Remove(exportFile)
+	defer func() {
+		_ = os.Remove(exportFile)
+	}()
 
 	sdkPath, err := exec.Command("xcrun", "--sdk", "iphoneos", "--show-sdk-path").Output()
 	if err != nil {

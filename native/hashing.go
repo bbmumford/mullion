@@ -11,18 +11,18 @@ import (
 // plain values; it hashes the memory representation, so results are not portable
 // across architectures.
 func Hash[T any](h *xxhash.Digest, v *T) {
-	h.Write(g.UnsafeRawBytes(v))
+	_, _ = h.Write(g.UnsafeRawBytes(v))
 }
 
 // HashSlice writes the raw in-memory bytes of the slice's elements into the
 // digest.
 func HashSlice[T any](h *xxhash.Digest, v []T) {
-	h.Write(g.UnsafeSliceBytes(v))
+	_, _ = h.Write(g.UnsafeSliceBytes(v))
 }
 
 // HashString writes the bytes of s into the digest.
 func HashString(h *xxhash.Digest, s string) {
-	h.WriteString(s)
+	_, _ = h.WriteString(s)
 }
 
 // HashStringHeader writes s's data pointer and length — not its bytes — into the

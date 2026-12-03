@@ -10,7 +10,7 @@ import (
 // buildXcursor assembles a valid Xcursor file from image entries.
 func buildXcursor(imgs []*Image) []byte {
 	var buf bytes.Buffer
-	w := func(v uint32) { binary.Write(&buf, binary.LittleEndian, v) }
+	w := func(v uint32) { _ = binary.Write(&buf, binary.LittleEndian, v) }
 
 	buf.WriteString(xcurMagic)
 	w(16)                // header size

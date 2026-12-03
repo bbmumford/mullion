@@ -239,7 +239,7 @@ func (keymap *Keymap) ModGetIndex(mod string) uint {
 func (state *State) KeyGetSyms(key uint32) (symOut uint32, ok bool) {
 	var data *uint
 
-	if 0 != uint32(xkb_state_key_get_syms(state.st, uint(key), &data)) {
+	if uint32(xkb_state_key_get_syms(state.st, uint(key), &data)) != 0 {
 		if data == nil {
 			return KeyNoSymbol, false
 		}

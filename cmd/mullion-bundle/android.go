@@ -298,7 +298,9 @@ func mullion_android_main() {
 	if err := os.WriteFile(exportFile, []byte(exportSrc), 0o644); err != nil {
 		return "", "", err
 	}
-	defer os.Remove(exportFile)
+	defer func() {
+		_ = os.Remove(exportFile)
+	}()
 
 	rel, err := filepath.Rel(moduleRoot, o.PkgDir)
 	if err != nil {
@@ -412,7 +414,9 @@ func prepareAndroidLauncherIcon(buildTools, buildDir, src string, logf func(stri
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	img, _, err := image.Decode(f)
 	if err != nil {
 		return "", fmt.Errorf("decode: %w", err)
@@ -430,7 +434,7 @@ func prepareAndroidLauncherIcon(buildTools, buildDir, src string, logf func(stri
 		return "", err
 	}
 	if err := png.Encode(out, dst); err != nil {
-		out.Close()
+		_ = out.Close()
 		return "", err
 	}
 	if err := out.Close(); err != nil {
@@ -456,12 +460,16 @@ func addFilesToAPK(srcAPK, dstAPK string, entries map[string]string) error {
 	if err != nil {
 		return err
 	}
-	defer zr.Close()
+	defer func() {
+		_ = zr.Close()
+	}()
 	out, err := os.Create(dstAPK)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	defer func() {
+		_ = out.Close()
+	}()
 	zw := zip.NewWriter(out)
 	for _, f := range zr.File {
 		raw, err := f.OpenRaw()
@@ -484,11 +492,11 @@ func addFilesToAPK(srcAPK, dstAPK string, entries map[string]string) error {
 		}
 		w, err := zw.Create(entryName)
 		if err != nil {
-			src.Close()
+			_ = src.Close()
 			return err
 		}
 		_, err = io.Copy(w, src)
-		src.Close()
+		_ = src.Close()
 		if err != nil {
 			return err
 		}
@@ -512,7 +520,7 @@ func checkNDKHostToolchain(ndk, cc string) error {
 		return fmt.Errorf("NDK clang not found: %s", cc)
 	}
 	if runtime.GOOS == "linux" && runtime.GOARCH == "arm64" {
-		return fmt.Errorf("Android NDK host tools are x86_64-only; this Linux is arm64")
+		return fmt.Errorf("the Android NDK host tools are x86_64-only; this Linux is arm64")
 	}
 	return nil
 }
@@ -558,7 +566,7 @@ func findAndroidSDK() (string, error) {
 			return c, nil
 		}
 	}
-	return "", fmt.Errorf("Android SDK not found (set ANDROID_HOME)")
+	return "", fmt.Errorf("no Android SDK found (set ANDROID_HOME)")
 }
 
 func newestSubdir(parent string) (string, error) {

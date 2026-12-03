@@ -10,15 +10,15 @@ package widgets
 import (
 	"unicode/utf8"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 type textLayout struct {
-	shaped     ShapedText
+	shaped     native.ShapedText
 	bounds     []int
 	lineStarts []int
 
-	displayShaped ShapedText
+	displayShaped native.ShapedText
 	displayCursor int
 
 	composing          bool
@@ -34,7 +34,7 @@ type textLayout struct {
 // non-empty, a display string with the preedit spliced at docCursor.
 // maxWidth is the soft-wrap budget (0 = no soft wrap); pass availW when
 // the field wraps.
-func makeTextLayout(buf string, docCursor int, composition string, compositionSel [2]int, textAttrs TextStyleAttrs, masked bool, maxWidth float32) textLayout {
+func makeTextLayout(buf string, docCursor int, composition string, compositionSel [2]int, textAttrs native.TextStyleAttrs, masked bool, maxWidth float32) textLayout {
 	docLen := utf8.RuneCountInString(buf)
 	docCursor = min(max(docCursor, 0), docLen)
 
@@ -62,7 +62,7 @@ func makeTextLayout(buf string, docCursor int, composition string, compositionSe
 	tl.compositionSelFrom = docCursor + selFrom
 	tl.compositionSelTo = docCursor + selTo
 	tl.displayCursor = docCursor + caretOffset
-	tl.displayShaped = ShapeTextMax(textInputDisplayString(buf, docCursor, composition, masked), textAttrs, maxWidth)
+	tl.displayShaped = native.ShapeTextMax(textInputDisplayString(buf, docCursor, composition, masked), textAttrs, maxWidth)
 	return tl
 }
 
@@ -90,15 +90,15 @@ func (tl textLayout) DisplayToDoc(i int) int {
 	return tl.compAt
 }
 
-func (tl textLayout) CaretPos(displayIndex int, affinity caretAffinity) Vec2 {
+func (tl textLayout) CaretPos(displayIndex int, affinity caretAffinity) native.Vec2 {
 	return computeCursorPosWithAffinity(displayIndex, tl.displayShaped, affinity)
 }
 
-func (tl textLayout) DocCaretPos(docIndex int, affinity caretAffinity) Vec2 {
+func (tl textLayout) DocCaretPos(docIndex int, affinity caretAffinity) native.Vec2 {
 	return computeCursorPosWithAffinity(docIndex, tl.shaped, affinity)
 }
 
-func (tl textLayout) IndexAt(contentRect Rect, mouse, scroll Vec2) int {
+func (tl textLayout) IndexAt(contentRect native.Rect, mouse, scroll native.Vec2) int {
 	return ComputeCursorIndex(contentRect, mouse, scroll, tl.displayShaped)
 }
 
@@ -106,7 +106,7 @@ func (tl textLayout) VerticalTarget(docCursor int, op _EditOp, goalX float32) in
 	return verticalMoveTarget(docCursor, op, goalX, tl.shaped)
 }
 
-func (tl textLayout) ContentSize(fallbackLineHeight float32) Vec2 {
+func (tl textLayout) ContentSize(fallbackLineHeight float32) native.Vec2 {
 	return shapedContentSize(tl.displayShaped, fallbackLineHeight)
 }
 
@@ -132,7 +132,6 @@ func resolveEditCommand(cmd _EditCommand, cursor int, tl textLayout, preferPrev 
 		}
 		if !hasGoal {
 			goalX = tl.DocCaretPos(cursor, affinity)[0]
-			hasGoal = true
 		}
 		return _EditCommand{
 			Op:     _EditMoveTo,

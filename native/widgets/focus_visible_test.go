@@ -3,14 +3,14 @@ package widgets
 import (
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // Exercise the real control paint and input paths across multiple frames.
 func TestFocusIndicatorPaint(t *testing.T) {
-	initFontsOnce.Do(InitFontSubsystem)
+	initFontsOnce.Do(native.InitFontSubsystem)
 	oldScheme := CurrentColorScheme
-	defer func() { CurrentColorScheme = oldScheme; ResetInputSession() }()
+	defer func() { CurrentColorScheme = oldScheme; native.ResetInputSession() }()
 	CurrentColorScheme = LightColorScheme()
 	ring := CurrentColorScheme.FocusRing
 	checked := false
@@ -20,40 +20,40 @@ func TestFocusIndicatorPaint(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		view    func()
-		key     KeyCode
+		key     native.KeyCode
 		editing bool
 	}{
-		{"button", func() { Button(NoIcon, "Button") }, KeySpace, false},
-		{"checkbox", func() { CheckBox(&checked, "Check") }, KeySpace, false},
-		{"slider", func() { Slider(&value, SliderAttrs{Min: 0, Max: 100, Step: 1}) }, KeyRight, false},
+		{"button", func() { Button(NoIcon, "Button") }, native.KeySpace, false},
+		{"checkbox", func() { CheckBox(&checked, "Check") }, native.KeySpace, false},
+		{"slider", func() { Slider(&value, SliderAttrs{Min: 0, Max: 100, Step: 1}) }, native.KeyRight, false},
 		{"segment", func() {
 			SegmentedControl(&choice, func() {
-				NextAccessName("control")
+				native.NextAccessName("control")
 				SegmentedCell("One", "one")
 				SegmentedCell("Two", "two")
 			})
-		}, KeyRight, false},
-		{"text", func() { TextInput(&text) }, KeyRight, true},
+		}, native.KeyRight, false},
+		{"text", func() { TextInput(&text) }, native.KeyRight, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ResetInputSession()
-			GetHost().WindowSize = Vec2{400, 150}
+			native.ResetInputSession()
+			native.GetHost().WindowSize = native.Vec2{400, 150}
 			scope := new(int)
 			view := func() {
-				ModAttrs(NoAnimate)
-				ContainerWithKey(scope, Attrs(Pad(12)), func() {
+				native.ModAttrs(native.NoAnimate)
+				native.ContainerWithKey(scope, native.Attrs(native.Pad(12)), func() {
 					if tc.name != "segment" {
-						NextAccessName("control")
+						native.NextAccessName("control")
 					}
 					tc.view()
 				})
 			}
-			var out FrameOutputData
-			frame := func() { out = RunFrameFn(view) }
+			var out native.FrameOutputData
+			frame := func() { out = native.RunFrameFn(view) }
 			for range 4 {
 				frame()
 			}
-			n, ok := QueryContainer("control")
+			n, ok := native.QueryContainer("control")
 			if !ok {
 				t.Fatal("missing control")
 			}
@@ -76,38 +76,38 @@ func TestFocusIndicatorPaint(t *testing.T) {
 				if found != want {
 					t.Fatalf("focus paint=%v, want %v", found, want)
 				}
-				if after, _ := QueryContainer("control"); after.Bounds != bounds {
+				if after, _ := native.QueryContainer("control"); after.Bounds != bounds {
 					t.Fatal("focus indicator changes control geometry")
 				}
 			}
 			click := func() {
-				GetInputState().MousePoint = Vec2Add(bounds.Origin, Vec2Mul(bounds.Size, .5))
-				GetFrameInput().Mouse = MouseClick
+				native.GetInputState().MousePoint = native.Vec2Add(bounds.Origin, native.Vec2Mul(bounds.Size, .5))
+				native.GetFrameInput().Mouse = native.MouseClick
 				frame()
-				GetFrameInput().Mouse = MouseRelease
+				native.GetFrameInput().Mouse = native.MouseRelease
 				frame()
 				frame()
 			}
 			click()
-			if !IdHasFocus(n.Container) {
+			if !native.IdHasFocus(n.Container) {
 				t.Fatal("click loses actual keyboard focus")
 			}
 			checkPaint(tc.editing)
-			GetFrameInput().Key = tc.key
+			native.GetFrameInput().Key = tc.key
 			frame()
 			frame()
 			checkPaint(true)
 			click()
 			checkPaint(tc.editing)
-			GetFrameInput().Key = KeyTab
+			native.GetFrameInput().Key = native.KeyTab
 			frame()
 			frame()
 			checkPaint(true)
-			GetFrameInput().Motion = Vec2{1, 0}
+			native.GetFrameInput().Motion = native.Vec2{1, 0}
 			frame()
 			checkPaint(true)
 			click()
-			GetFrameInput().AccessAction = AccessAction{ID: n.ID, Kind: AccessFocus}
+			native.GetFrameInput().AccessAction = native.AccessAction{ID: n.ID, Kind: native.AccessFocus}
 			frame()
 			frame()
 			checkPaint(true)

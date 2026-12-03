@@ -145,7 +145,9 @@ func main() {
 		fatal(err)
 	}
 	if cleanup {
-		defer os.RemoveAll(dir)
+		defer func() {
+			_ = os.RemoveAll(dir)
+		}()
 	}
 
 	if gallerySet != "" {

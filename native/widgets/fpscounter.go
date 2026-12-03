@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 type fpsPanelState struct {
-	position Vec2
+	position native.Vec2
 }
 
 type fpsSample struct {
@@ -19,7 +19,7 @@ type fpsSample struct {
 	gpu     bool
 }
 
-var fpsPanel = fpsPanelState{position: Vec2{10, 90}}
+var fpsPanel = fpsPanelState{position: native.Vec2{10, 90}}
 
 const fpsWindow = time.Second
 const fpsCap = 128
@@ -47,11 +47,11 @@ func FPSCounter() {
 
 // FPSCounterStyled supplies the floating panel's surface colors.
 func FPSCounterStyled(style SurfaceColors) {
-	if !FPS_ENV {
+	if !native.FPS_ENV {
 		return
 	}
 
-	h := GetHost()
+	h := native.GetHost()
 	s := fpsSample{
 		t:       time.Now(),
 		produce: h.LayoutTime,
@@ -102,23 +102,23 @@ func FPSCounterStyled(style SurfaceColors) {
 		kind = "gpu"
 	}
 
-	ContainerWithKey(&fpsPanel, Attrs(FloatVec(fpsPanel.position), InFront, BackgroundVec(style.Background), Corners(4), Pad(4), Gap(2), NoAnimate), func() {
+	native.ContainerWithKey(&fpsPanel, native.Attrs(native.FloatVec(fpsPanel.position), native.InFront, native.BackgroundVec(style.Background), native.Corners(4), native.Pad(4), native.Gap(2), native.NoAnimate), func() {
 		// Whole panel is the drag handle (labels cover the box; Directly would
 		// only hit the 4px pad).
-		PressAction()
-		if IsActive() {
-			fpsPanel.position = Vec2Add(fpsPanel.position, GetFrameInput().Motion)
+		native.PressAction()
+		if native.IsActive() {
+			fpsPanel.position = native.Vec2Add(fpsPanel.position, native.GetFrameInput().Motion)
 		}
-		sz := GetResolvedSize()
-		br := Vec2Add(fpsPanel.position, sz)
-		if br[0] > GetHost().WindowSize[0] {
-			fpsPanel.position[0] = GetHost().WindowSize[0] - sz[0]
+		sz := native.GetResolvedSize()
+		br := native.Vec2Add(fpsPanel.position, sz)
+		if br[0] > native.GetHost().WindowSize[0] {
+			fpsPanel.position[0] = native.GetHost().WindowSize[0] - sz[0]
 		}
-		if br[1] > GetHost().WindowSize[1] {
-			fpsPanel.position[1] = GetHost().WindowSize[1] - sz[1]
+		if br[1] > native.GetHost().WindowSize[1] {
+			fpsPanel.position[1] = native.GetHost().WindowSize[1] - sz[1]
 		}
 		mono := func(line string) {
-			Label(line, FontSize(10), TextColorVec(style.Text), Fonts(Monospace...))
+			native.Label(line, native.FontSize(10), native.TextColorVec(style.Text), native.Fonts(native.Monospace...))
 		}
 		us := func(d time.Duration) string { return fmt.Sprintf("%dµs", d.Microseconds()) }
 		mono(fmt.Sprintf("frame    %s", us(fpsShowTotal)))

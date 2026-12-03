@@ -3,13 +3,13 @@ package widgets
 import (
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 func TestTextLayoutDisplayDocMapping(t *testing.T) {
-	InitFontSubsystem()
-	attrs := DefaultTextStyle()
-	attrs.FontSize = DefaultTextSize
+	native.InitFontSubsystem()
+	attrs := native.DefaultTextStyle()
+	attrs.FontSize = native.DefaultTextSize
 
 	tl := makeTextLayout("ab", 1, "かな", [2]int{2, 2}, attrs, false, 0)
 	if !tl.composing || tl.compLen != 2 {

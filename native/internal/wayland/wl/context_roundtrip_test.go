@@ -16,7 +16,7 @@ func TestRunTillSkipsDestroyedProxyEvents(t *testing.T) {
 	if _, err := server.Write(data); err != nil {
 		t.Fatal(err)
 	}
-	server.Close()
+	_ = server.Close()
 	if err := ctx.RunTill(callback); err != nil {
 		t.Fatalf("roundtrip interrupted by retired buffer: %v", err)
 	}

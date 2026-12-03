@@ -5,7 +5,7 @@ package widgets
 // local.
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // AccordionSection is one collapsible section: a header that toggles, and
@@ -24,24 +24,24 @@ func AccordionSection(open *bool, title string, content func()) {
 func AccordionSectionStyled(open *bool, title string, content func(), surface SurfaceColors) {
 	expanded := open == nil || *open
 
-	Container(Attrs(Expand), func() {
+	native.Container(native.Attrs(native.Expand), func() {
 		// The header is the control: a row that toggles on click, on Space and
 		// on Enter, and reports itself to assistive technology as what it is.
-		Container(Attrs(Row, Expand, CrossMid, Gap(comfort(6)), Pad2(comfort(6), comfort(8)),
-			Corners(comfort(4))), func() {
+		native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.Gap(comfort(6)), native.Pad2(comfort(6), comfort(8)),
+			native.Corners(comfort(4))), func() {
 			st := ProcessButtonEvents(open == nil)
-			NextAccessRole("button")
-			NextAccessName(title)
-			NextAccessChecked(expanded)
-			AssignAccess()
+			native.NextAccessRole("button")
+			native.NextAccessName(title)
+			native.NextAccessChecked(expanded)
+			native.AssignAccess()
 
 			if st.Clicked && open != nil {
 				*open = !*open
 				expanded = *open
-				RequestNextFrame()
+				native.RequestNextFrame()
 			}
 			if st.Hovered || st.FocusVisible {
-				ModAttrs(BackgroundVec(hoverOn(surface)))
+				native.ModAttrs(native.BackgroundVec(hoverOn(surface)))
 			}
 
 			// The triangle points down when open and right when closed, which
@@ -52,19 +52,19 @@ func AccordionSectionStyled(open *bool, title string, content func(), surface Su
 			if expanded {
 				glyph = TypArrowSortedDown
 			}
-			Icon(glyph, FontSize(comfort(11)), TextColorVec(surface.Text))
-			Label(title, FontWeight(WeightBold), FontSize(comfort(12)), TextColorVec(surface.Text))
+			Icon(glyph, native.FontSize(comfort(11)), native.TextColorVec(surface.Text))
+			native.Label(title, native.FontWeight(native.WeightBold), native.FontSize(comfort(12)), native.TextColorVec(surface.Text))
 		})
 
 		if expanded && content != nil {
-			Container(Attrs(Expand, Pad4(comfort(2), comfort(8), comfort(8), comfort(22))), content)
+			native.Container(native.Attrs(native.Expand, native.Pad4(comfort(2), comfort(8), comfort(8), comfort(22))), content)
 		}
 	})
 }
 
 // hoverOn is the surface's text colour at the strength a hover wants: enough
 // to show the row is live, not enough to read as selected.
-func hoverOn(surface SurfaceColors) Vec4 {
+func hoverOn(surface SurfaceColors) native.Vec4 {
 	c := surface.Text
 	c[3] *= 0.08
 	return c

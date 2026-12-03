@@ -5,7 +5,7 @@ package widgets
 // local.
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // CardAttrs tunes a card. The zero value is the ordinary one.
@@ -51,21 +51,21 @@ func CardStyled(attrs CardAttrs, surface SurfaceColors, fn func()) {
 	}
 	pad, gap = comfort(pad), comfort(gap)
 
-	outer := Attrs(Expand, Pad(pad), Gap(gap), Corners(comfort(6)),
-		BackgroundVec(surface.Background), BorderColorVec(surface.Border), BorderWidth(1),
-		AmendTextStyle(TextColorVec(surface.Text)))
+	outer := native.Attrs(native.Expand, native.Pad(pad), native.Gap(gap), native.Corners(comfort(6)),
+		native.BackgroundVec(surface.Background), native.BorderColorVec(surface.Border), native.BorderWidth(1),
+		native.AmendTextStyle(native.TextColorVec(surface.Text)))
 	if attrs.Grow > 0 {
-		outer = AttrsWith(outer, Grow(attrs.Grow))
+		outer = native.AttrsWith(outer, native.Grow(attrs.Grow))
 	}
 
-	Container(outer, func() {
+	native.Container(outer, func() {
 		if attrs.Title != "" || attrs.Subtitle != "" {
-			Container(Attrs(Gap(comfort(2))), func() {
+			native.Container(native.Attrs(native.Gap(comfort(2))), func() {
 				if attrs.Title != "" {
-					Label(attrs.Title, FontWeight(WeightBold), FontSize(comfort(13)))
+					native.Label(attrs.Title, native.FontWeight(native.WeightBold), native.FontSize(comfort(13)))
 				}
 				if attrs.Subtitle != "" {
-					Label(attrs.Subtitle, FontSize(comfort(11)), TextColorVec(mutedOn(surface)))
+					native.Label(attrs.Subtitle, native.FontSize(comfort(11)), native.TextColorVec(mutedOn(surface)))
 				}
 			})
 		}
@@ -79,7 +79,7 @@ func CardStyled(attrs CardAttrs, surface SurfaceColors, fn func()) {
 // line of a heading. Taking the alpha down rather than mixing towards grey
 // keeps it legible on a light and a dark surface alike, which a fixed grey
 // does not.
-func mutedOn(surface SurfaceColors) Vec4 {
+func mutedOn(surface SurfaceColors) native.Vec4 {
 	c := surface.Text
 	c[3] *= 0.65
 	return c

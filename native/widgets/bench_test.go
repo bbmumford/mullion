@@ -13,20 +13,18 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func benchFrame(b *testing.B, fn func()) {
 	native.InitFontSubsystem()
 	native.ResetInputSession()
-	native.GetHost().WindowSize = Vec2{1200, 800}
+	native.GetHost().WindowSize = native.Vec2{1200, 800}
 
 	scope := new(int)
 	frame := func() {
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), fn)
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), fn)
 		})
 	}
 	for range 3 { // settle: virtual lists need previous-frame sizes
@@ -43,9 +41,9 @@ func benchFrame(b *testing.B, fn func()) {
 // and per-container map traffic, no text.
 func BenchmarkFrameWideShallow(b *testing.B) {
 	benchFrame(b, func() {
-		Container(Attrs(Viewport), func() {
+		native.Container(native.Attrs(native.Viewport), func() {
 			for i := 0; i < 1000; i++ {
-				Element(Attrs(FixSize(50, 20)))
+				native.Element(native.Attrs(native.FixSize(50, 20)))
 			}
 		})
 	})
@@ -58,10 +56,10 @@ func BenchmarkFrameDeep(b *testing.B) {
 		if n == 0 {
 			return
 		}
-		Container(Attrs(Pad(1), Expand), func() { deep(n - 1) })
+		native.Container(native.Attrs(native.Pad(1), native.Expand), func() { deep(n - 1) })
 	}
 	benchFrame(b, func() {
-		Container(Attrs(Viewport), func() { deep(200) })
+		native.Container(native.Attrs(native.Viewport), func() { deep(200) })
 	})
 }
 
@@ -77,9 +75,9 @@ var benchIds = func() []*int {
 // path (scopeIdFrom hashing + renderData lookups by value).
 func BenchmarkFrameExplicitIds(b *testing.B) {
 	benchFrame(b, func() {
-		Container(Attrs(Viewport), func() {
+		native.Container(native.Attrs(native.Viewport), func() {
 			for _, id := range benchIds {
-				native.ContainerWithKey(id, Attrs(FixSize(50, 20)), func() {})
+				native.ContainerWithKey(id, native.Attrs(native.FixSize(50, 20)), func() {})
 			}
 		})
 	})
@@ -104,12 +102,12 @@ func BenchmarkFrameVirtualTable(b *testing.B) {
 	cols := []TableColumn[*benchRow]{
 		{
 			Label: "Name",
-			Cell:  func(r *benchRow) { Label(r.Name) },
+			Cell:  func(r *benchRow) { native.Label(r.Name) },
 			Less:  func(a, b *benchRow) bool { return a.Name < b.Name },
 		},
 		{
 			Label: "Val", Width: 90, DefaultDesc: true,
-			Cell: func(r *benchRow) { Label(fmt.Sprintf("%d", r.Val)) },
+			Cell: func(r *benchRow) { native.Label(fmt.Sprintf("%d", r.Val)) },
 			Less: func(a, b *benchRow) bool { return a.Val < b.Val },
 		},
 	}

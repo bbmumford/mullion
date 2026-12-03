@@ -9,7 +9,7 @@ import (
 	"math/rand"
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 func streamGarbageLine(rng *rand.Rand, i int) string {
@@ -32,7 +32,7 @@ func streamGarbageLine(rng *rand.Rand, i int) string {
 	return b
 }
 
-func thumbYFrom(out FrameOutputData) f32 {
+func thumbYFrom(out native.FrameOutputData) f32 {
 	y := f32(-1)
 	for _, s := range out.Surfaces {
 		if s.Rect.Size[0] == SCROLLBAR_WIDTH-2*defaultTrackPad {
@@ -49,16 +49,16 @@ func thumbYFrom(out FrameOutputData) f32 {
 //   - last row must stay visible
 //   - scrollbar thumb must not jump up the track
 func TestLogViewStreamPinNoJump(t *testing.T) {
-	shaped := ShapeText("probe", DefaultTextStyle())
+	shaped := native.ShapeText("probe", native.DefaultTextStyle())
 	if len(shaped.Lines) != 1 || len(shaped.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts")
 	}
 
 	// Small ring so we hit capacity mid-test (Len fluctuates as long lines evict).
 	ring := NewTextRingSize(64<<10, 0)
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = 14
-	attrs.SetFontFamilies(Monospace...)
+	attrs.SetFontFamilies(native.Monospace...)
 
 	listKey := new(int)
 	scope := new(int)
@@ -73,23 +73,23 @@ func TestLogViewStreamPinNoJump(t *testing.T) {
 		}
 	}
 
-	run := func(wheel f32) FrameOutputData {
-		GetHost().WindowSize = Vec2{960, 640}
-		GetInputState().MousePoint = Vec2{480, 400}
-		GetFrameInput().Mouse = 0
-		GetFrameInput().Scroll = Vec2{0, wheel}
-		GetFrameInput().Motion = Vec2{}
-		GetFrameInput().Key = 0
-		GetFrameInput().Text = ""
-		return RunFrameFn(func() {
-			ModAttrs(func(a *AttrSet) {
+	run := func(wheel f32) native.FrameOutputData {
+		native.GetHost().WindowSize = native.Vec2{960, 640}
+		native.GetInputState().MousePoint = native.Vec2{480, 400}
+		native.GetFrameInput().Mouse = 0
+		native.GetFrameInput().Scroll = native.Vec2{0, wheel}
+		native.GetFrameInput().Motion = native.Vec2{}
+		native.GetFrameInput().Key = 0
+		native.GetFrameInput().Text = ""
+		return native.RunFrameFn(func() {
+			native.ModAttrs(func(a *native.AttrSet) {
 				a.Animations = 0
 				a.Padding = [4]f32{10, 10, 10, 10}
 				a.Gap = 8
 			})
-			Label("chrome", FontSize(12))
-			Container(Attrs(Row, Gap(8)), func() { Label("btns", FontSize(11)) })
-			ContainerWithKey(scope, Attrs(Viewport, Grow(1), Expand, MinSize(0, 200)), func() {
+			native.Label("chrome", native.FontSize(12))
+			native.Container(native.Attrs(native.Row, native.Gap(8)), func() { native.Label("btns", native.FontSize(11)) })
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport, native.Grow(1), native.Expand, native.MinSize(0, 200)), func() {
 				LogViewExt(ring, attrs, listKey, &probe)
 			})
 		})

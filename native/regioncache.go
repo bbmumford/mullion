@@ -136,7 +136,7 @@ func writeSurfaceHash(write func([]byte), s *Surface, runs []GlyphRun) {
 }
 
 func hashSurface(h *xxhash.Digest, s *Surface, runs []GlyphRun) {
-	writeSurfaceHash(func(b []byte) { h.Write(b) }, s, runs)
+	writeSurfaceHash(func(b []byte) { _, _ = h.Write(b) }, s, runs)
 }
 
 // collectRegions walks the flat surface list once, maintaining a stack of open
@@ -183,7 +183,7 @@ func (rc *regionCache) collectRegions(surfaces []Surface, runs []GlyphRun) {
 			if d > 0 { // fold into parent so a child change propagates up
 				var buf [8]byte
 				putUint64(&buf, h)
-				rc.digests[d-1].Write(buf[:])
+				_, _ = rc.digests[d-1].Write(buf[:])
 			}
 			depth--
 			continue
@@ -447,7 +447,8 @@ func (r *SoftRenderer) blitRegion(rr *regionRaster) {
 			end := sp + w4
 			for sp < end {
 				a := rr.pix[sp+3]
-				if a == 255 { // opaque run -> one memcpy
+				switch a {
+				case 255: // opaque run -> one memcpy
 					n := 4
 					for sp+n < end && rr.pix[sp+n+3] == 255 {
 						n += 4
@@ -455,14 +456,14 @@ func (r *SoftRenderer) blitRegion(rr *regionRaster) {
 					copy(r.fb.Pix[di:di+n], rr.pix[sp:sp+n])
 					di += n
 					sp += n
-				} else if a == 0 { // transparent run -> skip
+				case 0: // transparent run -> skip
 					n := 4
 					for sp+n < end && rr.pix[sp+n+3] == 0 {
 						n += 4
 					}
 					di += n
 					sp += n
-				} else { // antialiased edge -> blend one pixel (dest-order premul)
+				default: // antialiased edge -> blend one pixel (dest-order premul)
 					blendPixel(r.fb.Pix[di:di+4:di+4],
 						uint32(rr.pix[sp]), uint32(rr.pix[sp+1]), uint32(rr.pix[sp+2]), uint32(a))
 					di += 4

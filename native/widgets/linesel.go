@@ -3,7 +3,7 @@ package widgets
 import (
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // LinePos is a caret position in a line-addressed text surface: rune Rune
@@ -94,16 +94,16 @@ func (s *LineSelection) Copy(n int, line func(i int) string) (string, bool) {
 // mouse-up ends a drag; click outside the view clears; Cmd/Ctrl+C copies.
 // viewHovered is IsHovered() on the selection's outer container.
 func LineSelectionFrame(sel *LineSelection, viewHovered bool, n int, line func(i int) string) {
-	mouse := GetFrameInput().Mouse
-	if mouse.Has(MouseRelease) {
+	mouse := native.GetFrameInput().Mouse
+	if mouse.Has(native.MouseRelease) {
 		sel.Selecting = false
 	}
-	if mouse.Has(MouseClick) && !viewHovered {
+	if mouse.Has(native.MouseClick) && !viewHovered {
 		sel.Clear()
 	}
-	if ActiveCombo() == Combo(KeyC, PrimaryMod()) {
+	if native.ActiveCombo() == native.Combo(native.KeyC, native.PrimaryMod()) {
 		if text, ok := sel.Copy(n, line); ok {
-			RequestTextCopy(text)
+			native.RequestTextCopy(text)
 		}
 	}
 }
@@ -111,26 +111,26 @@ func LineSelectionFrame(sel *LineSelection, viewHovered bool, n int, line func(i
 // Hit updates the selection from the mouse against shaped text on line idx.
 // Call only when the hit target (row / text box) is hovered. Uses the current
 // container's content rect for hit testing.
-func (s *LineSelection) Hit(idx int, shaped ShapedText) {
-	pos := LinePos{idx, ComputeCursorIndex(GetContentRect(), GetInputState().MousePoint, Vec2{}, shaped)}
-	mouse := GetFrameInput().Mouse
-	if mouse.Has(MouseClick) && !mouse.Has(MouseRelease) {
+func (s *LineSelection) Hit(idx int, shaped native.ShapedText) {
+	pos := LinePos{idx, ComputeCursorIndex(native.GetContentRect(), native.GetInputState().MousePoint, native.Vec2{}, shaped)}
+	mouse := native.GetFrameInput().Mouse
+	if mouse.Has(native.MouseClick) && !mouse.Has(native.MouseRelease) {
 		s.Selecting = true
 		s.Anchor, s.Head = pos, pos
-	} else if mouse.Has(MouseClick) {
+	} else if mouse.Has(native.MouseClick) {
 		// Press and release in one sample: place the caret and end the drag.
 		s.Selecting = false
 		s.Anchor, s.Head = pos, pos
 	} else if s.Selecting {
 		s.Head = pos
-		RequestNextFrame()
+		native.RequestNextFrame()
 	}
 }
 
 // SelectedPrefixWidth is the advance width of glyphs with rune index < hi on
 // the first shaped visual line (LTR). Used to paint inter-row selection gaps
 // when lines wrap or have vertical padding.
-func SelectedPrefixWidth(shaped ShapedText, hi int) f32 {
+func SelectedPrefixWidth(shaped native.ShapedText, hi int) f32 {
 	if len(shaped.Lines) == 0 {
 		return 0
 	}

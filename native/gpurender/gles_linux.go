@@ -58,7 +58,7 @@ func gpuInit() error {
 
 	gbmDev = gbmCreateDevice(int32(drmFD))
 	if gbmDev == 0 {
-		unix.Close(drmFD)
+		_ = unix.Close(drmFD)
 		drmFD = 0
 		return fmt.Errorf("gbm_create_device failed")
 	}
@@ -327,7 +327,7 @@ func glesCreateBO(w, h int, format uint32) uintptr {
 }
 
 func gbmCreateExplicit(w, h int, format uint32, mods []uint64) uintptr {
-	if len(mods) == 0 || !(haveCreateWithModifiers2 || haveCreateWithModifiers) {
+	if len(mods) == 0 || (!haveCreateWithModifiers2 && !haveCreateWithModifiers) {
 		return 0
 	}
 	var bo uintptr
@@ -440,7 +440,7 @@ func glesClosePlanes(t *Target) {
 			continue
 		}
 		seen[fd] = struct{}{}
-		unix.Close(fd)
+		_ = unix.Close(fd)
 		t.pfd[i] = -1
 	}
 }

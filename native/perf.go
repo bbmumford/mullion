@@ -45,7 +45,7 @@ func init() {
 	abs, _ := filepath.Abs(logPath)
 	perfOut = io.MultiWriter(os.Stderr, f)
 	fmt.Fprintf(os.Stderr, "[perf] logging to %s\n", abs)
-	fmt.Fprintf(f, "[perf] session start\n")
+	_, _ = fmt.Fprintf(f, "[perf] session start\n")
 }
 
 func PerfEnabled() bool { return perfOn }
@@ -54,7 +54,7 @@ func PerfOut() io.Writer { return perfOut }
 
 func PerfLog(format string, args ...any) {
 	if perfOn {
-		fmt.Fprintf(perfOut, format+"\n", args...)
+		_, _ = fmt.Fprintf(perfOut, format+"\n", args...)
 	}
 }
 
@@ -120,7 +120,7 @@ func DefaultFrameMetricsPrinter(t FrameTimings) {
 			line += fmt.Sprintf(" (n=%d)", p.paintN)
 		}
 	}
-	fmt.Fprintln(perfOut, line)
+	_, _ = fmt.Fprintln(perfOut, line)
 	*p = perfPrinterState{start: now}
 }
 

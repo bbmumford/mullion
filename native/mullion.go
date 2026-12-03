@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"go.hasen.dev/generic"
 	g "go.hasen.dev/generic"
 )
 
@@ -437,7 +436,7 @@ func RunFrameFnLocked(frameFn FrameFn) FrameOutputData {
 		// ======== end rendering surfaces ========
 		// ======== end layout ========
 
-		generic.Reset(&ui.Host.FrameInput)
+		g.Reset(&ui.Host.FrameInput)
 		// ======== end frame pass ========
 
 		anyRequested = anyRequested || ui.Host.NextFrame.Load()
@@ -1019,7 +1018,7 @@ func ContainerWithKey(key any, attrs AttrSet, builder func()) ContainerId {
 	// Text style cascade: wholesale inherit when the child left TextStyle
 	// zero. A plain copy shares the parent's interned family list pointer.
 	// Parent always has a non-zero style once root is initialized each frame.
-	if generic.IsZeroBytes(&attrs.TextStyle) {
+	if g.IsZeroBytes(&attrs.TextStyle) {
 		attrs.TextStyle = ui.current.TextStyle
 	}
 
@@ -1028,7 +1027,7 @@ func ContainerWithKey(key any, attrs AttrSet, builder func()) ContainerId {
 	ui.containerBuilt++
 	ui.treeCount++
 	var c = newContainer()
-	generic.Append(&ui.current.children, c)
+	g.Append(&ui.current.children, c)
 	c.node = node
 	c.AttrSet = attrs
 	c.parent = ui.current
@@ -1677,7 +1676,7 @@ func resolveSizeFromInside(container *_Container) {
 			}
 			if inFlowOnLine > 0 && maxMain > 0 && container.Wrap && padStart[mainAxis]+lineSize[mainAxis]+gap+child.resolvedSize[mainAxis] > maxMain {
 				// apply wrapping!
-				generic.Append(&container.wrapLines, _WrapLine{
+				g.Append(&container.wrapLines, _WrapLine{
 					size:  lineSize,
 					start: lineStart,
 					end:   i,
@@ -1694,7 +1693,7 @@ func resolveSizeFromInside(container *_Container) {
 		}
 		// last line
 		// this should work too if there is no wrapping!
-		generic.Append(&container.wrapLines, _WrapLine{
+		g.Append(&container.wrapLines, _WrapLine{
 			size:  lineSize,
 			start: lineStart,
 			end:   len(container.children),
@@ -1804,7 +1803,7 @@ func resolveSizesFromOutside(container *_Container) {
 				}
 
 				// works fine for the zero case too, so no need for an if
-				growthAmount := child.AttrSet.Grow * growthFactor
+				growthAmount := child.Grow * growthFactor
 				child.resolvedSize[mainAxis] += growthAmount
 				wrapLine.size[mainAxis] += growthAmount // don't forget to apply the growth to the wrap line! otherwise alignment computations will get out of sync!
 			}
@@ -1861,7 +1860,7 @@ func collectFrameArtifacts(container *_Container, clipRect Rect, paint bool) {
 	// Shadow is drawn before this container's own clip and can spill into
 	// view from an otherwise empty ScreenRect. A transparency group must
 	// still wrap visible descendants when this box itself is off-screen.
-	skipOwn := screenEmpty && container.Shadow.Alpha == 0 &&
+	skipOwn := screenEmpty && container.Alpha == 0 &&
 		(skipChildren || container.Transparency == 0)
 	if skipOwn && skipChildren {
 		return
@@ -1894,18 +1893,18 @@ func collectFrameArtifacts(container *_Container, clipRect Rect, paint bool) {
 			Origin: container.resolvedOrigin,
 			Size:   container.resolvedSize,
 		}
-		if container.Shadow.Alpha > 0 {
-			blur := container.Shadow.Blur
+		if container.Alpha > 0 {
+			blur := container.Blur
 			unpadded := resolvedRect.Size
 			shRect := resolvedRect
-			shRect.Origin = Vec2Add(shRect.Origin, container.Shadow.Offset)
+			shRect.Origin = Vec2Add(shRect.Origin, container.Offset)
 			// Shadow image is the card plus blur*2 padding on each side.
 			shRect.Origin = Vec2Add(shRect.Origin, Vec2{-blur * 2, -blur * 2})
 			shRect.Size = Vec2{unpadded[0] + blur*4, unpadded[1] + blur*4}
 
 			pushSurface(Surface{
 				Rect:       shRect,
-				ImageId:    _IMBlurShadow(unpadded, container.Corners, blur, container.Shadow.Alpha),
+				ImageId:    _IMBlurShadow(unpadded, container.Corners, blur, container.Alpha),
 				ImageScale: false,
 			})
 		}
@@ -2496,7 +2495,7 @@ func GetLastId() ContainerId {
 	if len(ui.current.children) == 0 {
 		return nil
 	}
-	return ContainerId(generic.Last(ui.current.children).node)
+	return ContainerId(g.Last(ui.current.children).node)
 }
 
 // should be considered a low level function
@@ -2505,7 +2504,7 @@ func GetLastSize() Vec2 {
 	if len(ui.current.children) == 0 {
 		return Vec2{}
 	}
-	return generic.Last(ui.current.children).resolvedSize
+	return g.Last(ui.current.children).resolvedSize
 }
 
 // The current-container accessors read from the identity node; the ...Of

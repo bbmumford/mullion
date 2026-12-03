@@ -73,11 +73,10 @@ func (ctx *Context) readEvent() (*Event, error) {
 		}
 		ctx.scms = append(ctx.scms, scms...)
 	}
-
-	// A header was read: the payload follows immediately, so it must not be
-	// subject to a RunTimeout deadline — a mid-event timeout would desync
-	// the stream. [mullion addition]
-	ctx.conn.SetReadDeadline(time.Time{})
+	_ = // A header was read: the payload follows immediately, so it must not be
+		// subject to a RunTimeout deadline — a mid-event timeout would desync
+		// the stream. [mullion addition]
+		ctx.conn.SetReadDeadline(time.Time{})
 
 	ev.Pid = ProxyId(binary.LittleEndian.Uint32(buf[0:4]))
 	ev.Opcode = uint32(binary.LittleEndian.Uint16(buf[4:6]))

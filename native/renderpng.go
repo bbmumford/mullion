@@ -109,6 +109,8 @@ func RenderToPNG(path string, width, height int, fn FrameFn) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	return png.Encode(f, img)
 }

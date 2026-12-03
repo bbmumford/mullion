@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // FileSelectorAttrs configures FileSelector. All parameters live here —
@@ -86,7 +86,7 @@ func fileSelector(attrs FileSelectorAttrs, scheme ColorScheme, scrollBar ScrollB
 		attrs.MaxResults = 200
 	}
 
-	st := Use[fileSelectorState]("file-selector")
+	st := native.Use[fileSelectorState]("file-selector")
 	query := attrs.Query
 	if query == nil {
 		query = &st.query
@@ -143,9 +143,9 @@ func fileSelector(attrs FileSelectorAttrs, scheme ColorScheme, scrollBar ScrollB
 		accepted = true
 	}
 
-	Container(Attrs(), func() {
-		NextAccessRole("group")
-		AssignAccess()
+	native.Container(native.Attrs(), func() {
+		native.NextAccessRole("group")
+		native.AssignAccess()
 
 		qAttrs := DefaultTextInputAttrs()
 		qAttrs.FontSize = 14
@@ -154,18 +154,18 @@ func fileSelector(attrs FileSelectorAttrs, scheme ColorScheme, scrollBar ScrollB
 		TextInputStyled(query, qAttrs, scheme.TextInput, scheme.FocusRing)
 
 		limit := min(len(results), attrs.MaxResults)
-		switch GetFrameInput().Key {
-		case KeyDown:
+		switch native.GetFrameInput().Key {
+		case native.KeyDown:
 			if st.selected+1 < limit {
 				st.selected++
 				VirtualListScrollIntoView(st, results[st.selected])
 			}
-		case KeyUp:
+		case native.KeyUp:
 			if st.selected > 0 {
 				st.selected--
 				VirtualListScrollIntoView(st, results[st.selected])
 			}
-		case KeyEnter:
+		case native.KeyEnter:
 			if limit > 0 {
 				accept(results[st.selected])
 			}
@@ -173,11 +173,11 @@ func fileSelector(attrs FileSelectorAttrs, scheme ColorScheme, scrollBar ScrollB
 
 		if attrs.Hint != nil {
 			if h := attrs.Hint(len(results)); h != "" {
-				Label(h, FontSize(10), TextColorVec(scheme.List.Muted))
+				native.Label(h, native.FontSize(10), native.TextColorVec(scheme.List.Muted))
 			}
 		}
 
-		Container(Attrs(Expand, FixHeight(f32(attrs.MaxRows)*fileSelectorRowH), Clip, BackgroundVec(scheme.List.Surface.Background), Corners(4)), func() {
+		native.Container(native.Attrs(native.Expand, native.FixHeight(f32(attrs.MaxRows)*fileSelectorRowH), native.Clip, native.BackgroundVec(scheme.List.Surface.Background), native.Corners(4)), func() {
 			virtualListView(st, VirtualListAttrs{ItemCount: limit, ItemKey: func(i int) any { return results[i] }, ItemHeight: func(i int, _ f32) f32 { return fileSelectorRowH }, ItemView: func(i int, _ f32) {
 				fileSelectorRow(st, i, results[i], attrs.Root, accept, scheme.List)
 			},
@@ -190,16 +190,16 @@ func fileSelector(attrs FileSelectorAttrs, scheme ColorScheme, scrollBar ScrollB
 
 func fileSelectorRow(st *fileSelectorState, i int, abs, root string, accept func(string), style ListStyle) {
 	label := fileSelectorDisplay(root, abs)
-	Container(Attrs(AmendTextStyle(TextColorVec(style.Surface.Text)), Row, Expand, CrossMid, Pad2(5, 10), FixHeight(fileSelectorRowH), NoAnimate), func() {
+	native.Container(native.Attrs(native.AmendTextStyle(native.TextColorVec(style.Surface.Text)), native.Row, native.Expand, native.CrossMid, native.Pad2(5, 10), native.FixHeight(fileSelectorRowH), native.NoAnimate), func() {
 		if i == st.selected {
-			ModAttrs(BackgroundVec(style.Selected.Background), AmendTextStyle(TextColorVec(style.Selected.Text)))
-		} else if IsHovered() {
-			ModAttrs(BackgroundVec(style.Hovered.Background), AmendTextStyle(TextColorVec(style.Hovered.Text)))
+			native.ModAttrs(native.BackgroundVec(style.Selected.Background), native.AmendTextStyle(native.TextColorVec(style.Selected.Text)))
+		} else if native.IsHovered() {
+			native.ModAttrs(native.BackgroundVec(style.Hovered.Background), native.AmendTextStyle(native.TextColorVec(style.Hovered.Text)))
 		}
-		if IsClicked() {
+		if native.IsClicked() {
 			accept(abs)
 		}
-		Label(label, FontSize(12))
+		native.Label(label, native.FontSize(12))
 	})
 }
 

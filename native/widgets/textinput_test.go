@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // harness: drive a focused TextInput frame by frame with synthetic input,
@@ -16,26 +16,26 @@ import (
 // asserting clipboard requests.
 type textInputHarness struct {
 	buf   string
-	out   FrameOutputData
+	out   native.FrameOutputData
 	frame func()
 }
 
 func newInputHarness(t *testing.T, text string, input func(*string)) *textInputHarness {
 	t.Helper()
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	ResetInputSession()
-	GetHost().WindowSize = Vec2{400, 100}
+	native.ResetInputSession()
+	native.GetHost().WindowSize = native.Vec2{400, 100}
 
 	h := &textInputHarness{buf: text}
 	scope := new(int)
 	h.frame = func() {
-		h.out = RunFrameFn(func() {
-			ContainerWithKey(scope, Attrs(Viewport), func() {
+		h.out = native.RunFrameFn(func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				input(&h.buf)
 			})
 		})
@@ -69,34 +69,34 @@ func newMultilineInputHarness(t *testing.T, text string) *textInputHarness {
 	})
 }
 
-func (h *textInputHarness) pressKey(k KeyCode, mods Modifiers) {
-	GetInputState().Modifiers = mods
-	GetFrameInput().Key = k
+func (h *textInputHarness) pressKey(k native.KeyCode, mods native.Modifiers) {
+	native.GetInputState().Modifiers = mods
+	native.GetFrameInput().Key = k
 	h.frame()
-	GetInputState().Modifiers = 0
+	native.GetInputState().Modifiers = 0
 	h.frame()
 }
 
 // pointAt returns a screen point just right of the given rune
 // boundary — inside the following glyph's left half, so a click there
 // places the caret at runeIdx.
-func (h *textInputHarness) pointAt(runeIdx int) Vec2 {
+func (h *textInputHarness) pointAt(runeIdx int) native.Vec2 {
 	attrs := DefaultTextInputAttrs()
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = attrs.FontSize
-	shaped := ShapeText(h.buf, textAttrs)
+	shaped := native.ShapeText(h.buf, textAttrs)
 	x := computeCursorPos(runeIdx, shaped)[0]
-	return Vec2{attrs.Padding[PAD_LEFT] + x + 1, attrs.Padding[PAD_TOP] + attrs.FontSize/2}
+	return native.Vec2{attrs.Padding[native.PAD_LEFT] + x + 1, attrs.Padding[native.PAD_TOP] + attrs.FontSize/2}
 }
 
 // clickAt places the caret with a real mouse press+release at the given
 // rune boundary, mirroring how a user positions the caret.
 func (h *textInputHarness) clickAt(t *testing.T, runeIdx int) {
 	t.Helper()
-	GetInputState().MousePoint = h.pointAt(runeIdx)
-	GetFrameInput().Mouse = MouseClick
+	native.GetInputState().MousePoint = h.pointAt(runeIdx)
+	native.GetFrameInput().Mouse = native.MouseClick
 	h.frame()
-	GetFrameInput().Mouse = MouseRelease
+	native.GetFrameInput().Mouse = native.MouseRelease
 	h.frame()
 }
 
@@ -109,9 +109,9 @@ func (h *textInputHarness) caretGlyphExists() bool {
 		return true
 	}
 	attrs := DefaultTextInputAttrs()
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = attrs.FontSize
-	shaped := ShapeText(h.buf, textAttrs)
+	shaped := native.ShapeText(h.buf, textAttrs)
 	for _, line := range shaped.Lines {
 		for _, seg := range line.Segments {
 			for _, g := range seg.Glyphs {
@@ -137,21 +137,21 @@ func TestTextInputArrowKeys(t *testing.T) {
 		t.Fatalf("click at rune 5: cursor = %d", activeTextInput().cursor)
 	}
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame() // idle frame, like the display link ticking after the event
 	}
 
-	press(KeyRight)
+	press(native.KeyRight)
 	if activeTextInput().cursor != 6 || h.buf != "hello world" {
 		t.Errorf("after ArrowRight: cursor=%d buf=%q, want 6 %q", activeTextInput().cursor, h.buf, "hello world")
 	}
-	press(KeyLeft)
+	press(native.KeyLeft)
 	if activeTextInput().cursor != 5 || h.buf != "hello world" {
 		t.Errorf("after ArrowLeft: cursor=%d buf=%q, want 5 %q", activeTextInput().cursor, h.buf, "hello world")
 	}
-	press(KeyLeft)
+	press(native.KeyLeft)
 	if activeTextInput().cursor != 4 || h.buf != "hello world" {
 		t.Errorf("after second ArrowLeft: cursor=%d buf=%q, want 4 %q", activeTextInput().cursor, h.buf, "hello world")
 	}
@@ -168,15 +168,15 @@ func TestTextInputCut(t *testing.T) {
 	h := newTextInputHarness(t, "hello world")
 	h.clickAt(t, 5)
 
-	mod := ModCtrl
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
 	cut := func() {
-		GetInputState().Modifiers = mod
-		GetFrameInput().Key = KeyX
+		native.GetInputState().Modifiers = mod
+		native.GetFrameInput().Key = native.KeyX
 		h.frame()
-		GetInputState().Modifiers = 0
+		native.GetInputState().Modifiers = 0
 	}
 
 	// no selection: nothing copied, nothing deleted
@@ -189,10 +189,10 @@ func TestTextInputCut(t *testing.T) {
 	}
 
 	// select " w" with shift+right twice, then cut
-	GetInputState().Modifiers = ModShift
-	GetFrameInput().Key = KeyRight
+	native.GetInputState().Modifiers = native.ModShift
+	native.GetFrameInput().Key = native.KeyRight
 	h.frame()
-	GetFrameInput().Key = KeyRight
+	native.GetFrameInput().Key = native.KeyRight
 	h.frame()
 	cut()
 	if h.buf != "helloorld" {
@@ -211,26 +211,26 @@ func TestTextInputWordAndEdgeKeys(t *testing.T) {
 	h := newTextInputHarness(t, "hello world")
 	h.clickAt(t, 8)
 
-	press := func(k KeyCode, mods Modifiers) {
-		GetInputState().Modifiers = mods
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode, mods native.Modifiers) {
+		native.GetInputState().Modifiers = mods
+		native.GetFrameInput().Key = k
 		h.frame()
-		GetInputState().Modifiers = 0
+		native.GetInputState().Modifiers = 0
 	}
 
-	press(KeyHome, 0)
+	press(native.KeyHome, 0)
 	if activeTextInput().cursor != 0 {
 		t.Errorf("Home: cursor = %d, want 0", activeTextInput().cursor)
 	}
-	press(KeyEnd, 0)
+	press(native.KeyEnd, 0)
 	if activeTextInput().cursor != 11 {
 		t.Errorf("End: cursor = %d, want 11", activeTextInput().cursor)
 	}
-	press(KeyLeft, ModAlt) // word left, platform-independent binding
+	press(native.KeyLeft, native.ModAlt) // word left, platform-independent binding
 	if activeTextInput().cursor != 6 {
 		t.Errorf("Option+Left: cursor = %d, want 6", activeTextInput().cursor)
 	}
-	press(KeyDeleteBackward, ModAlt) // deletes "hello " (word run + space)
+	press(native.KeyDeleteBackward, native.ModAlt) // deletes "hello " (word run + space)
 	if h.buf != "world" || activeTextInput().cursor != 0 {
 		t.Errorf("Option+Backspace: buf = %q cursor = %d, want %q 0", h.buf, activeTextInput().cursor, "world")
 	}
@@ -241,7 +241,7 @@ func TestTextAreaBackspaceAtTrailingEmptyLine(t *testing.T) {
 	activeTextInput().cursor = len([]rune(h.buf))
 	activeTextInput().anchor = activeTextInput().cursor
 
-	h.pressKey(KeyDeleteBackward, 0)
+	h.pressKey(native.KeyDeleteBackward, 0)
 
 	if h.buf != "some line" {
 		t.Fatalf("Backspace at trailing empty line: buf = %q, want %q", h.buf, "some line")
@@ -257,8 +257,8 @@ func TestTextAreaTypeAfterEnteringOnEmptyLine(t *testing.T) {
 	activeTextInput().cursor = len([]rune(h.buf))
 	activeTextInput().anchor = activeTextInput().cursor
 
-	h.pressKey(KeyEnter, 0)
-	GetFrameInput().Text = "x"
+	h.pressKey(native.KeyEnter, 0)
+	native.GetFrameInput().Text = "x"
 	h.frame()
 	h.frame()
 
@@ -266,9 +266,9 @@ func TestTextAreaTypeAfterEnteringOnEmptyLine(t *testing.T) {
 		t.Fatalf("typing after empty line: buf = %q, want %q", h.buf, "some line\n\nx")
 	}
 
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = DefaultTextInputAttrs().FontSize
-	shaped := ShapeText(h.buf, attrs)
+	shaped := native.ShapeText(h.buf, attrs)
 	runes := []rune(h.buf)
 	charPos := computeCursorPos(len(runes)-1, shaped)
 	caretPos := computeCursorPos(activeTextInput().cursor, shaped)
@@ -278,11 +278,11 @@ func TestTextAreaTypeAfterEnteringOnEmptyLine(t *testing.T) {
 }
 
 func TestClusterBoundsIncludeHardLineBreaks(t *testing.T) {
-	shaped := ShapedText{
+	shaped := native.ShapedText{
 		Runes: []rune("some line\n"),
-		Lines: []ShapedTextLine{{
-			Segments: []GlyphsSegment{{
-				Glyphs: []Glyph{
+		Lines: []native.ShapedTextLine{{
+			Segments: []native.GlyphsSegment{{
+				Glyphs: []native.Glyph{
 					{Cluster: 0}, {Cluster: 1}, {Cluster: 2}, {Cluster: 3},
 					{Cluster: 4}, {Cluster: 5}, {Cluster: 6}, {Cluster: 7},
 					{Cluster: 8},
@@ -301,20 +301,20 @@ func TestTextAreaCtrlHomeEnd(t *testing.T) {
 	// Document-edge Home/End is bound to Ctrl only when primary is Ctrl
 	// (Win/Linux). On macOS primary is Cmd and Ctrl+Home stays line-edge;
 	// the decode tables already pin both primary mappings.
-	if editPrimaryMod() != ModCtrl {
+	if editPrimaryMod() != native.ModCtrl {
 		t.Skip("Ctrl+Home/End document edges are non-mac bindings")
 	}
 	h := newMultilineInputHarness(t, "one\ntwo\nthree")
 	activeTextInput().cursor = 6
 	activeTextInput().anchor = 6
 
-	h.pressKey(KeyHome, ModCtrl)
+	h.pressKey(native.KeyHome, native.ModCtrl)
 	if activeTextInput().cursor != 0 || activeTextInput().anchor != 0 {
 		t.Fatalf("Ctrl+Home: selection = %d..%d, want 0..0",
 			activeTextInput().anchor, activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyEnd, ModCtrl|ModShift)
+	h.pressKey(native.KeyEnd, native.ModCtrl|native.ModShift)
 	want := len([]rune(h.buf))
 	if activeTextInput().cursor != want || activeTextInput().anchor != 0 {
 		t.Fatalf("Ctrl+Shift+End: selection = %d..%d, want 0..%d",
@@ -339,20 +339,20 @@ func TestTextInputMultiClick(t *testing.T) {
 
 	// triple click, and keep the button held
 	p := h.pointAt(7)
-	GetInputState().MousePoint = p
-	GetFrameInput().Mouse = MouseClick
+	native.GetInputState().MousePoint = p
+	native.GetFrameInput().Mouse = native.MouseClick
 	h.frame()
 	if activeTextInput().anchor != 0 || activeTextInput().cursor != 11 {
 		t.Errorf("triple click: selection %d..%d, want 0..11", activeTextInput().anchor, activeTextInput().cursor)
 	}
 
 	// drag while held: the multi-click selection must not collapse
-	GetInputState().MousePoint = Vec2{p[0] - 30, p[1]}
+	native.GetInputState().MousePoint = native.Vec2{p[0] - 30, p[1]}
 	h.frame()
 	if activeTextInput().anchor != 0 || activeTextInput().cursor != 11 {
 		t.Errorf("drag after triple click collapsed selection to %d..%d", activeTextInput().anchor, activeTextInput().cursor)
 	}
-	GetFrameInput().Mouse = MouseRelease
+	native.GetFrameInput().Mouse = native.MouseRelease
 	h.frame()
 }
 
@@ -361,7 +361,7 @@ func TestTextInputMultiClick(t *testing.T) {
 // single-line buffer: newlines/tabs become spaces, control runes drop.
 func TestTextInputPasteSanitized(t *testing.T) {
 	h := newTextInputHarness(t, "")
-	GetFrameInput().Text = "line1\nline2\r\nline3\tend"
+	native.GetFrameInput().Text = "line1\nline2\r\nline3\tend"
 	h.frame()
 	if h.buf != "line1 line2 line3 end" {
 		t.Errorf("pasted multiline: buf = %q, want %q", h.buf, "line1 line2 line3 end")
@@ -377,13 +377,13 @@ func TestTextInputMultilineInsert(t *testing.T) {
 		TextInputExt(buf, attrs)
 	})
 
-	GetFrameInput().Text = "line1\nline2\tend"
+	native.GetFrameInput().Text = "line1\nline2\tend"
 	h.frame()
 	if h.buf != "line1\nline2\tend" {
 		t.Fatalf("multiline paste: buf = %q", h.buf)
 	}
 
-	GetFrameInput().Key = KeyEnter
+	native.GetFrameInput().Key = native.KeyEnter
 	h.frame()
 	if h.buf != "line1\nline2\tend\n" {
 		t.Errorf("Enter in multiline input: buf = %q", h.buf)
@@ -399,13 +399,13 @@ func TestTextInputMaxLines(t *testing.T) {
 		TextInputExt(buf, attrs)
 	})
 
-	GetFrameInput().Text = "a\nb\nc"
+	native.GetFrameInput().Text = "a\nb\nc"
 	h.frame()
 	if h.buf != "a\nb c" {
 		t.Fatalf("paste capped to two lines: buf = %q", h.buf)
 	}
 
-	GetFrameInput().Key = KeyEnter
+	native.GetFrameInput().Key = native.KeyEnter
 	h.frame()
 	if h.buf != "a\nb c" {
 		t.Errorf("pure newline at line cap should be dropped: buf = %q", h.buf)
@@ -416,33 +416,33 @@ func TestTextInputVerticalMotionKeepsGoalColumn(t *testing.T) {
 	h := newMultilineInputHarness(t, "abcdef\nxy\nabcdef")
 
 	for range 4 {
-		h.pressKey(KeyRight, 0)
+		h.pressKey(native.KeyRight, 0)
 	}
 	if activeTextInput().cursor != 4 {
 		t.Fatalf("setup cursor = %d, want 4", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyDown, 0)
+	h.pressKey(native.KeyDown, 0)
 	if activeTextInput().cursor != 9 {
 		t.Fatalf("Down to short line: cursor = %d, want 9", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyDown, 0)
+	h.pressKey(native.KeyDown, 0)
 	if activeTextInput().cursor != 14 {
 		t.Fatalf("Down keeps original column: cursor = %d, want 14", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyUp, 0)
+	h.pressKey(native.KeyUp, 0)
 	if activeTextInput().cursor != 9 {
 		t.Fatalf("Up to short line: cursor = %d, want 9", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyUp, 0)
+	h.pressKey(native.KeyUp, 0)
 	if activeTextInput().cursor != 4 {
 		t.Fatalf("Up keeps original column: cursor = %d, want 4", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyUp, 0)
+	h.pressKey(native.KeyUp, 0)
 	if activeTextInput().cursor != 0 {
 		t.Fatalf("Up on first line moves to document start: cursor = %d, want 0", activeTextInput().cursor)
 	}
@@ -452,50 +452,50 @@ func TestTextInputVerticalMotionThroughEmptyLine(t *testing.T) {
 	h := newMultilineInputHarness(t, "abcdef\n\nabcdef")
 
 	for range 4 {
-		h.pressKey(KeyRight, 0)
+		h.pressKey(native.KeyRight, 0)
 	}
 	if activeTextInput().cursor != 4 {
 		t.Fatalf("setup cursor = %d, want 4", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyDown, 0)
+	h.pressKey(native.KeyDown, 0)
 	if activeTextInput().cursor != 7 {
 		t.Fatalf("Down to empty line: cursor = %d, want 7", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyDown, 0)
+	h.pressKey(native.KeyDown, 0)
 	if activeTextInput().cursor != 12 {
 		t.Fatalf("Down from empty line keeps goal column: cursor = %d, want 12", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyUp, 0)
+	h.pressKey(native.KeyUp, 0)
 	if activeTextInput().cursor != 7 {
 		t.Fatalf("Up to empty line: cursor = %d, want 7", activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyUp, 0)
+	h.pressKey(native.KeyUp, 0)
 	if activeTextInput().cursor != 4 {
 		t.Fatalf("Up from empty line keeps goal column: cursor = %d, want 4", activeTextInput().cursor)
 	}
 }
 
 func TestTextInputCaretPositionOnEmptyLine(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = DefaultTextInputAttrs().FontSize
-	shaped := ShapeText("abcdef\n\nabcdef", attrs)
+	shaped := native.ShapeText("abcdef\n\nabcdef", attrs)
 	starts := lineStarts(shaped)
 	if !slices.Equal(starts, []int{0, 7, 8}) {
 		t.Fatalf("lineStarts = %v, want [0 7 8]", starts)
 	}
 
 	emptyPos := computeCursorPos(7, shaped)
-	if want := (Vec2{0, lineTop(1, shaped)}); emptyPos != want {
+	if want := (native.Vec2{0, lineTop(1, shaped)}); emptyPos != want {
 		t.Fatalf("empty-line caret pos = %v, want %v", emptyPos, want)
 	}
 
@@ -506,90 +506,90 @@ func TestTextInputCaretPositionOnEmptyLine(t *testing.T) {
 }
 
 func TestTextInputMultilineGeometryEdges(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = DefaultTextInputAttrs().FontSize
 
 	t.Run("hard break delimiter draws at previous line end", func(t *testing.T) {
-		shaped := ShapeText("ab\ncd", attrs)
+		shaped := native.ShapeText("ab\ncd", attrs)
 		if got, want := lineStarts(shaped), []int{0, 3}; !slices.Equal(got, want) {
 			t.Fatalf("lineStarts = %v, want %v", got, want)
 		}
 
 		newlinePos := computeCursorPos(2, shaped)
-		if want := (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); newlinePos != want {
+		if want := (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); newlinePos != want {
 			t.Fatalf("newline caret pos = %v, want %v", newlinePos, want)
 		}
 
 		nextLinePos := computeCursorPos(3, shaped)
-		if want := (Vec2{0, lineTop(1, shaped)}); nextLinePos != want {
+		if want := (native.Vec2{0, lineTop(1, shaped)}); nextLinePos != want {
 			t.Fatalf("next-line caret pos = %v, want %v", nextLinePos, want)
 		}
 	})
 
 	t.Run("empty line and trailing newline draw as visual rows", func(t *testing.T) {
-		empty := ShapeText("a\n\nb", attrs)
+		empty := native.ShapeText("a\n\nb", attrs)
 		if got, want := lineStarts(empty), []int{0, 2, 3}; !slices.Equal(got, want) {
 			t.Fatalf("empty lineStarts = %v, want %v", got, want)
 		}
-		if got, want := computeCursorPos(2, empty), (Vec2{0, lineTop(1, empty)}); got != want {
+		if got, want := computeCursorPos(2, empty), (native.Vec2{0, lineTop(1, empty)}); got != want {
 			t.Fatalf("empty-line caret pos = %v, want %v", got, want)
 		}
 
-		trailing := ShapeText("ab\n", attrs)
+		trailing := native.ShapeText("ab\n", attrs)
 		if got, want := lineStarts(trailing), []int{0, 3}; !slices.Equal(got, want) {
 			t.Fatalf("trailing lineStarts = %v, want %v", got, want)
 		}
-		if got, want := computeCursorPos(3, trailing), (Vec2{0, lineTop(1, trailing)}); got != want {
+		if got, want := computeCursorPos(3, trailing), (native.Vec2{0, lineTop(1, trailing)}); got != want {
 			t.Fatalf("trailing-newline caret pos = %v, want %v", got, want)
 		}
 	})
 
 	t.Run("leading newline draws following text on second row", func(t *testing.T) {
-		shaped := ShapeText("\nWord", attrs)
+		shaped := native.ShapeText("\nWord", attrs)
 		if got, want := lineStarts(shaped), []int{0, 1}; !slices.Equal(got, want) {
 			t.Fatalf("lineStarts = %v, want %v", got, want)
 		}
 		if lineTop(1, shaped) <= lineTop(0, shaped) {
 			t.Fatalf("leading-newline second row top = %.2f, want below %.2f", lineTop(1, shaped), lineTop(0, shaped))
 		}
-		if got, want := computeCursorPos(1, shaped), (Vec2{0, lineTop(1, shaped)}); got != want {
+		if got, want := computeCursorPos(1, shaped), (native.Vec2{0, lineTop(1, shaped)}); got != want {
 			t.Fatalf("leading-newline caret pos = %v, want %v", got, want)
 		}
 	})
 
 	t.Run("hit testing empty visual rows returns their line start", func(t *testing.T) {
-		empty := ShapeText("a\n\nb", attrs)
-		emptyLinePoint := Vec2{0, lineTop(1, empty) + empty.Lines[1].Height/2}
+		empty := native.ShapeText("a\n\nb", attrs)
+		emptyLinePoint := native.Vec2{0, lineTop(1, empty) + empty.Lines[1].Height/2}
 		if got := computeCursorIndexInText(emptyLinePoint, empty); got != 2 {
 			t.Fatalf("empty-line hit index = %d, want 2", got)
 		}
 
-		trailing := ShapeText("ab\n", attrs)
-		trailingLinePoint := Vec2{0, lineTop(1, trailing) + trailing.Lines[1].Height/2}
+		trailing := native.ShapeText("ab\n", attrs)
+		trailingLinePoint := native.Vec2{0, lineTop(1, trailing) + trailing.Lines[1].Height/2}
 		if got := computeCursorIndexInText(trailingLinePoint, trailing); got != 3 {
 			t.Fatalf("trailing-line hit index = %d, want 3", got)
 		}
 	})
 
 	t.Run("soft wrap boundary supports both affinities", func(t *testing.T) {
-		wrapW := ShapeText("hello ", attrs).Lines[0].Width + 0.1
-		shaped := ShapeTextMax("hello world", attrs, wrapW)
+		wrapW := native.ShapeText("hello ", attrs).Lines[0].Width + 0.1
+		shaped := native.ShapeTextMax("hello world", attrs, wrapW)
 		if len(shaped.Lines) < 2 {
 			t.Fatalf("text did not wrap; lines = %d", len(shaped.Lines))
 		}
 		if got, want := lineStarts(shaped), []int{0, 6}; !slices.Equal(got, want) {
 			t.Fatalf("wrapped lineStarts = %v, want %v", got, want)
 		}
-		if got, want := computeCursorPos(6, shaped), (Vec2{0, lineTop(1, shaped)}); got != want {
+		if got, want := computeCursorPos(6, shaped), (native.Vec2{0, lineTop(1, shaped)}); got != want {
 			t.Fatalf("default soft-wrap boundary caret pos = %v, want %v", got, want)
 		}
-		if got, want := computeCursorPosWithAffinity(6, shaped, caretAffinityPreviousLine), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+		if got, want := computeCursorPosWithAffinity(6, shaped, caretAffinityPreviousLine), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 			t.Fatalf("previous-line soft-wrap boundary caret pos = %v, want %v", got, want)
 		}
 	})
@@ -597,28 +597,28 @@ func TestTextInputMultilineGeometryEdges(t *testing.T) {
 
 func TestTextInputHardBreakRightAndEnd(t *testing.T) {
 	h := newMultilineInputHarness(t, "ab\ncd")
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = DefaultTextInputAttrs().FontSize
 
-	h.pressKey(KeyRight, 0)
-	h.pressKey(KeyRight, 0)
+	h.pressKey(native.KeyRight, 0)
+	h.pressKey(native.KeyRight, 0)
 	if activeTextInput().cursor != 2 {
 		t.Fatalf("Right onto hard break: cursor = %d, want 2", activeTextInput().cursor)
 	}
-	shaped := ShapeText(h.buf, attrs)
-	if got, want := computeCursorPos(activeTextInput().cursor, shaped), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+	shaped := native.ShapeText(h.buf, attrs)
+	if got, want := computeCursorPos(activeTextInput().cursor, shaped), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 		t.Fatalf("Right onto hard break caret pos = %v, want %v", got, want)
 	}
 
-	h.pressKey(KeyLeft, 0)
+	h.pressKey(native.KeyLeft, 0)
 	if activeTextInput().cursor != 1 {
 		t.Fatalf("setup before End: cursor = %d, want 1", activeTextInput().cursor)
 	}
-	h.pressKey(KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
 	if activeTextInput().cursor != 2 {
 		t.Fatalf("End on hard line: cursor = %d, want 2", activeTextInput().cursor)
 	}
-	if got, want := computeCursorPos(activeTextInput().cursor, shaped), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+	if got, want := computeCursorPos(activeTextInput().cursor, shaped), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 		t.Fatalf("End on hard line caret pos = %v, want %v", got, want)
 	}
 }
@@ -629,10 +629,10 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 	attrs.Rows = 2
 	attrs.Wrap = true
 
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = attrs.FontSize
-	wrapW := ShapeText("hello ", textAttrs).Lines[0].Width + 0.1
-	attrs.MinWidth = wrapW + PadSize(attrs.Padding)[0]
+	wrapW := native.ShapeText("hello ", textAttrs).Lines[0].Width + 0.1
+	attrs.MinWidth = wrapW + native.PadSize(attrs.Padding)[0]
 	attrs.MaxWidth = attrs.MinWidth
 
 	h := newInputHarness(t, "hello world", func(buf *string) {
@@ -640,25 +640,25 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 	})
 
 	for range 6 {
-		h.pressKey(KeyRight, 0)
+		h.pressKey(native.KeyRight, 0)
 	}
 	if activeTextInput().cursor != 6 {
 		t.Fatalf("Right to soft-wrap boundary: cursor = %d, want 6", activeTextInput().cursor)
 	}
-	shaped := ShapeTextMax(h.buf, textAttrs, wrapW)
+	shaped := native.ShapeTextMax(h.buf, textAttrs, wrapW)
 	aff := caretAffinityDefault
 	if activeTextInput().preferPrevLineCaret {
 		aff = caretAffinityPreviousLine
 	}
-	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 		t.Fatalf("Right to soft-wrap boundary caret pos = %v, want %v", got, want)
 	}
 
-	h.pressKey(KeyLeft, 0)
+	h.pressKey(native.KeyLeft, 0)
 	if activeTextInput().cursor != 5 {
 		t.Fatalf("setup before End: cursor = %d, want 5", activeTextInput().cursor)
 	}
-	h.pressKey(KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
 	if activeTextInput().cursor != 6 {
 		t.Fatalf("End on soft-wrapped line: cursor = %d, want 6", activeTextInput().cursor)
 	}
@@ -666,11 +666,11 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 	if activeTextInput().preferPrevLineCaret {
 		aff = caretAffinityPreviousLine
 	}
-	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 		t.Fatalf("End on soft-wrapped line caret pos = %v, want %v", got, want)
 	}
 
-	h.pressKey(KeyHome, 0)
+	h.pressKey(native.KeyHome, 0)
 	if activeTextInput().cursor != 0 {
 		t.Fatalf("Home from soft-wrapped line end: cursor = %d, want 0", activeTextInput().cursor)
 	}
@@ -678,12 +678,12 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 	if activeTextInput().preferPrevLineCaret {
 		aff = caretAffinityPreviousLine
 	}
-	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (Vec2{}); got != want {
+	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (native.Vec2{}); got != want {
 		t.Fatalf("Home from soft-wrapped line end caret pos = %v, want %v", got, want)
 	}
 
-	h.pressKey(KeyEnd, 0)
-	h.pressKey(KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
 	if activeTextInput().cursor != 6 {
 		t.Fatalf("repeated End from soft-wrapped line end: cursor = %d, want 6", activeTextInput().cursor)
 	}
@@ -691,7 +691,7 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 	if activeTextInput().preferPrevLineCaret {
 		aff = caretAffinityPreviousLine
 	}
-	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
+	if got, want := computeCursorPosWithAffinity(activeTextInput().cursor, shaped, aff), (native.Vec2{shaped.Lines[0].Width, lineTop(0, shaped)}); got != want {
 		t.Fatalf("repeated End from soft-wrapped line end caret pos = %v, want %v", got, want)
 	}
 }
@@ -699,13 +699,13 @@ func TestTextInputSoftWrapRightAndEndAffinity(t *testing.T) {
 func TestTextInputVerticalMotionExtendsSelection(t *testing.T) {
 	h := newMultilineInputHarness(t, "abcd\nabcd")
 
-	h.pressKey(KeyRight, 0)
-	h.pressKey(KeyRight, 0)
+	h.pressKey(native.KeyRight, 0)
+	h.pressKey(native.KeyRight, 0)
 	if activeTextInput().cursor != 2 || activeTextInput().anchor != 2 {
 		t.Fatalf("setup selection = %d..%d, want 2..2", activeTextInput().anchor, activeTextInput().cursor)
 	}
 
-	h.pressKey(KeyDown, ModShift)
+	h.pressKey(native.KeyDown, native.ModShift)
 	if activeTextInput().cursor != 7 || activeTextInput().anchor != 2 {
 		t.Fatalf("Shift+Down selection = %d..%d, want 2..7", activeTextInput().anchor, activeTextInput().cursor)
 	}
@@ -713,17 +713,17 @@ func TestTextInputVerticalMotionExtendsSelection(t *testing.T) {
 
 func TestTextInputVerticalDocumentEdges(t *testing.T) {
 	h := newMultilineInputHarness(t, "one\ntwo\nthree")
-	primary := ModCtrl
+	primary := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		primary = ModCmd
+		primary = native.ModCmd
 	}
 
-	h.pressKey(KeyDown, primary)
+	h.pressKey(native.KeyDown, primary)
 	if activeTextInput().cursor != len([]rune(h.buf)) {
 		t.Fatalf("primary+Down: cursor = %d, want %d", activeTextInput().cursor, len([]rune(h.buf)))
 	}
 
-	h.pressKey(KeyUp, primary|ModShift)
+	h.pressKey(native.KeyUp, primary|native.ModShift)
 	if activeTextInput().cursor != 0 || activeTextInput().anchor != len([]rune(h.buf)) {
 		t.Fatalf("primary+Shift+Up selection = %d..%d, want %d..0",
 			activeTextInput().anchor, activeTextInput().cursor, len([]rune(h.buf)))
@@ -759,20 +759,20 @@ func TestTextInputRows(t *testing.T) {
 
 func TestTextAreaUsesMultilineDefaults(t *testing.T) {
 	h := newInputHarness(t, "alpha", TextArea)
-	h.pressKey(KeyEnter, 0)
+	h.pressKey(native.KeyEnter, 0)
 	if h.buf != "\nalpha" {
 		t.Fatalf("TextArea Enter: buf = %q, want %q", h.buf, "\nalpha")
 	}
 }
 
 func TestTextInputLineStartsFromShapedText(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	attrs := DefaultTextStyle()
+	attrs := native.DefaultTextStyle()
 	attrs.FontSize = DefaultTextInputAttrs().FontSize
 
 	cases := []struct {
@@ -784,7 +784,7 @@ func TestTextInputLineStartsFromShapedText(t *testing.T) {
 		{"ab\n", []int{0, 3}},
 	}
 	for _, c := range cases {
-		if got := lineStarts(ShapeText(c.text, attrs)); !slices.Equal(got, c.want) {
+		if got := lineStarts(native.ShapeText(c.text, attrs)); !slices.Equal(got, c.want) {
 			t.Errorf("lineStarts(%q) = %v, want %v", c.text, got, c.want)
 		}
 	}
@@ -801,29 +801,29 @@ func TestTextInputScrollFollowsCaret(t *testing.T) {
 	h := newTextInputHarness(t, longText)
 	h.clickAt(t, 2)
 
-	boxW := DefaultTextInputAttrs().Padding[PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
+	boxW := DefaultTextInputAttrs().Padding[native.PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame()
 		h.frame() // CaretPos reads the caret's previous-frame screen rect
 	}
 
-	press(KeyEnd)
+	press(native.KeyEnd)
 	if activeTextInput().cursor != len([]rune(h.buf)) {
 		t.Fatalf("End: cursor = %d", activeTextInput().cursor)
 	}
-	if GetHost().CaretPos[0] > boxW+2 {
-		t.Errorf("End: caret at x=%.1f, outside the %.0f-wide box (not scrolled?)", GetHost().CaretPos[0], boxW)
+	if native.GetHost().CaretPos[0] > boxW+2 {
+		t.Errorf("End: caret at x=%.1f, outside the %.0f-wide box (not scrolled?)", native.GetHost().CaretPos[0], boxW)
 	}
-	if GetHost().CaretPos[0] < boxW/2 {
-		t.Errorf("End: caret at x=%.1f, expected near the right edge of the %.0f-wide box", GetHost().CaretPos[0], boxW)
+	if native.GetHost().CaretPos[0] < boxW/2 {
+		t.Errorf("End: caret at x=%.1f, expected near the right edge of the %.0f-wide box", native.GetHost().CaretPos[0], boxW)
 	}
 
-	press(KeyHome)
-	if GetHost().CaretPos[0] > 20 {
-		t.Errorf("Home: caret at x=%.1f, expected near the left edge", GetHost().CaretPos[0])
+	press(native.KeyHome)
+	if native.GetHost().CaretPos[0] > 20 {
+		t.Errorf("Home: caret at x=%.1f, expected near the left edge", native.GetHost().CaretPos[0])
 	}
 }
 
@@ -837,33 +837,33 @@ func TestTextInputBackspaceAtMaxScroll(t *testing.T) {
 	h := newTextInputHarness(t, longText)
 	// park the mouse away from the field: hovering runs ScrollOnInput's
 	// own previous-frame clamp, which would mask the stale hook
-	GetInputState().MousePoint = Vec2{390, 90}
+	native.GetInputState().MousePoint = native.Vec2{390, 90}
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame()
 		h.frame() // CaretPos reads the caret's previous-frame screen rect
 	}
 
-	press(KeyEnd)
-	endX := GetHost().CaretPos[0]
-	boxW := DefaultTextInputAttrs().Padding[PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
+	press(native.KeyEnd)
+	endX := native.GetHost().CaretPos[0]
+	boxW := DefaultTextInputAttrs().Padding[native.PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
 	if endX < boxW/2 {
 		t.Fatalf("setup: caret at x=%.1f, expected near the right edge of the %.0f-wide box", endX, boxW)
 	}
 
 	before := len([]rune(h.buf))
 	for range 4 {
-		press(KeyDeleteBackward)
+		press(native.KeyDeleteBackward)
 	}
 	if got := len([]rune(h.buf)); got != before-4 {
 		t.Fatalf("backspaces deleted %d runes, want 4", before-got)
 	}
 	// the text end stays pinned at the right edge while scrolled; the
 	// caret must stay with it (allow a few px for the reveal margin)
-	if GetHost().CaretPos[0] < endX-6 {
-		t.Errorf("caret drifted off the text end: x=%.1f, was %.1f before backspacing", GetHost().CaretPos[0], endX)
+	if native.GetHost().CaretPos[0] < endX-6 {
+		t.Errorf("caret drifted off the text end: x=%.1f, was %.1f before backspacing", native.GetHost().CaretPos[0], endX)
 	}
 }
 
@@ -873,23 +873,23 @@ func TestTextInputBackspaceAtMaxScroll(t *testing.T) {
 // revealCaret catches up.
 func TestTextInputPasteAtMaxScroll(t *testing.T) {
 	h := newTextInputHarness(t, longText)
-	GetInputState().MousePoint = Vec2{390, 90}
+	native.GetInputState().MousePoint = native.Vec2{390, 90}
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame()
 		h.frame()
 	}
 
-	press(KeyEnd)
-	endX := GetHost().CaretPos[0]
-	boxW := DefaultTextInputAttrs().Padding[PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
+	press(native.KeyEnd)
+	endX := native.GetHost().CaretPos[0]
+	boxW := DefaultTextInputAttrs().Padding[native.PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
 	if endX < boxW/2 {
 		t.Fatalf("setup: caret at x=%.1f, expected near the right edge of the %.0f-wide box", endX, boxW)
 	}
 
-	GetFrameInput().Text = "suffix"
+	native.GetFrameInput().Text = "suffix"
 	h.frame()
 	h.frame()
 	h.frame()
@@ -900,8 +900,8 @@ func TestTextInputPasteAtMaxScroll(t *testing.T) {
 	if activeTextInput().cursor != runeLen(h.buf) {
 		t.Fatalf("paste: cursor = %d, want %d", activeTextInput().cursor, runeLen(h.buf))
 	}
-	if GetHost().CaretPos[0] < endX-6 {
-		t.Errorf("paste at max scroll: caret drifted left to x=%.1f, was %.1f before paste", GetHost().CaretPos[0], endX)
+	if native.GetHost().CaretPos[0] < endX-6 {
+		t.Errorf("paste at max scroll: caret drifted left to x=%.1f, was %.1f before paste", native.GetHost().CaretPos[0], endX)
 	}
 }
 
@@ -909,31 +909,31 @@ func TestTextInputPasteAtMaxScroll(t *testing.T) {
 // the buffer and calls EditorSetCursor in the same frame (path-picker
 // acceptance): the scroll hook must catch up on the next frame.
 func TestTextInputExternalSetCursorAtMaxScroll(t *testing.T) {
-	var editorId ContainerId
+	var editorId native.ContainerId
 	accept := false
 	h := newInputHarness(t, longText, func(buf *string) {
 		a := DefaultTextInputAttrs()
 		a.FixedWidth = true
 		TextInputExt(buf, a)
-		editorId = GetLastId()
+		editorId = native.GetLastId()
 		if accept {
 			*buf += "/accepted/"
 			EditorSetCursor(editorId, runeLen(*buf))
 			accept = false
 		}
 	})
-	GetInputState().MousePoint = Vec2{390, 90}
+	native.GetInputState().MousePoint = native.Vec2{390, 90}
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame()
 		h.frame()
 	}
 
-	press(KeyEnd)
-	endX := GetHost().CaretPos[0]
-	boxW := DefaultTextInputAttrs().Padding[PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
+	press(native.KeyEnd)
+	endX := native.GetHost().CaretPos[0]
+	boxW := DefaultTextInputAttrs().Padding[native.PAD_LEFT]*2 + DefaultTextInputAttrs().FontSize*10
 	if endX < boxW/2 {
 		t.Fatalf("setup: caret at x=%.1f, expected near the right edge of the %.0f-wide box", endX, boxW)
 	}
@@ -946,8 +946,8 @@ func TestTextInputExternalSetCursorAtMaxScroll(t *testing.T) {
 	if activeTextInput().cursor != runeLen(h.buf) {
 		t.Fatalf("external set: cursor = %d, want %d", activeTextInput().cursor, runeLen(h.buf))
 	}
-	if GetHost().CaretPos[0] < endX-6 {
-		t.Errorf("external set at max scroll: caret drifted left to x=%.1f, was %.1f before", GetHost().CaretPos[0], endX)
+	if native.GetHost().CaretPos[0] < endX-6 {
+		t.Errorf("external set at max scroll: caret drifted left to x=%.1f, was %.1f before", native.GetHost().CaretPos[0], endX)
 	}
 }
 
@@ -965,12 +965,12 @@ func TestTextInputExternalSetSelection(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var editorId ContainerId
+			var editorId native.ContainerId
 			h := newInputHarness(t, tt.text, func(buf *string) {
 				a := DefaultTextInputAttrs()
 				a.FixedWidth = true
 				TextInputExt(buf, a)
-				editorId = GetLastId()
+				editorId = native.GetLastId()
 			})
 
 			activeTextInput().preferPrevLineCaret = true
@@ -987,7 +987,7 @@ func TestTextInputExternalSetSelection(t *testing.T) {
 				t.Fatalf("caret motion state was not reset and revealed")
 			}
 
-			GetFrameInput().Text = "X"
+			native.GetFrameInput().Text = "X"
 			h.frame()
 			if h.buf != tt.want {
 				t.Fatalf("after typing: buf = %q, want %q", h.buf, tt.want)
@@ -1023,7 +1023,7 @@ func TestTextInputExternalBufferClamp(t *testing.T) {
 		}
 	})
 
-	h.pressKey(KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
 	if activeTextInput().cursor != runeLen("hello world") {
 		t.Fatalf("setup: cursor = %d, want %d", activeTextInput().cursor, runeLen("hello world"))
 	}
@@ -1051,7 +1051,7 @@ func abs32(v float32) float32 {
 	return v
 }
 
-func countTextInputUnderlineSurfaces(out FrameOutputData, height float32) int {
+func countTextInputUnderlineSurfaces(out native.FrameOutputData, height float32) int {
 	var n int
 	for _, s := range out.Surfaces {
 		if s.Stroke == 0 &&
@@ -1066,10 +1066,10 @@ func countTextInputUnderlineSurfaces(out FrameOutputData, height float32) int {
 
 func TestTextInputCompositionIsDisplayState(t *testing.T) {
 	h := newTextInputHarness(t, "abc")
-	h.pressKey(KeyRight, 0)
+	h.pressKey(native.KeyRight, 0)
 
-	GetInputState().Composition = "かな"
-	GetInputState().CompositionSel = [2]int{2, 2}
+	native.GetInputState().Composition = "かな"
+	native.GetInputState().CompositionSel = [2]int{2, 2}
 	h.frame()
 	h.frame()
 
@@ -1080,53 +1080,53 @@ func TestTextInputCompositionIsDisplayState(t *testing.T) {
 		t.Fatalf("composition moved document caret/selection to %d..%d, want 1..1", activeTextInput().anchor, activeTextInput().cursor)
 	}
 
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = DefaultTextInputAttrs().FontSize
-	shaped := ShapeText("aかなbc", textAttrs)
-	wantX := DefaultTextInputAttrs().Padding[PAD_LEFT] + computeCursorPos(3, shaped)[0]
-	if abs32(GetHost().CaretPos[0]-wantX) > 2 {
-		t.Fatalf("composition caret x = %.1f, want near %.1f", GetHost().CaretPos[0], wantX)
+	shaped := native.ShapeText("aかなbc", textAttrs)
+	wantX := DefaultTextInputAttrs().Padding[native.PAD_LEFT] + computeCursorPos(3, shaped)[0]
+	if abs32(native.GetHost().CaretPos[0]-wantX) > 2 {
+		t.Fatalf("composition caret x = %.1f, want near %.1f", native.GetHost().CaretPos[0], wantX)
 	}
-	wantAnchorX := DefaultTextInputAttrs().Padding[PAD_LEFT] + computeCursorPos(1, shaped)[0]
-	if abs32(GetHost().CompositionPos[0]-wantAnchorX) > 2 {
-		t.Fatalf("composition anchor x = %.1f, want near %.1f", GetHost().CompositionPos[0], wantAnchorX)
+	wantAnchorX := DefaultTextInputAttrs().Padding[native.PAD_LEFT] + computeCursorPos(1, shaped)[0]
+	if abs32(native.GetHost().CompositionPos[0]-wantAnchorX) > 2 {
+		t.Fatalf("composition anchor x = %.1f, want near %.1f", native.GetHost().CompositionPos[0], wantAnchorX)
 	}
-	if GetHost().CaretHeight <= 0 {
-		t.Fatalf("composition caret height = %.1f, want positive", GetHost().CaretHeight)
+	if native.GetHost().CaretHeight <= 0 {
+		t.Fatalf("composition caret height = %.1f, want positive", native.GetHost().CaretHeight)
 	}
 	if countTextInputUnderlineSurfaces(h.out, 1) != 1 {
 		t.Fatalf("composition underline count = %d, want 1", countTextInputUnderlineSurfaces(h.out, 1))
 	}
 
-	GetInputState().Composition = ""
-	GetInputState().CompositionSel = [2]int{}
-	mod := ModCtrl
+	native.GetInputState().Composition = ""
+	native.GetInputState().CompositionSel = [2]int{}
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
-	h.pressKey(KeyZ, mod)
+	h.pressKey(native.KeyZ, mod)
 	if h.buf != "abc" {
 		t.Fatalf("undo after composition-only frame changed buffer to %q", h.buf)
 	}
 }
 
 func TestTextInputCommitSurvivesSettlePass(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	ResetInputSession()
-	GetHost().WindowSize = Vec2{400, 100}
+	native.ResetInputSession()
+	native.GetHost().WindowSize = native.Vec2{400, 100}
 	buf := ""
 	scope := new(int)
-	var deadID ContainerId
+	var deadID native.ContainerId
 
 	frame := func() {
-		RunFrameFn(func() {
-			ContainerWithKey(scope, Attrs(Viewport), func() {
-				_ = GetResolvedRectOf(deadID)
+		native.RunFrameFn(func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
+				_ = native.GetResolvedRectOf(deadID)
 				TextInput(&buf)
 			})
 		})
@@ -1136,10 +1136,10 @@ func TestTextInputCommitSurvivesSettlePass(t *testing.T) {
 	frame()
 	frame()
 
-	GetFrameInput().Text = "入力"
-	before := ActiveUI().FrameNumber
+	native.GetFrameInput().Text = "入力"
+	before := native.ActiveUI().FrameNumber
 	frame()
-	if got := ActiveUI().FrameNumber - before; got != 2 {
+	if got := native.ActiveUI().FrameNumber - before; got != 2 {
 		t.Fatalf("setup did not force settle pass: ran %d passes, want 2", got)
 	}
 	if buf != "入力" {
@@ -1148,22 +1148,22 @@ func TestTextInputCommitSurvivesSettlePass(t *testing.T) {
 }
 
 func TestTextInputCompositionSurvivesSettlePass(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
 
-	ResetInputSession()
-	GetHost().WindowSize = Vec2{400, 100}
+	native.ResetInputSession()
+	native.GetHost().WindowSize = native.Vec2{400, 100}
 	buf := "abc"
 	scope := new(int)
-	var deadID ContainerId
+	var deadID native.ContainerId
 
-	frame := func() FrameOutputData {
-		return RunFrameFn(func() {
-			ContainerWithKey(scope, Attrs(Viewport), func() {
-				_ = GetResolvedRectOf(deadID)
+	frame := func() native.FrameOutputData {
+		return native.RunFrameFn(func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
+				_ = native.GetResolvedRectOf(deadID)
 				TextInput(&buf)
 			})
 		})
@@ -1172,22 +1172,22 @@ func TestTextInputCompositionSurvivesSettlePass(t *testing.T) {
 	frame()
 	frame()
 	frame()
-	GetFrameInput().Key = KeyRight
+	native.GetFrameInput().Key = native.KeyRight
 	frame()
 	frame()
 
-	GetInputState().Composition = "かな"
-	GetInputState().CompositionSel = [2]int{2, 2}
-	before := ActiveUI().FrameNumber
+	native.GetInputState().Composition = "かな"
+	native.GetInputState().CompositionSel = [2]int{2, 2}
+	before := native.ActiveUI().FrameNumber
 	out := frame()
-	if got := ActiveUI().FrameNumber - before; got != 2 {
+	if got := native.ActiveUI().FrameNumber - before; got != 2 {
 		t.Fatalf("setup did not force settle pass: ran %d passes, want 2", got)
 	}
 	if buf != "abc" {
 		t.Fatalf("composition mutated buffer after settle pass: %q", buf)
 	}
-	if GetHost().CaretHeight <= 0 {
-		t.Fatalf("composition caret height after settle pass = %.1f, want positive", GetHost().CaretHeight)
+	if native.GetHost().CaretHeight <= 0 {
+		t.Fatalf("composition caret height after settle pass = %.1f, want positive", native.GetHost().CaretHeight)
 	}
 	if countTextInputUnderlineSurfaces(out, 1) != 1 {
 		t.Fatalf("composition underline count after settle pass = %d, want 1", countTextInputUnderlineSurfaces(out, 1))
@@ -1198,34 +1198,34 @@ func TestTextInputCompositionStartDeletesSelectionOnce(t *testing.T) {
 	h := newTextInputHarness(t, "abcde")
 	h.clickAt(t, 1)
 	for range 3 {
-		h.pressKey(KeyRight, ModShift)
+		h.pressKey(native.KeyRight, native.ModShift)
 	}
 	if activeTextInput().anchor != 1 || activeTextInput().cursor != 4 {
 		t.Fatalf("setup selection = %d..%d, want 1..4", activeTextInput().anchor, activeTextInput().cursor)
 	}
 
-	GetInputState().Composition = "に"
-	GetInputState().CompositionSel = [2]int{1, 1}
+	native.GetInputState().Composition = "に"
+	native.GetInputState().CompositionSel = [2]int{1, 1}
 	h.frame()
 	if h.buf != "ae" || activeTextInput().cursor != 1 || activeTextInput().anchor != 1 {
 		t.Fatalf("composition-start delete: buf=%q selection=%d..%d, want ae 1..1",
 			h.buf, activeTextInput().anchor, activeTextInput().cursor)
 	}
 
-	GetInputState().Composition = "にほ"
-	GetInputState().CompositionSel = [2]int{2, 2}
+	native.GetInputState().Composition = "にほ"
+	native.GetInputState().CompositionSel = [2]int{2, 2}
 	h.frame()
 	if h.buf != "ae" {
 		t.Fatalf("composition update deleted selection again: buf=%q", h.buf)
 	}
 
-	GetInputState().Composition = ""
-	GetInputState().CompositionSel = [2]int{}
-	mod := ModCtrl
+	native.GetInputState().Composition = ""
+	native.GetInputState().CompositionSel = [2]int{}
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
-	h.pressKey(KeyZ, mod)
+	h.pressKey(native.KeyZ, mod)
 	if h.buf != "abcde" {
 		t.Fatalf("undo selection delete: buf=%q, want abcde", h.buf)
 	}
@@ -1234,8 +1234,8 @@ func TestTextInputCompositionStartDeletesSelectionOnce(t *testing.T) {
 func TestTextInputCompositionSelectedClauseUnderline(t *testing.T) {
 	h := newTextInputHarness(t, "")
 
-	GetInputState().Composition = "にほんご"
-	GetInputState().CompositionSel = [2]int{2, 4}
+	native.GetInputState().Composition = "にほんご"
+	native.GetInputState().CompositionSel = [2]int{2, 4}
 	h.frame()
 	h.frame()
 
@@ -1249,12 +1249,12 @@ func TestTextInputCompositionSelectedClauseUnderline(t *testing.T) {
 		t.Fatalf("selected-clause underline count = %d, want 1", got)
 	}
 
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = DefaultTextInputAttrs().FontSize
-	shaped := ShapeText("にほんご", textAttrs)
-	wantX := DefaultTextInputAttrs().Padding[PAD_LEFT] + computeCursorPos(4, shaped)[0]
-	if abs32(GetHost().CaretPos[0]-wantX) > 2 {
-		t.Fatalf("selected composition caret x = %.1f, want near %.1f", GetHost().CaretPos[0], wantX)
+	shaped := native.ShapeText("にほんご", textAttrs)
+	wantX := DefaultTextInputAttrs().Padding[native.PAD_LEFT] + computeCursorPos(4, shaped)[0]
+	if abs32(native.GetHost().CaretPos[0]-wantX) > 2 {
+		t.Fatalf("selected composition caret x = %.1f, want near %.1f", native.GetHost().CaretPos[0], wantX)
 	}
 }
 
@@ -1262,11 +1262,11 @@ func TestTextInputCompositionSelectedClauseUnderline(t *testing.T) {
 // caret-to-caret geometry bridged across the bidi boundary. Glyph-cluster
 // boxes only cover the preedit clusters.
 func TestCompositionUnderlineDoesNotBridgeBidi(t *testing.T) {
-	InitFontSubsystem()
-	attrs := DefaultTextStyle()
-	attrs.FontSize = DefaultTextSize
+	native.InitFontSubsystem()
+	attrs := native.DefaultTextStyle()
+	attrs.FontSize = native.DefaultTextSize
 	// display string while composing "にほ" after "hey" and before "عربيworld"
-	shaped := ShapeText("heyにほعربيworld", attrs)
+	shaped := native.ShapeText("heyにほعربيworld", attrs)
 	if len(shaped.Lines) == 0 || len(shaped.Runes) < 9 {
 		t.Skip("no usable fonts for mixed JP/Arabic shaping")
 	}
@@ -1318,10 +1318,10 @@ func TestCompositionUnderlineDoesNotBridgeBidi(t *testing.T) {
 	h := newTextInputHarness(t, "heyعربيworld")
 	// place caret after "hey" (3 runes)
 	for i := 0; i < 3; i++ {
-		h.pressKey(KeyRight, 0)
+		h.pressKey(native.KeyRight, 0)
 	}
-	GetInputState().Composition = "にほ"
-	GetInputState().CompositionSel = [2]int{2, 2}
+	native.GetInputState().Composition = "にほ"
+	native.GetInputState().CompositionSel = [2]int{2, 2}
 	h.frame()
 	h.frame()
 	if got := countTextInputUnderlineSurfaces(h.out, 1); got < 1 {
@@ -1348,8 +1348,8 @@ func TestTextAreaCompositionUnderlineWrapsAndReveals(t *testing.T) {
 	})
 
 	composition := strings.Repeat("nihongo ", 20)
-	GetInputState().Composition = composition
-	GetInputState().CompositionSel = [2]int{runeLen(composition), runeLen(composition)}
+	native.GetInputState().Composition = composition
+	native.GetInputState().CompositionSel = [2]int{runeLen(composition), runeLen(composition)}
 	h.frame()
 	h.frame()
 	h.frame()
@@ -1361,8 +1361,8 @@ func TestTextAreaCompositionUnderlineWrapsAndReveals(t *testing.T) {
 		t.Fatalf("wrapped TextArea preedit underline segments = %d, want at least 2", got)
 	}
 	boxW := attrs.MaxWidth
-	if GetHost().CaretPos[0] > boxW+2 {
-		t.Fatalf("composition reveal caret x=%.1f outside %.1f-wide TextArea", GetHost().CaretPos[0], boxW)
+	if native.GetHost().CaretPos[0] > boxW+2 {
+		t.Fatalf("composition reveal caret x=%.1f outside %.1f-wide TextArea", native.GetHost().CaretPos[0], boxW)
 	}
 }
 
@@ -1372,10 +1372,10 @@ func TestTextInputCompositionIgnoresStaleSoftWrapAffinity(t *testing.T) {
 	attrs.Rows = 2
 	attrs.Wrap = true
 
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = attrs.FontSize
-	wrapW := ShapeText("hello ", textAttrs).Lines[0].Width + 0.1
-	attrs.MinWidth = wrapW + PadSize(attrs.Padding)[0]
+	wrapW := native.ShapeText("hello ", textAttrs).Lines[0].Width + 0.1
+	attrs.MinWidth = wrapW + native.PadSize(attrs.Padding)[0]
 	attrs.MaxWidth = attrs.MinWidth
 
 	h := newInputHarness(t, "hello world", func(buf *string) {
@@ -1383,21 +1383,21 @@ func TestTextInputCompositionIgnoresStaleSoftWrapAffinity(t *testing.T) {
 	})
 
 	for range 5 {
-		h.pressKey(KeyRight, 0)
+		h.pressKey(native.KeyRight, 0)
 	}
-	h.pressKey(KeyEnd, 0)
+	h.pressKey(native.KeyEnd, 0)
 	if activeTextInput().cursor != 6 || !activeTextInput().preferPrevLineCaret {
 		t.Fatalf("setup cursor=%d preferPrev=%v, want soft-wrap boundary with prefer-prev",
 			activeTextInput().cursor, activeTextInput().preferPrevLineCaret)
 	}
 
-	GetInputState().Composition = "X"
-	GetInputState().CompositionSel = [2]int{0, 0}
+	native.GetInputState().Composition = "X"
+	native.GetInputState().CompositionSel = [2]int{0, 0}
 	h.frame()
 	h.frame()
 
-	if GetHost().CaretPos[0] > attrs.Padding[PAD_LEFT]+3 {
-		t.Fatalf("composition caret used stale previous-line affinity: x=%.1f", GetHost().CaretPos[0])
+	if native.GetHost().CaretPos[0] > attrs.Padding[native.PAD_LEFT]+3 {
+		t.Fatalf("composition caret used stale previous-line affinity: x=%.1f", native.GetHost().CaretPos[0])
 	}
 }
 
@@ -1409,23 +1409,23 @@ func TestTextInputVerticalScrollFollowsCaret(t *testing.T) {
 		TextInputExt(buf, attrs)
 	})
 
-	primary := ModCtrl
+	primary := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		primary = ModCmd
+		primary = native.ModCmd
 	}
-	h.pressKey(KeyDown, primary)
+	h.pressKey(native.KeyDown, primary)
 	h.frame()
 	h.frame()
 
 	if activeTextInput().cursor != len([]rune(h.buf)) {
 		t.Fatalf("primary+Down: cursor = %d, want %d", activeTextInput().cursor, len([]rune(h.buf)))
 	}
-	boxH := attrs.Padding[PAD_TOP] + attrs.FontSize*float32(attrs.Rows) + attrs.Padding[PAD_BOTTOM]
-	if GetHost().CaretPos[1] < attrs.Padding[PAD_TOP]+attrs.FontSize {
-		t.Fatalf("vertical reveal: caret y=%.1f, expected in lower visible row", GetHost().CaretPos[1])
+	boxH := attrs.Padding[native.PAD_TOP] + attrs.FontSize*float32(attrs.Rows) + attrs.Padding[native.PAD_BOTTOM]
+	if native.GetHost().CaretPos[1] < attrs.Padding[native.PAD_TOP]+attrs.FontSize {
+		t.Fatalf("vertical reveal: caret y=%.1f, expected in lower visible row", native.GetHost().CaretPos[1])
 	}
-	if GetHost().CaretPos[1] > boxH+1 {
-		t.Fatalf("vertical reveal: caret y=%.1f outside %.1f-high box", GetHost().CaretPos[1], boxH)
+	if native.GetHost().CaretPos[1] > boxH+1 {
+		t.Fatalf("vertical reveal: caret y=%.1f outside %.1f-high box", native.GetHost().CaretPos[1], boxH)
 	}
 }
 
@@ -1443,15 +1443,15 @@ func TestTextInputWheelScrollsFocusedMultiline(t *testing.T) {
 		t.Fatalf("setup: revealCaret still set after idle frames")
 	}
 
-	GetInputState().MousePoint = Vec2{attrs.Padding[PAD_LEFT] + 1, attrs.Padding[PAD_TOP] + attrs.FontSize/2}
-	GetFrameInput().Scroll = Vec2{0, attrs.FontSize * 3}
+	native.GetInputState().MousePoint = native.Vec2{attrs.Padding[native.PAD_LEFT] + 1, attrs.Padding[native.PAD_TOP] + attrs.FontSize/2}
+	native.GetFrameInput().Scroll = native.Vec2{0, attrs.FontSize * 3}
 	h.frame()
-	GetFrameInput().Scroll = Vec2{}
+	native.GetFrameInput().Scroll = native.Vec2{}
 	h.frame()
 
-	GetFrameInput().Mouse = MouseClick
+	native.GetFrameInput().Mouse = native.MouseClick
 	h.frame()
-	GetFrameInput().Mouse = MouseRelease
+	native.GetFrameInput().Mouse = native.MouseRelease
 	h.frame()
 	if activeTextInput().cursor == 0 {
 		t.Fatalf("wheel scroll did not affect hit testing; click at viewport top stayed at cursor 0")
@@ -1466,19 +1466,19 @@ func TestTextInputDragAutoScroll(t *testing.T) {
 
 	// press at rune 2 and hold
 	p := h.pointAt(2)
-	GetInputState().MousePoint = p
-	GetFrameInput().Mouse = MouseClick
+	native.GetInputState().MousePoint = p
+	native.GetFrameInput().Mouse = native.MouseClick
 	h.frame()
 	if activeTextInput().cursor != 2 {
 		t.Fatalf("press: cursor = %d", activeTextInput().cursor)
 	}
 
 	// drag well past the right edge of the box and let frames run
-	GetInputState().MousePoint = Vec2{300, p[1]}
+	native.GetInputState().MousePoint = native.Vec2{300, p[1]}
 	for range 40 {
 		h.frame()
 	}
-	GetFrameInput().Mouse = MouseRelease
+	native.GetFrameInput().Mouse = native.MouseRelease
 	h.frame()
 
 	runeCount := len([]rune(h.buf))
@@ -1499,45 +1499,45 @@ func TestTextInputUndoRedo(t *testing.T) {
 
 	typeText := func(s string) {
 		for _, r := range s {
-			GetFrameInput().Text = string(r)
+			native.GetFrameInput().Text = string(r)
 			h.frame()
 			h.frame() // idle frame between keystrokes, like a real typist
 		}
 	}
-	mod := ModCtrl
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
-	combo := func(k KeyCode, m Modifiers) {
-		GetInputState().Modifiers = m
-		GetFrameInput().Key = k
+	combo := func(k native.KeyCode, m native.Modifiers) {
+		native.GetInputState().Modifiers = m
+		native.GetFrameInput().Key = k
 		h.frame()
-		GetInputState().Modifiers = 0
+		native.GetInputState().Modifiers = 0
 		h.frame()
 	}
 
 	typeText("abc")
-	combo(KeyZ, mod) // undo the whole coalesced run
+	combo(native.KeyZ, mod) // undo the whole coalesced run
 	if h.buf != "" {
 		t.Fatalf("undo after typing: buf = %q, want empty", h.buf)
 	}
-	combo(KeyZ, mod|ModShift) // redo
+	combo(native.KeyZ, mod|native.ModShift) // redo
 	if h.buf != "abc" {
 		t.Fatalf("redo: buf = %q, want %q", h.buf, "abc")
 	}
 
 	// motion splits the run
-	GetFrameInput().Key = KeyLeft
+	native.GetFrameInput().Key = native.KeyLeft
 	h.frame()
 	typeText("X") // "abXc"
 	if h.buf != "abXc" {
 		t.Fatalf("setup: buf = %q", h.buf)
 	}
-	combo(KeyZ, mod)
+	combo(native.KeyZ, mod)
 	if h.buf != "abc" {
 		t.Errorf("undo post-motion typing: buf = %q, want %q", h.buf, "abc")
 	}
-	combo(KeyZ, mod)
+	combo(native.KeyZ, mod)
 	if h.buf != "" {
 		t.Errorf("undo initial run: buf = %q, want empty", h.buf)
 	}
@@ -1551,36 +1551,36 @@ func TestTextInputClusterMotion(t *testing.T) {
 	const text = "café!" // 6 runes; e+◌́ shape as one cluster at 3
 	h := newTextInputHarness(t, text)
 
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = DefaultTextInputAttrs().FontSize
-	if slices.Contains(clusterBounds(ShapeText(text, textAttrs)), 4) {
+	if slices.Contains(clusterBounds(native.ShapeText(text, textAttrs)), 4) {
 		t.Skip("shaper did not merge the combining mark into its base cluster")
 	}
 
-	press := func(k KeyCode) {
-		GetFrameInput().Key = k
+	press := func(k native.KeyCode) {
+		native.GetFrameInput().Key = k
 		h.frame()
 		h.frame()
 	}
-	press(KeyEnd) // cursor 6
-	press(KeyLeft)
+	press(native.KeyEnd) // cursor 6
+	press(native.KeyLeft)
 	if activeTextInput().cursor != 5 {
 		t.Fatalf("Left from end: cursor = %d, want 5", activeTextInput().cursor)
 	}
-	press(KeyLeft) // skips the mark: 5 -> 3
+	press(native.KeyLeft) // skips the mark: 5 -> 3
 	if activeTextInput().cursor != 3 {
 		t.Errorf("Left over the accent cluster: cursor = %d, want 3", activeTextInput().cursor)
 	}
 	// caret renders at the cluster start, not end of line, even for a
 	// stale mid-cluster index
-	shaped := ShapeText(h.buf, textAttrs)
+	shaped := native.ShapeText(h.buf, textAttrs)
 	if pos, start := computeCursorPos(4, shaped), computeCursorPos(3, shaped); pos != start {
 		t.Errorf("mid-cluster caret at %v, want cluster start %v", pos, start)
 	}
 
-	press(KeyEnd)
-	press(KeyLeft) // before '!'
-	GetFrameInput().Key = KeyDeleteBackward
+	press(native.KeyEnd)
+	press(native.KeyLeft) // before '!'
+	native.GetFrameInput().Key = native.KeyDeleteBackward
 	h.frame()
 	if h.buf != "caf!" {
 		t.Errorf("backspace over the cluster: buf = %q, want %q", h.buf, "caf!")
@@ -1590,10 +1590,10 @@ func TestTextInputClusterMotion(t *testing.T) {
 func TestTextInputCaretHeightIncludesDescender(t *testing.T) {
 	h := newTextInputHarness(t, "play")
 	_ = h
-	style := DefaultTextStyle()
+	style := native.DefaultTextStyle()
 	style.FontSize = DefaultTextInputAttrs().FontSize
-	want := CaretHeightForStyle(style)
-	got := GetHost().CaretHeight
+	want := native.CaretHeightForStyle(style)
+	got := native.GetHost().CaretHeight
 	if got < want-0.5 {
 		t.Fatalf("CaretHeight = %.2f, want at least %.2f (em %.0f)", got, want, style.FontSize)
 	}
@@ -1606,8 +1606,8 @@ func TestTextInputCaretHeightIncludesDescender(t *testing.T) {
 // box, not the text run: glyph descenders (j, q, y) extend below the
 // em box into the bottom padding and must survive clipping.
 func TestTextInputDescendersNotClipped(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
@@ -1615,8 +1615,8 @@ func TestTextInputDescendersNotClipped(t *testing.T) {
 	buf := "jqy"
 	attrs := DefaultTextInputAttrs()
 	attrs.NoAutoFocus = true // no caret; only glyph ink in the box
-	img := RenderToImage(200, 60, func() {
-		Container(Attrs(Viewport), func() {
+	img := native.RenderToImage(200, 60, func() {
+		native.Container(native.Attrs(native.Viewport), func() {
 			TextInputExt(&buf, attrs)
 		})
 	})
@@ -1625,11 +1625,11 @@ func TestTextInputDescendersNotClipped(t *testing.T) {
 	// and just below its bottom edge (inside the bottom padding). The
 	// old viewport clip cut exactly at that edge. Sample in device pixels
 	// (RenderToImage uses HeadlessScale).
-	s := int(HeadlessScale)
+	s := int(native.HeadlessScale)
 	if s < 1 {
 		s = 1
 	}
-	top := int(attrs.Padding[PAD_TOP]+attrs.FontSize) * s
+	top := int(attrs.Padding[native.PAD_TOP]+attrs.FontSize) * s
 	found := false
 	for y := top; y <= top+4*s && !found; y++ {
 		for x := 0; x < 80*s; x++ {
@@ -1649,13 +1649,13 @@ func TestTextInputDescendersNotClipped(t *testing.T) {
 // origin as a Latin-only field. Fallback-face descenders do not add
 // top pad to the text block.
 func TestTextInputMixedScriptDoesNotShiftDown(t *testing.T) {
-	InitFontSubsystem()
-	st := DefaultTextStyle()
-	mixed := ShapeText("ABC dest ابجد", st)
+	native.InitFontSubsystem()
+	st := native.DefaultTextStyle()
+	mixed := native.ShapeText("ABC dest ابجد", st)
 	if len(mixed.Lines) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
-	var latinFont, arabicFont FontId
+	var latinFont, arabicFont native.FontId
 	for _, seg := range mixed.Lines[0].Segments {
 		for _, g := range seg.Glyphs {
 			if int(g.Cluster) < 0 || int(g.Cluster) >= len(mixed.Runes) {
@@ -1680,12 +1680,12 @@ func TestTextInputMixedScriptDoesNotShiftDown(t *testing.T) {
 		b := buf
 		attrs := DefaultTextInputAttrs()
 		attrs.NoAutoFocus = true
-		img := RenderToImage(220, 60, func() {
-			Container(Attrs(Viewport), func() {
+		img := native.RenderToImage(220, 60, func() {
+			native.Container(native.Attrs(native.Viewport), func() {
 				TextInputExt(&b, attrs)
 			})
 		})
-		s := int(HeadlessScale)
+		s := int(native.HeadlessScale)
 		if s < 1 {
 			s = 1
 		}
@@ -1707,7 +1707,7 @@ func TestTextInputMixedScriptDoesNotShiftDown(t *testing.T) {
 	if latinY < 0 || mixedY < 0 {
 		t.Fatalf("no glyph ink: latin Y=%d mixed Y=%d", latinY, mixedY)
 	}
-	s := int(HeadlessScale)
+	s := int(native.HeadlessScale)
 	if s < 1 {
 		s = 1
 	}
@@ -1725,29 +1725,29 @@ func TestTextInputMixedScriptDoesNotShiftDown(t *testing.T) {
 func TestPasswordInputClipboard(t *testing.T) {
 	h := newInputHarness(t, "hunter2", PasswordInput)
 
-	mod := ModCtrl
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
-	combo := func(k KeyCode) {
-		GetInputState().Modifiers = mod
-		GetFrameInput().Key = k
+	combo := func(k native.KeyCode) {
+		native.GetInputState().Modifiers = mod
+		native.GetFrameInput().Key = k
 		h.frame()
-		GetInputState().Modifiers = 0
+		native.GetInputState().Modifiers = 0
 	}
 
-	combo(KeyA) // select all
-	combo(KeyC)
+	combo(native.KeyA) // select all
+	combo(native.KeyC)
 	if h.out.Copy != "" {
 		t.Errorf("copy from masked input produced %q", h.out.Copy)
 	}
-	combo(KeyX)
+	combo(native.KeyX)
 	if h.out.Copy != "" || h.buf != "hunter2" {
 		t.Errorf("cut from masked input: copied %q, buf %q", h.out.Copy, h.buf)
 	}
 
 	// the selection itself still works: typing replaces it
-	GetFrameInput().Text = "!"
+	native.GetFrameInput().Text = "!"
 	h.frame()
 	if h.buf != "!" {
 		t.Errorf("type over select-all: buf = %q, want %q", h.buf, "!")
@@ -1768,8 +1768,8 @@ func TestTextInputGlyphlessTextFailureMode(t *testing.T) {
 	h.clickAt(t, 5)
 
 	// what pre-fix cocoa delivered for a right-arrow press
-	GetFrameInput().Key = KeyRight
-	GetFrameInput().Text = "\uF703"
+	native.GetFrameInput().Key = native.KeyRight
+	native.GetFrameInput().Text = "\uF703"
 	h.frame()
 	h.frame()
 
@@ -1780,16 +1780,16 @@ func TestTextInputGlyphlessTextFailureMode(t *testing.T) {
 		t.Fatalf("setup: cursor = %d, want 7 (after the inserted rune)", activeTextInput().cursor)
 	}
 	// left-arrow skips the glyphless rune: 7 -> 5, not 6
-	GetFrameInput().Key = KeyLeft
+	native.GetFrameInput().Key = native.KeyLeft
 	h.frame()
 	if activeTextInput().cursor != 5 {
 		t.Errorf("ArrowLeft over glyphless rune: cursor = %d, want 5", activeTextInput().cursor)
 	}
 	// and even a cursor forced onto the junk index renders at the
 	// previous boundary, never at end of line
-	textAttrs := DefaultTextStyle()
+	textAttrs := native.DefaultTextStyle()
 	textAttrs.FontSize = DefaultTextInputAttrs().FontSize
-	shaped := ShapeText(h.buf, textAttrs)
+	shaped := native.ShapeText(h.buf, textAttrs)
 	if pos, prev := computeCursorPos(6, shaped), computeCursorPos(5, shaped); pos != prev {
 		t.Errorf("mid-junk caret drawn at %v, want the previous boundary %v", pos, prev)
 	}
@@ -1798,8 +1798,8 @@ func TestTextInputGlyphlessTextFailureMode(t *testing.T) {
 // TestTextInputPlaceholder pins the placeholder contract: drawn (dimmed)
 // while the buffer is empty, and replaced by real text once typed.
 func TestTextInputPlaceholder(t *testing.T) {
-	InitFontSubsystem()
-	probe := ShapeText("alpha", DefaultTextStyle())
+	native.InitFontSubsystem()
+	probe := native.ShapeText("alpha", native.DefaultTextStyle())
 	if len(probe.Lines) != 1 || len(probe.Lines[0].Segments) == 0 {
 		t.Skip("no usable system fonts for text shaping")
 	}
@@ -1808,19 +1808,19 @@ func TestTextInputPlaceholder(t *testing.T) {
 		attrs := DefaultTextInputAttrs()
 		attrs.NoAutoFocus = true // no caret ink; only text pixels
 		attrs.Placeholder = "enter a search query to find what you need"
-		return RenderToImage(300, 60, func() {
-			Container(Attrs(Viewport), func() {
+		return native.RenderToImage(300, 60, func() {
+			native.Container(native.Attrs(native.Viewport), func() {
 				TextInputExt(&buf, attrs)
 			})
 		})
 	}
 
 	attrs := DefaultTextInputAttrs()
-	s := int(HeadlessScale)
+	s := int(native.HeadlessScale)
 	if s < 1 {
 		s = 1
 	}
-	y0 := int(attrs.Padding[PAD_TOP]) * s
+	y0 := int(attrs.Padding[native.PAD_TOP]) * s
 	y1 := y0 + int(attrs.FontSize)*s
 	inkInRow := func(img *image.RGBA, x0, x1 int) bool {
 		for y := y0; y <= y1; y++ {
@@ -1857,76 +1857,76 @@ func TestTextInputPlaceholderColor(t *testing.T) {
 		t.Errorf("derived placeholder rgb = %v, want text color %v", got, cfg.TextColor)
 	}
 	explicit := cfg
-	explicit.PlaceholderColor = Vec4{0, 0, 50, 0.5}
+	explicit.PlaceholderColor = native.Vec4{0, 0, 50, 0.5}
 	if got := textInputPlaceholderColor(explicit); got != explicit.PlaceholderColor {
 		t.Errorf("explicit placeholder color = %v, want %v", got, explicit.PlaceholderColor)
 	}
 }
 
 func TestTextInputRubyClipboardAndEditing(t *testing.T) {
-	text := "前" + Ruby("日本", "にほん") + "後"
+	text := "前" + native.Ruby("日本", "にほん") + "後"
 	h := newTextInputHarness(t, "")
-	GetFrameInput().Text = text
+	native.GetFrameInput().Text = text
 	h.frame()
 	h.frame()
 	if h.buf != text {
 		t.Fatalf("paste changes annotated text: %q", h.buf)
 	}
-	mod := ModCtrl
+	mod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		mod = ModCmd
+		mod = native.ModCmd
 	}
-	h.pressKey(KeyA, mod)
-	GetInputState().Modifiers = mod
-	GetFrameInput().Key = KeyC
+	h.pressKey(native.KeyA, mod)
+	native.GetInputState().Modifiers = mod
+	native.GetFrameInput().Key = native.KeyC
 	h.frame()
 	if h.out.Copy != text {
 		t.Fatalf("copy loses annotation: %q", h.out.Copy)
 	}
-	GetInputState().Modifiers = 0
+	native.GetInputState().Modifiers = 0
 	h.frame()
-	h.pressKey(KeyEnd, 0)
-	h.pressKey(KeyLeft, 0)
+	h.pressKey(native.KeyEnd, 0)
+	h.pressKey(native.KeyLeft, 0)
 	if activeTextInput().cursor != 9 {
 		t.Fatalf("cursor before suffix = %d, want 9", activeTextInput().cursor)
 	}
-	h.pressKey(KeyLeft, 0)
+	h.pressKey(native.KeyLeft, 0)
 	if activeTextInput().cursor != 1 {
 		t.Fatalf("cursor before annotation = %d, want 1", activeTextInput().cursor)
 	}
-	h.pressKey(KeyRight, ModShift)
-	GetInputState().Modifiers = mod
-	GetFrameInput().Key = KeyC
+	h.pressKey(native.KeyRight, native.ModShift)
+	native.GetInputState().Modifiers = mod
+	native.GetFrameInput().Key = native.KeyC
 	h.frame()
-	if h.out.Copy != Ruby("日本", "にほん") {
+	if h.out.Copy != native.Ruby("日本", "にほん") {
 		t.Fatalf("partial selection drops markers: %q", h.out.Copy)
 	}
-	GetInputState().Modifiers = 0
+	native.GetInputState().Modifiers = 0
 	h.frame()
-	h.pressKey(KeyDeleteBackward, 0)
+	h.pressKey(native.KeyDeleteBackward, 0)
 	if h.buf != "前後" {
 		t.Fatalf("deleting annotation leaves content: %q", h.buf)
 	}
-	h.pressKey(KeyZ, mod)
+	h.pressKey(native.KeyZ, mod)
 	if h.buf != text {
 		t.Fatalf("undo loses annotation: %q", h.buf)
 	}
 }
 
 func TestTextInputRubyWordSelection(t *testing.T) {
-	text := "前" + Ruby("日本", "にほん") + "後"
+	text := "前" + native.Ruby("日本", "にほん") + "後"
 	h := newTextInputHarness(t, text)
-	h.pressKey(KeyEnd, 0)
-	h.pressKey(KeyLeft, 0)
-	wordMod := ModCtrl
+	h.pressKey(native.KeyEnd, 0)
+	h.pressKey(native.KeyLeft, 0)
+	wordMod := native.ModCtrl
 	if runtime.GOOS == "darwin" {
-		wordMod = ModAlt
+		wordMod = native.ModAlt
 	}
-	h.pressKey(KeyLeft, wordMod)
+	h.pressKey(native.KeyLeft, wordMod)
 	if activeTextInput().cursor != 1 {
 		t.Fatalf("word-left splits group at %d", activeTextInput().cursor)
 	}
-	h.pressKey(KeyRight, wordMod)
+	h.pressKey(native.KeyRight, wordMod)
 	if activeTextInput().cursor != 9 {
 		t.Fatalf("word-right splits group at %d", activeTextInput().cursor)
 	}
@@ -1939,7 +1939,7 @@ func TestTextInputRubyWordSelection(t *testing.T) {
 	if from != 1 || to != 9 {
 		t.Fatalf("double-click selection = [%d,%d), want whole group", from, to)
 	}
-	h.pressKey(KeyDeleteBackward, 0)
+	h.pressKey(native.KeyDeleteBackward, 0)
 	if h.buf != "前後" {
 		t.Fatalf("word selection deletion leaves markers: %q", h.buf)
 	}

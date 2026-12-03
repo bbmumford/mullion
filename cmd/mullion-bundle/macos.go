@@ -451,12 +451,14 @@ func extractProfileEntitlementsPlist(profilePath, dest string) error {
 		return err
 	}
 	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
+	defer func() {
+		_ = os.Remove(tmpPath)
+	}()
 	if _, err := tmp.Write(cms); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
-	tmp.Close()
+	_ = tmp.Close()
 	// -x → XML plist of the Entitlements dict only.
 	out, err := exec.Command("/usr/libexec/PlistBuddy", "-x", "-c", "Print :Entitlements", tmpPath).Output()
 	if err != nil {

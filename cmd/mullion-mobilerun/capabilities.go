@@ -319,7 +319,9 @@ func parseCapabilitiesFile(path string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	var tokens []string
 	seen := map[string]bool{}
 	sc := bufio.NewScanner(f)
@@ -425,7 +427,7 @@ func androidPermissionXML(perms []string) string {
 		if p == "android.permission.INTERNET" {
 			continue
 		}
-		b.WriteString(fmt.Sprintf("  <uses-permission android:name=%q/>\n", p))
+		fmt.Fprintf(&b, "  <uses-permission android:name=%q/>\n", p)
 	}
 	return b.String()
 }

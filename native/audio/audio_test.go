@@ -150,3 +150,13 @@ func TestWriteWAV(t *testing.T) {
 		t.Errorf("clamped pcm = %d %d", pcm(5), pcm(6))
 	}
 }
+
+// A write that fails (here a full device) is reported, not dropped.
+func TestWriteWAVReportsAFailedWrite(t *testing.T) {
+	if _, err := os.Stat("/dev/full"); err != nil {
+		t.Skip("no /dev/full on this system")
+	}
+	if err := WriteWAV("/dev/full", 44100, []float32{0, 0.5}); err == nil {
+		t.Fatal("WriteWAV to /dev/full returned nil, want the device's write error")
+	}
+}

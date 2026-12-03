@@ -9,31 +9,23 @@ import (
 // half of the headless-verification story: render through a Mixer without a
 // device, write, inspect (or listen).
 func WriteWAV(path string, rate int, samples []float32) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
+	le := binary.LittleEndian
+	dataLen := uint32(len(samples) * 2)
+	b := make([]byte, 0, 44+int(dataLen))
+	b = append(b, "RIFF"...)
+	b = le.AppendUint32(b, 36+dataLen)
+	b = append(b, "WAVEfmt "...)
+	b = le.AppendUint32(b, 16)             // fmt chunk size
+	b = le.AppendUint16(b, 1)              // PCM
+	b = le.AppendUint16(b, 1)              // mono
+	b = le.AppendUint32(b, uint32(rate))   // sample rate
+	b = le.AppendUint32(b, uint32(rate*2)) // byte rate
+	b = le.AppendUint16(b, 2)              // block align
+	b = le.AppendUint16(b, 16)             // bits per sample
+	b = append(b, "data"...)
+	b = le.AppendUint32(b, dataLen)
+	for _, s := range samples {
+		b = le.AppendUint16(b, uint16(int16(max(-1, min(1, s))*32767)))
 	}
-	defer f.Close()
-
-	pcm := make([]int16, len(samples))
-	for i, s := range samples {
-		pcm[i] = int16(max(-1, min(1, s)) * 32767)
-	}
-	dataLen := uint32(len(pcm) * 2)
-
-	w := func(v any) { binary.Write(f, binary.LittleEndian, v) }
-	f.WriteString("RIFF")
-	w(uint32(36 + dataLen))
-	f.WriteString("WAVEfmt ")
-	w(uint32(16))       // fmt chunk size
-	w(uint16(1))        // PCM
-	w(uint16(1))        // mono
-	w(uint32(rate))     // sample rate
-	w(uint32(rate * 2)) // byte rate
-	w(uint16(2))        // block align
-	w(uint16(16))       // bits per sample
-	f.WriteString("data")
-	w(dataLen)
-	w(pcm)
-	return nil
+	return os.WriteFile(path, b, 0o666)
 }

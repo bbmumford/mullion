@@ -58,7 +58,7 @@ func imeInit() {
 		if tryIBusConn(conn, "session-bus") {
 			return
 		}
-		conn.Close()
+		_ = conn.Close()
 	}
 	x11IMELog("ibus unavailable; using keysym text only")
 }
@@ -73,19 +73,19 @@ func tryIBusDial(addr string) bool {
 		return false
 	}
 	if err := conn.Auth(nil); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		x11IMELog("auth: %v", err)
 		return false
 	}
 	if err := conn.Hello(); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		x11IMELog("hello: %v", err)
 		return false
 	}
 	if tryIBusConn(conn, addr) {
 		return true
 	}
-	conn.Close()
+	_ = conn.Close()
 	return false
 }
 

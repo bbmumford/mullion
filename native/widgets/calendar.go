@@ -7,7 +7,7 @@ package widgets
 import (
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // CalendarAttrs tunes a calendar. The zero value is the ordinary one.
@@ -72,14 +72,14 @@ func Calendar(value *time.Time, state *CalendarState, attrs CalendarAttrs) (time
 	var picked time.Time
 	var ok bool
 
-	Container(Attrs(Gap(comfort(4))), func() {
+	native.Container(native.Attrs(native.Gap(comfort(4))), func() {
 		// Header: the month, and a way out of it in both directions.
-		Container(Attrs(Row, CrossMid, Gap(comfort(4))), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(comfort(4))), func() {
 			if CtrlButton(TypChevronLeft, "", true) {
 				state.Show(state.month.AddDate(0, -1, 0))
 			}
-			Container(Attrs(Grow(1), Center), func() {
-				Label(state.month.Format("January 2006"), FontWeight(WeightBold), FontSize(comfort(12)))
+			native.Container(native.Attrs(native.Grow(1), native.Center), func() {
+				native.Label(state.month.Format("January 2006"), native.FontWeight(native.WeightBold), native.FontSize(comfort(12)))
 			})
 			if CtrlButton(TypChevronRight, "", true) {
 				state.Show(state.month.AddDate(0, 1, 0))
@@ -87,17 +87,17 @@ func Calendar(value *time.Time, state *CalendarState, attrs CalendarAttrs) (time
 		})
 
 		// The weekday initials, in the same order the grid uses.
-		Container(Attrs(Row), func() {
+		native.Container(native.Attrs(native.Row), func() {
 			for i := range 7 {
 				d := time.Weekday((int(attrs.WeekStart) + i) % 7)
-				Container(Attrs(FixSize(cell, cell*0.7), Center), func() {
-					Label(d.String()[:1], FontSize(comfort(10)), TextColorVec(scheme.List.Muted))
+				native.Container(native.Attrs(native.FixSize(cell, cell*0.7), native.Center), func() {
+					native.Label(d.String()[:1], native.FontSize(comfort(10)), native.TextColorVec(scheme.List.Muted))
 				})
 			}
 		})
 
 		for _, week := range monthGrid(state.month, attrs.WeekStart) {
-			Container(Attrs(Row), func() {
+			native.Container(native.Attrs(native.Row), func() {
 				for _, day := range week {
 					if hit, got := calendarDay(value, day, state.month, attrs, scheme, cell); got {
 						picked, ok = hit, true
@@ -119,29 +119,29 @@ func calendarDay(value *time.Time, day, showing time.Time, attrs CalendarAttrs,
 
 	var picked time.Time
 	var ok bool
-	Container(Attrs(FixSize(cell, cell), Center, Corners(cell/2)), func() {
+	native.Container(native.Attrs(native.FixSize(cell, cell), native.Center, native.Corners(cell/2)), func() {
 		st := ProcessButtonEvents(!selectable)
-		NextAccessRole("button")
-		NextAccessName(day.Format("2 January 2006"))
-		NextAccessChecked(selected)
-		NextAccessDisabled(!selectable)
-		AssignAccess()
+		native.NextAccessRole("button")
+		native.NextAccessName(day.Format("2 January 2006"))
+		native.NextAccessChecked(selected)
+		native.NextAccessDisabled(!selectable)
+		native.AssignAccess()
 
 		switch {
 		case selected:
-			ModAttrs(BackgroundVec(scheme.List.Selected.Background))
+			native.ModAttrs(native.BackgroundVec(scheme.List.Selected.Background))
 		case st.Hovered && selectable:
-			ModAttrs(BackgroundVec(scheme.List.Hovered.Background))
+			native.ModAttrs(native.BackgroundVec(scheme.List.Hovered.Background))
 		case today:
 			// Today is ringed rather than filled, so it cannot be mistaken for
 			// the selection when both are on screen.
-			ModAttrs(BorderColorVec(scheme.List.Muted), BorderWidth(1))
+			native.ModAttrs(native.BorderColorVec(scheme.List.Muted), native.BorderWidth(1))
 		}
 
 		if st.Clicked && selectable {
 			*value = day
 			picked, ok = day, true
-			RequestNextFrame()
+			native.RequestNextFrame()
 		}
 
 		colour := scheme.List.Surface.Text
@@ -155,7 +155,7 @@ func calendarDay(value *time.Time, day, showing time.Time, attrs CalendarAttrs,
 			// whole, but quietly: they are context, not choices being offered.
 			colour = scheme.List.Muted
 		}
-		Label(itoa(day.Day()), FontSize(comfort(11)), TextColorVec(colour))
+		native.Label(itoa(day.Day()), native.FontSize(comfort(11)), native.TextColorVec(colour))
 	})
 	return picked, ok
 }

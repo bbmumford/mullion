@@ -5,7 +5,7 @@ import (
 	"log"
 	"sync"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // Acknowledgement:
@@ -23,7 +23,7 @@ var typiconsOnce sync.Once
 // older code and repeated calls are no-ops.
 func UseTypiconsFont() {
 	typiconsOnce.Do(func() {
-		if err := UseFontBytes(typiconsBytes); err != nil {
+		if err := native.UseFontBytes(typiconsBytes); err != nil {
 			log.Println(err)
 		}
 	})

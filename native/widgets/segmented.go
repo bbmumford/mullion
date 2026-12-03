@@ -6,7 +6,7 @@ package widgets
 import (
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // SegmentState is one cell's interaction snapshot for a segmented control.
@@ -34,7 +34,7 @@ type SegmentState[T comparable] struct {
 	HasFocus     bool
 	FocusVisible bool // paint the keyboard focus indicator
 	// Local is the pointer relative to this cell's screen top-left.
-	Local Vec2
+	Local native.Vec2
 
 	// BecameSelected is true on the frame this cell was chosen (target
 	// changed from something else to value). Prev is *target just before
@@ -71,14 +71,14 @@ func ProcessSegmentEvents[T comparable](target *T, value T, disabled bool) Segme
 	type hook struct {
 		selectedAt time.Time
 	}
-	h := Use[hook]("seg-cell")
+	h := native.Use[hook]("seg-cell")
 
 	if st.Clicked && *target != value {
 		st.Prev = *target
 		*target = value
 		st.BecameSelected = true
 		h.selectedAt = time.Now()
-		RequestNextFrame()
+		native.RequestNextFrame()
 	}
 	st.Selected = *target == value
 	if st.Selected {
@@ -92,7 +92,7 @@ func ProcessSegmentEvents[T comparable](target *T, value T, disabled bool) Segme
 // intentional (e.g. CellPadH: 0, FrameCorners: 0), not “use stock default.”
 // SegmentedControl() always passes DefaultSegmentedControlAttrs().
 type SegmentedControlAttrs struct {
-	Accent Vec4 // zero value: use the active scheme
+	Accent native.Vec4 // zero value: use the active scheme
 
 	// Expand makes the control fill available width; each segment Grow(1)
 	// so free space is shared evenly (MinCellWidth is still a floor).
@@ -145,7 +145,7 @@ func SegmentedControl[T comparable](target *T, body func()) bool {
 // pad, corners, or Expand.
 func SegmentedControlExt[T comparable](target *T, attrs SegmentedControlAttrs, body func()) bool {
 	style := CurrentColorScheme.Segmented
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style = SelectionStyleWithAccent(style, attrs.Accent)
 	}
 	return SegmentedControlStyled(target, attrs, style, CurrentColorScheme.FocusRing, body)
@@ -153,7 +153,7 @@ func SegmentedControlExt[T comparable](target *T, attrs SegmentedControlAttrs, b
 
 // SegmentedControlStyled supplies literal tray, cell, label, and focus colors.
 // SelectionPaint.Indicator colors each label. Accent is ignored.
-func SegmentedControlStyled[T comparable](target *T, attrs SegmentedControlAttrs, style SelectionStyle, focusRing Vec4, body func()) bool {
+func SegmentedControlStyled[T comparable](target *T, attrs SegmentedControlAttrs, style SelectionStyle, focusRing native.Vec4, body func()) bool {
 	inset := comfort(1)
 	labelSize := comfort(ButtonDefaultSize)
 	// The tray and cell padding together match a default button's padding.
@@ -183,38 +183,38 @@ func SegmentedControlStyled[T comparable](target *T, attrs SegmentedControlAttrs
 	currentSegmented = run
 	defer func() { currentSegmented = prev }()
 
-	frame := Attrs(Row, Pad(inset), Gap(inset), BorderWidth(segmentBorderWidth), BorderColorVec(style.Unselected.Normal.Border), BackgroundVec(style.Unselected.Normal.Background))
+	frame := native.Attrs(native.Row, native.Pad(inset), native.Gap(inset), native.BorderWidth(segmentBorderWidth), native.BorderColorVec(style.Unselected.Normal.Border), native.BackgroundVec(style.Unselected.Normal.Background))
 	if frameR > 0 {
-		frame = AttrsWith(frame, Corners(frameR))
+		frame = native.AttrsWith(frame, native.Corners(frameR))
 	}
 	if attrs.Expand {
-		frame = AttrsWith(frame, Expand)
+		frame = native.AttrsWith(frame, native.Expand)
 	}
 
-	Container(frame, func() {
-		NextAccessRole("radiogroup")
-		AssignAccess()
+	native.Container(frame, func() {
+		native.NextAccessRole("radiogroup")
+		native.AssignAccess()
 
 		type hook struct {
-			ids    []ContainerId
+			ids    []native.ContainerId
 			values []T
 		}
-		hids := Use[hook]("seg-ids")
+		hids := native.Use[hook]("seg-ids")
 		n := len(hids.ids)
 		if n > 0 && len(hids.values) == n {
 			idx := -1
 			for i, id := range hids.ids {
-				if IdHasFocus(id) {
+				if native.IdHasFocus(id) {
 					idx = i
 					break
 				}
 			}
 			if idx >= 0 {
 				delta := 0
-				switch GetFrameInput().Key {
-				case KeyLeft, KeyUp:
+				switch native.GetFrameInput().Key {
+				case native.KeyLeft, native.KeyUp:
 					delta = -1
-				case KeyRight, KeyDown:
+				case native.KeyRight, native.KeyDown:
 					delta = 1
 				}
 				if delta != 0 {
@@ -226,12 +226,12 @@ func SegmentedControlStyled[T comparable](target *T, attrs SegmentedControlAttrs
 					}
 					if next != idx {
 						*target = hids.values[next]
-						FocusImmediateOn(hids.ids[next])
+						native.FocusImmediateOn(hids.ids[next])
 						changed = true
-						GetFrameInput().Key = KeyCodeNone
-						RequestNextFrame()
+						native.GetFrameInput().Key = native.KeyCodeNone
+						native.RequestNextFrame()
 					}
-					ShowFocusIndicator()
+					native.ShowFocusIndicator()
 				}
 			}
 		}
@@ -250,10 +250,10 @@ type segmentedRun[T comparable] struct {
 	target                            *T
 	changed                           *bool
 	style                             SelectionStyle
-	focusRing                         Vec4
+	focusRing                         native.Vec4
 	padV, minW, padH, endR, labelSize f32
 	expand                            bool
-	nextIDs                           []ContainerId
+	nextIDs                           []native.ContainerId
 	nextVals                          []T
 }
 
@@ -273,26 +273,26 @@ func SegmentedCell[T comparable](label string, value T) {
 }
 
 // segmentOption paints one inset face and reports selection and identity.
-func segmentOption[T comparable](style SelectionStyle, focusRing Vec4, target *T, value T, label string, radius, padV, minW, padH, labelSize f32, expand bool) (bool, ContainerId) {
+func segmentOption[T comparable](style SelectionStyle, focusRing native.Vec4, target *T, value T, label string, radius, padV, minW, padH, labelSize f32, expand bool) (bool, native.ContainerId) {
 	changed := false
-	var id ContainerId
-	cell := Attrs(NoClip, MinWidth(minW), CrossAlign(AlignMiddle), Pad2(padV, padH), Corners(radius))
+	var id native.ContainerId
+	cell := native.Attrs(native.NoClip, native.MinWidth(minW), native.CrossAlign(native.AlignMiddle), native.Pad2(padV, padH), native.Corners(radius))
 	if expand {
-		cell = AttrsWith(cell, Grow(1))
+		cell = native.AttrsWith(cell, native.Grow(1))
 	}
-	ContainerWithKey(value, cell, func() {
-		id = CurrentId()
+	native.ContainerWithKey(value, cell, func() {
+		id = native.CurrentId()
 		st := ProcessSegmentEvents(target, value, false)
-		NextAccessRole("radio")
-		NextAccessChecked(st.Selected)
-		AssignAccess()
+		native.NextAccessRole("radio")
+		native.NextAccessChecked(st.Selected)
+		native.AssignAccess()
 		changed = st.BecameSelected
 
 		stateStyle := style.Unselected
-		weight := WeightNormal
+		weight := native.WeightNormal
 		if st.Selected {
 			stateStyle = style.Selected
-			weight = WeightBold
+			weight = native.WeightBold
 		}
 		paint := stateStyle.Normal
 		if st.Active {
@@ -300,24 +300,24 @@ func segmentOption[T comparable](style SelectionStyle, focusRing Vec4, target *T
 		} else if st.Hovered {
 			paint = stateStyle.Hovered
 		}
-		ModAttrs(BackgroundVec(paint.Background), GradVec(paint.Gradient), func(a *AttrSet) {
+		native.ModAttrs(native.BackgroundVec(paint.Background), native.GradVec(paint.Gradient), func(a *native.AttrSet) {
 			a.Shadow = paint.Shadow
-			a.Shadow.Blur = comfort(a.Shadow.Blur)
-			a.Shadow.Offset = Vec2{comfort(a.Shadow.Offset[0]), comfort(a.Shadow.Offset[1])}
+			a.Blur = comfort(a.Blur)
+			a.Offset = native.Vec2{comfort(a.Offset[0]), comfort(a.Offset[1])}
 		})
 
 		if st.Selected {
-			ModAttrs(BorderWidth(1), BorderColorVec(paint.Border))
+			native.ModAttrs(native.BorderWidth(1), native.BorderColorVec(paint.Border))
 		}
 		if st.FocusVisible {
-			ModAttrs(BorderWidth(0))
+			native.ModAttrs(native.BorderWidth(0))
 		}
 
 		Filler(1)
-		Label(label, FontSize(labelSize), TextColorVec(paint.Indicator), FontWeight(weight))
+		native.Label(label, native.FontSize(labelSize), native.TextColorVec(paint.Indicator), native.FontWeight(weight))
 		Filler(1)
 		if st.FocusVisible {
-			widgetFocusBorder(GetResolvedSize(), radius, focusRing)
+			widgetFocusBorder(native.GetResolvedSize(), radius, focusRing)
 		}
 	})
 	return changed, id

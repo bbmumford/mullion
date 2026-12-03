@@ -49,7 +49,9 @@ func executableKind(t *testing.T, name string) string {
 	if err != nil {
 		return ""
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 
 	var magic [4]byte
 	if n, _ := f.Read(magic[:]); n < 4 {

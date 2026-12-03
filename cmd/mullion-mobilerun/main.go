@@ -188,7 +188,7 @@ func guiMain() {
 			teamsReady = true
 		}
 		scanDevices()
-		ensureMullionPackages(wd)
+		_, _, _ = ensureMullionPackages(wd)
 		wakeUI()
 	}()
 

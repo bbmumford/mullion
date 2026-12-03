@@ -5,7 +5,7 @@ import (
 	"log"
 	"sync"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // Acknowledgement:
@@ -23,7 +23,7 @@ var micronsOnce sync.Once
 // older code and repeated calls are no-ops.
 func UseMicronFont() {
 	micronsOnce.Do(func() {
-		if err := UseFontBytes(micronBytes); err != nil {
+		if err := native.UseFontBytes(micronBytes); err != nil {
 			log.Println(err)
 		}
 	})
@@ -46,14 +46,14 @@ var NoIcon IconGlyph
 
 // Icon renders g with its font locked (no multi-font PUA fallback).
 // Zero glyphs (NoIcon / Rune == 0) draw nothing.
-func Icon(g IconGlyph, fns ...TextStyleFn) {
+func Icon(g IconGlyph, fns ...native.TextStyleFn) {
 	if g.Rune == 0 {
 		return
 	}
 	if g.Font != "" {
-		fns = append(fns, Fonts(g.Font))
+		fns = append(fns, native.Fonts(g.Font))
 	}
-	DecorativeText(string(g.Rune), TextStyle(fns...))
+	native.DecorativeText(string(g.Rune), native.TextStyle(fns...))
 }
 
 func micron(r rune) IconGlyph {

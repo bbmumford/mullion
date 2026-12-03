@@ -3,7 +3,7 @@ package widgets
 import (
 	"fmt"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 type _DragDropData struct {
@@ -14,7 +14,7 @@ type _DragDropData struct {
 
 	// DraggingId is the dragged widget's identity (ContainerId). Used to
 	// recognize the same container across frames while the pointer moves.
-	DraggingId ContainerId
+	DraggingId native.ContainerId
 
 	// DraggingItem / DropTarget are caller-supplied payloads (see
 	// DragAndDrop / CanDropHere), not reconciliation keys. Callers
@@ -23,16 +23,16 @@ type _DragDropData struct {
 	DropTarget   any
 
 	// for ghost item rendering!
-	ItemSize  Vec2
-	ItemFloat Vec2
+	ItemSize  native.Vec2
+	ItemFloat native.Vec2
 
 	// ArmPoint is the pointer position when the press was armed; used to
 	// decide when motion counts as a drag rather than a click.
-	ArmPoint Vec2
+	ArmPoint native.Vec2
 }
 
 func dragStateForUI() *_DragDropData {
-	return LocalState[_DragDropData]("widgets.drag-drop")
+	return native.LocalState[_DragDropData]("widgets.drag-drop")
 }
 
 // Drag threshold in logical pixels (same order as DoubleClickSlop). A press
@@ -48,14 +48,14 @@ const dragThreshold float32 = 6
 // presses (ClickCount >= 2) do not arm a drag at all.
 func DragAndDrop(payload any) bool {
 	draggingState := dragStateForUI()
-	var id = CurrentId()
+	var id = native.CurrentId()
 
 	// Fresh press: arm a potential drag, unless this is a double-click.
 	// A press and release sampled together is a click, not the start of a drag.
-	if !draggingState.Dragging && !draggingState.Armed && IsHovered() {
-		mouse := GetFrameInput().Mouse
-		if mouse.Has(MouseClick) && !mouse.Has(MouseRelease) {
-			if GetFrameInput().ClickCount >= 2 {
+	if !draggingState.Dragging && !draggingState.Armed && native.IsHovered() {
+		mouse := native.GetFrameInput().Mouse
+		if mouse.Has(native.MouseClick) && !mouse.Has(native.MouseRelease) {
+			if native.GetFrameInput().ClickCount >= 2 {
 				// Leave the event for IsDoubleClicked handlers.
 				return false
 			}
@@ -63,9 +63,9 @@ func DragAndDrop(payload any) bool {
 				Armed:        true,
 				DraggingId:   id,
 				DraggingItem: payload,
-				ItemFloat:    GetRenderData().ResolvedOrigin,
-				ItemSize:     GetRenderData().ResolvedSize,
-				ArmPoint:     GetInputState().MousePoint,
+				ItemFloat:    native.GetRenderData().ResolvedOrigin,
+				ItemSize:     native.GetRenderData().ResolvedSize,
+				ArmPoint:     native.GetInputState().MousePoint,
 			}
 			return false
 		}
@@ -77,23 +77,23 @@ func DragAndDrop(payload any) bool {
 
 	// Armed but not yet dragging: promote on movement, cancel on release.
 	if draggingState.Armed && !draggingState.Dragging {
-		if GetFrameInput().Mouse.Has(MouseRelease) {
+		if native.GetFrameInput().Mouse.Has(native.MouseRelease) {
 			*draggingState = _DragDropData{}
 			return false
 		}
-		d := Vec2Sub(GetInputState().MousePoint, draggingState.ArmPoint)
+		d := native.Vec2Sub(native.GetInputState().MousePoint, draggingState.ArmPoint)
 		if d[0]*d[0]+d[1]*d[1] >= dragThreshold*dragThreshold {
 			draggingState.Dragging = true
 			draggingState.Armed = false
 			// Include the threshold motion in the ghost position.
-			draggingState.ItemFloat = Vec2Add(draggingState.ItemFloat, GetFrameInput().Motion)
+			draggingState.ItemFloat = native.Vec2Add(draggingState.ItemFloat, native.GetFrameInput().Motion)
 		}
 		return false
 	}
 
 	if draggingState.Dragging {
-		draggingState.ItemFloat = Vec2Add(draggingState.ItemFloat, GetFrameInput().Motion)
-		if GetFrameInput().Mouse.Has(MouseRelease) {
+		draggingState.ItemFloat = native.Vec2Add(draggingState.ItemFloat, native.GetFrameInput().Motion)
+		if native.GetFrameInput().Mouse.Has(native.MouseRelease) {
 			// DropTarget remains readable this frame for GetDropTarget after
 			// a true return; the next press resets full state.
 			draggingState.Dragging = false
@@ -118,7 +118,7 @@ func CanDropHere[Accept any](target any) bool {
 		return false
 	}
 
-	if IsHovered() {
+	if native.IsHovered() {
 		draggingState.DropTarget = target
 	} else {
 		// unset ourselves as the drop target if we were set that way!
@@ -134,7 +134,7 @@ func CanDropHere[Accept any](target any) bool {
 // dragged (past the movement threshold).
 func IsDragging() bool {
 	draggingState := dragStateForUI()
-	return draggingState.Dragging && draggingState.DraggingId == CurrentId()
+	return draggingState.Dragging && draggingState.DraggingId == native.CurrentId()
 }
 
 // IsDropTarget reports whether target is the active drop target this frame.
@@ -171,12 +171,12 @@ func GetDraggingItem[T any]() (T, bool) {
 
 // GetDraggingItemRect returns the screen rectangle (floating position and size)
 // of the item currently being dragged, or the zero Rect if nothing is dragging.
-func GetDraggingItemRect() Rect {
+func GetDraggingItemRect() native.Rect {
 	draggingState := dragStateForUI()
 	if !draggingState.Dragging {
-		return Rect{}
+		return native.Rect{}
 	}
-	return Rect{
+	return native.Rect{
 		Origin: draggingState.ItemFloat,
 		Size:   draggingState.ItemSize,
 	}

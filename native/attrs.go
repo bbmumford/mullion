@@ -387,9 +387,9 @@ func Grow(f float32) AttrsFn {
 // offset.
 func BoxShadow(r float32) AttrsFn {
 	return func(a *AttrSet) {
-		a.Shadow.Alpha = 0.5
-		a.Shadow.Blur = r
-		a.Shadow.Offset[1] = 1
+		a.Alpha = 0.5
+		a.Blur = r
+		a.Offset[1] = 1
 	}
 }
 
@@ -397,8 +397,8 @@ func BoxShadow(r float32) AttrsFn {
 // producing a glow rather than a drop shadow.
 func Glow(r float32) AttrsFn {
 	return func(a *AttrSet) {
-		a.Shadow.Alpha = 0.1
-		a.Shadow.Blur = r
+		a.Alpha = 0.1
+		a.Blur = r
 	}
 }
 

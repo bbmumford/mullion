@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 // TestMenuCapsHeightAndScrolls: a dropdown with far more items than the
@@ -32,9 +30,9 @@ func TestMenuCapsHeightAndScrolls(t *testing.T) {
 	runSemFrame(scope, semFrameInput{mouse: offscreen}, view) // settle geometry
 
 	// Open the menu: full press on the trigger button (top-left of the scope).
-	btn := Vec2{30, 14}
-	runSemFrame(scope, semFrameInput{mouse: btn, action: MouseClick}, view)
-	runSemFrame(scope, semFrameInput{mouse: btn, action: MouseRelease}, view)
+	btn := native.Vec2{30, 14}
+	runSemFrame(scope, semFrameInput{mouse: btn, action: native.MouseClick}, view)
+	runSemFrame(scope, semFrameInput{mouse: btn, action: native.MouseRelease}, view)
 	// One more frame so the popup's geometry resolves.
 	runSemFrame(scope, semFrameInput{mouse: offscreen}, view)
 
@@ -56,8 +54,8 @@ func TestMenuCapsHeightAndScrolls(t *testing.T) {
 	}
 
 	// Scroll inside the menu: wheel input while hovering it must move the offset.
-	inMenu := Vec2{rect.Origin[0] + 40, rect.Origin[1] + rect.Size[1]/2}
-	runSemFrame(scope, semFrameInput{mouse: inMenu, scroll: Vec2{0, 120}}, view)
+	inMenu := native.Vec2{rect.Origin[0] + 40, rect.Origin[1] + rect.Size[1]/2}
+	runSemFrame(scope, semFrameInput{mouse: inMenu, scroll: native.Vec2{0, 120}}, view)
 	runSemFrame(scope, semFrameInput{mouse: inMenu}, view)
 	if menuScrollY <= 0 {
 		t.Fatalf("menu scroll offset = %v after wheel input, want > 0", menuScrollY)

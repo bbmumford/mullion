@@ -48,7 +48,10 @@ tools are now; who wrote them is go-shirei's authors.
    callers are removed: the single-architecture `arch` field of a macOS config
    and the architecture and output a config without them was given (validation
    refuses such a config), `versionOKForRelease`, and mullion-mobilerun's
-   `MullionPkg`, `MainPkg.ImportPath` and `-name`.
+   `MullionPkg`, `MainPkg.ImportPath` and `-name`. golangci-lint's findings are
+   fixed: unchecked errors are handled or discarded explicitly, the tools name
+   the widgets package instead of dot-importing it, and error strings start in
+   lower case.
 
 ## The files
 
@@ -57,10 +60,10 @@ the name replacement are applied to the upstream text:
 
 | directory | files | unchanged | rewrite only | changed further |
 |---|---:|---:|---:|---:|
-| `mullion-bundle/` | 29 | 10 | 6 | 13 |
+| `mullion-bundle/` | 29 | 8 | 6 | 15 |
 | `mullion-mobilerun/` | 25 | 5 | 8 | 12 |
 | `mullion-web/` | 7 | 2 | 2 | 3 |
-| **total** | **61** | **17** | **16** | **28** |
+| **total** | **61** | **15** | **16** | **30** |
 
 No file here was added for mullion, and the counts leave out this file and
 `COPYING`.
@@ -77,11 +80,16 @@ Changed further (items 2 to 5):
 
 Changed further since the merge (item 7):
 
-- `mullion-bundle/config.go`, `mullion-bundle/gui.go`,
-  `mullion-bundle/releases_test.go`, `mullion-bundle/version.go`,
+- `mullion-bundle/android.go`, `mullion-bundle/config.go`,
+  `mullion-bundle/desktop.go`, `mullion-bundle/desktop_test.go`,
+  `mullion-bundle/gui.go`, `mullion-bundle/ios.go`, `mullion-bundle/macos.go`,
+  `mullion-bundle/provision.go`, `mullion-bundle/releases_test.go`,
+  `mullion-bundle/resources.go`, `mullion-bundle/version.go`,
   `mullion-bundle/version_test.go`
-- `mullion-mobilerun/gui.go`, `mullion-mobilerun/main.go`,
-  `mullion-mobilerun/packages.go`
+- `mullion-mobilerun/android_build.go`, `mullion-mobilerun/capabilities.go`,
+  `mullion-mobilerun/gui.go`, `mullion-mobilerun/ios_embed.go`,
+  `mullion-mobilerun/main.go`, `mullion-mobilerun/packages.go`
+- `mullion-web/compiler.go`, `mullion-web/main.go`
 
 `mullion-web/wasm_exec.js` is the Go Authors' file, unchanged, under the BSD
 licence in [`../licenses/LICENSE.golang`](../licenses/LICENSE.golang).

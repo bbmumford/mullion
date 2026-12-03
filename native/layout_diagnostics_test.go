@@ -17,7 +17,7 @@ func captureLayoutWarnings(t *testing.T, enabled bool, frames func()) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { ui, layoutWarnings, os.Stderr = oldUI, oldWarnings, oldStderr; f.Close() }()
+	defer func() { ui, layoutWarnings, os.Stderr = oldUI, oldWarnings, oldStderr; _ = f.Close() }()
 	ui = NewUI()
 	ui.Host.WindowSize = Vec2{400, 300}
 	layoutWarnings, os.Stderr = enabled, f

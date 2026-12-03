@@ -3,15 +3,15 @@ package widgets
 import (
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 func TestCaretAtDirBoundary(t *testing.T) {
-	InitFontSubsystem()
-	attrs := DefaultTextStyle()
-	attrs.FontSize = DefaultTextSize
+	native.InitFontSubsystem()
+	attrs := native.DefaultTextStyle()
+	attrs.FontSize = native.DefaultTextSize
 
-	shaped := ShapeText("hey عربي world", attrs)
+	shaped := native.ShapeText("hey عربي world", attrs)
 	if len(shaped.Lines) == 0 {
 		t.Skip("no usable fonts")
 	}
@@ -41,7 +41,7 @@ func TestCaretAtDirBoundary(t *testing.T) {
 	}
 
 	// Pure LTR: never a boundary.
-	ltr := ShapeText("hello world", attrs)
+	ltr := native.ShapeText("hello world", attrs)
 	for _, cursor := range clusterBounds(ltr) {
 		if caretAtDirBoundary(ltr, computeCursorPos(cursor, ltr), attrs.FontSize) {
 			t.Fatalf("pure LTR cursor %d should not be a dir boundary", cursor)

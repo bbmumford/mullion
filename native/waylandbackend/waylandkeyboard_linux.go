@@ -59,7 +59,9 @@ func (*handler) HandleKeyboardKeymap(ev wl.KeyboardKeymapEvent) {
 	if ev.FdError != nil {
 		return
 	}
-	defer wos.Close(int(ev.Fd))
+	defer func() {
+		_ = wos.Close(int(ev.Fd))
+	}()
 	if ev.Format != xkb.KeymapFormatTextV1 || xkbContext == nil {
 		return
 	}
@@ -67,7 +69,9 @@ func (*handler) HandleKeyboardKeymap(ev wl.KeyboardKeymapEvent) {
 	if err != nil {
 		return
 	}
-	defer wos.Munmap(data)
+	defer func() {
+		_ = wos.Munmap(data)
+	}()
 
 	km := xkbContext.KeymapNewFromString(data, xkb.KeymapFormatTextV1, 0)
 	if km == nil {

@@ -24,7 +24,9 @@ func testConnPair(t *testing.T) (*net.UnixConn, *net.UnixConn) {
 	}
 	wrap := func(fd int) *net.UnixConn {
 		f := os.NewFile(uintptr(fd), "socketpair")
-		defer f.Close()
+		defer func() {
+			_ = f.Close()
+		}()
 		c, err := net.FileConn(f)
 		if err != nil {
 			t.Fatal(err)
@@ -32,7 +34,7 @@ func testConnPair(t *testing.T) (*net.UnixConn, *net.UnixConn) {
 		return c.(*net.UnixConn)
 	}
 	a, b := wrap(fds[0]), wrap(fds[1])
-	t.Cleanup(func() { a.Close(); b.Close() })
+	t.Cleanup(func() { _ = a.Close(); _ = b.Close() })
 	return a, b
 }
 
@@ -75,9 +77,14 @@ func TestRunTimeoutNeverSplitsEvent(t *testing.T) {
 
 	full := wireEvent(999, 0, make([]byte, 8))
 	go func() {
-		server.Write(full[:8]) // header now
+		if _, err := server.Write(full[:8]); err != nil { // header now
+			t.Error(err)
+			return
+		}
 		time.Sleep(150 * time.Millisecond)
-		server.Write(full[8:]) // payload well past the 60ms deadline
+		if _, err := server.Write(full[8:]); err != nil { // payload well past the 60ms deadline
+			t.Error(err)
+		}
 	}()
 
 	start := time.Now()
@@ -99,7 +106,9 @@ func TestRunTimeoutPromptEvent(t *testing.T) {
 	client, server := testConnPair(t)
 	ctx := testContext(client)
 
-	server.Write(wireEvent(999, 0, nil))
+	if _, err := server.Write(wireEvent(999, 0, nil)); err != nil {
+		t.Fatal(err)
+	}
 	start := time.Now()
 	err := ctx.RunTimeout(500 * time.Millisecond)
 	if err != ErrContextRunProxyNil {

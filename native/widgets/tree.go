@@ -5,7 +5,7 @@ package widgets
 // local.
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // A TreeNode is one row of a Tree.
@@ -106,7 +106,7 @@ func Tree[T any](state *TreeState, attrs TreeAttrs, children func(key string) []
 		attrs.RowHeight = 22
 	}
 	scheme := CurrentColorScheme
-	Container(Attrs(Expand), func() {
+	native.Container(native.Attrs(native.Expand), func() {
 		chosen, ok = treeLevel(state, attrs, children, "", 0, scheme)
 	})
 	return chosen, ok
@@ -138,29 +138,29 @@ func treeRow[T any](state *TreeState, attrs TreeAttrs, node TreeNode[T], depth i
 	selected := state.Selected == node.Key
 	indent := comfort(attrs.Indent) * float32(depth)
 
-	Container(Attrs(Row, Expand, CrossMid, Gap(comfort(4)),
-		FixHeight(comfort(attrs.RowHeight)), Pad4(0, comfort(6), 0, comfort(6)+indent),
-		Corners(comfort(3))), func() {
+	native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.Gap(comfort(4)),
+		native.FixHeight(comfort(attrs.RowHeight)), native.Pad4(0, comfort(6), 0, comfort(6)+indent),
+		native.Corners(comfort(3))), func() {
 		st := ProcessButtonEvents(false)
-		NextAccessRole("treeitem")
-		NextAccessName(node.Label)
+		native.NextAccessRole("treeitem")
+		native.NextAccessName(node.Label)
 		if node.HasChildren {
-			NextAccessChecked(open)
+			native.NextAccessChecked(open)
 		}
-		AssignAccess()
+		native.AssignAccess()
 
 		// The list style already says what a selected and a hovered row look
 		// like, so a tree row and a list row agree without either being told
 		// about the other.
 		switch {
 		case selected:
-			ModAttrs(BackgroundVec(scheme.List.Selected.Background),
-				AmendTextStyle(TextColorVec(scheme.List.Selected.Text)))
+			native.ModAttrs(native.BackgroundVec(scheme.List.Selected.Background),
+				native.AmendTextStyle(native.TextColorVec(scheme.List.Selected.Text)))
 		case st.Hovered || st.FocusVisible:
-			ModAttrs(BackgroundVec(scheme.List.Hovered.Background),
-				AmendTextStyle(TextColorVec(scheme.List.Hovered.Text)))
+			native.ModAttrs(native.BackgroundVec(scheme.List.Hovered.Background),
+				native.AmendTextStyle(native.TextColorVec(scheme.List.Hovered.Text)))
 		default:
-			ModAttrs(AmendTextStyle(TextColorVec(scheme.List.Surface.Text)))
+			native.ModAttrs(native.AmendTextStyle(native.TextColorVec(scheme.List.Surface.Text)))
 		}
 
 		if st.Clicked {
@@ -173,13 +173,13 @@ func treeRow[T any](state *TreeState, attrs TreeAttrs, node TreeNode[T], depth i
 				state.Selected = node.Key
 				chosen, ok = node.Value, true
 			}
-			RequestNextFrame()
+			native.RequestNextFrame()
 		}
 
 		// The triangle occupies its slot whether or not the node has children,
 		// so labels at one depth line up rather than stepping in and out with
 		// whether each node happens to be expandable.
-		Container(Attrs(FixWidth(comfort(attrs.Indent)), CrossMid), func() {
+		native.Container(native.Attrs(native.FixWidth(comfort(attrs.Indent)), native.CrossMid), func() {
 			if node.HasChildren {
 				// A solid triangle both ways, rotated: a long arrow beside a
 				// filled triangle reads as two different controls.
@@ -187,13 +187,13 @@ func treeRow[T any](state *TreeState, attrs TreeAttrs, node TreeNode[T], depth i
 				if open {
 					glyph = TypArrowSortedDown
 				}
-				Icon(glyph, FontSize(comfort(10)))
+				Icon(glyph, native.FontSize(comfort(10)))
 			}
 		})
 		if node.Icon != NoIcon {
-			Icon(node.Icon, FontSize(comfort(12)))
+			Icon(node.Icon, native.FontSize(comfort(12)))
 		}
-		Label(node.Label, FontSize(comfort(12)))
+		native.Label(node.Label, native.FontSize(comfort(12)))
 	})
 	return chosen, ok
 }

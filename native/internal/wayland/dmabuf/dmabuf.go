@@ -221,12 +221,12 @@ func (f *Feedback) Dispatch(event *wl.Event) {
 		size := event.Uint32()
 		if err != nil || size < 16 {
 			if fd != 0 {
-				wos.Close(int(fd))
+				_ = wos.Close(int(fd))
 			}
 			return
 		}
 		mem, err := wos.Mmap(int(fd), 0, int(size), wos.ProtRead, wos.MapPrivate)
-		wos.Close(int(fd))
+		_ = wos.Close(int(fd))
 		if err != nil {
 			return
 		}
@@ -290,7 +290,7 @@ func (f *Feedback) finish() {
 		f.parent.mu.Unlock()
 	}
 	if f.tableMem != nil {
-		wos.Munmap(f.tableMem)
+		_ = wos.Munmap(f.tableMem)
 		f.tableMem = nil
 	}
 }
@@ -320,7 +320,7 @@ func (f *Feedback) Destroy() error {
 		return errNoContext
 	}
 	if f.tableMem != nil {
-		wos.Munmap(f.tableMem)
+		_ = wos.Munmap(f.tableMem)
 		f.tableMem = nil
 	}
 	return ctx.SendRequest(f, 0)

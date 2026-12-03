@@ -4,37 +4,35 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
-func kbFrame(scope any, key KeyCode, fn func()) {
-	native.GetHost().WindowSize = Vec2{600, 400}
+func kbFrame(scope any, key native.KeyCode, fn func()) {
+	native.GetHost().WindowSize = native.Vec2{600, 400}
 	native.GetInputState().MousePoint = offscreen
 	native.GetInputState().Modifiers = 0
 	native.GetFrameInput().Mouse = 0
-	native.GetFrameInput().Scroll = Vec2{}
-	native.GetFrameInput().Motion = Vec2{}
+	native.GetFrameInput().Scroll = native.Vec2{}
+	native.GetFrameInput().Motion = native.Vec2{}
 	native.GetFrameInput().Key = key
 	native.GetFrameInput().Text = ""
 	if key == 0 {
 		native.GetInputState().DownKeys = nil
 	} else {
-		native.GetInputState().DownKeys = []KeyCode{key}
+		native.GetInputState().DownKeys = []native.KeyCode{key}
 	}
 	native.RunFrameFn(func() {
-		native.ModAttrs(NoAnimate)
-		native.ContainerWithKey(scope, Attrs(Viewport, Pad(12), Gap(8)), fn)
+		native.ModAttrs(native.NoAnimate)
+		native.ContainerWithKey(scope, native.Attrs(native.Viewport, native.Pad(12), native.Gap(8)), fn)
 	})
 }
 
 func kbFocusFirst(scope any, fn func()) {
 	kbFrame(scope, 0, fn)
-	kbFrame(scope, KeyTab, fn)
+	kbFrame(scope, native.KeyTab, fn)
 	kbFrame(scope, 0, fn)
 }
 
-func kbTap(scope any, key KeyCode, fn func()) {
+func kbTap(scope any, key native.KeyCode, fn func()) {
 	kbFrame(scope, key, fn)
 	kbFrame(scope, 0, fn)
 }
@@ -52,7 +50,7 @@ func TestButtonSpaceAndEnterClick(t *testing.T) {
 	}
 
 	kbFocusFirst(scope, view)
-	kbFrame(scope, KeySpace, view)
+	kbFrame(scope, native.KeySpace, view)
 	if clicks != 0 {
 		t.Fatalf("Space press should not click yet: clicks=%d", clicks)
 	}
@@ -60,7 +58,7 @@ func TestButtonSpaceAndEnterClick(t *testing.T) {
 	if clicks != 1 {
 		t.Fatalf("Space release on focused Button: clicks=%d, want 1", clicks)
 	}
-	kbTap(scope, KeyEnter, view)
+	kbTap(scope, native.KeyEnter, view)
 	if clicks != 2 {
 		t.Fatalf("Enter tap on focused Button: clicks=%d, want 2", clicks)
 	}
@@ -77,18 +75,18 @@ func TestCheckBoxAndToggleSpace(t *testing.T) {
 	viewSwitch := func() { ToggleSwitch(&sw) }
 
 	kbFocusFirst(scope, viewBox)
-	kbTap(scope, KeySpace, viewBox)
+	kbTap(scope, native.KeySpace, viewBox)
 	if !on {
 		t.Fatal("Space on focused CheckBox should turn it on")
 	}
-	kbTap(scope, KeySpace, viewBox)
+	kbTap(scope, native.KeySpace, viewBox)
 	if on {
 		t.Fatal("second Space on CheckBox should turn it off")
 	}
 
 	native.ResetInputSession()
 	kbFocusFirst(scope, viewSwitch)
-	kbTap(scope, KeySpace, viewSwitch)
+	kbTap(scope, native.KeySpace, viewSwitch)
 	if !sw {
 		t.Fatal("Space on focused ToggleSwitch should turn it on")
 	}
@@ -108,11 +106,11 @@ func TestOptionButtonSpaceAssigns(t *testing.T) {
 	}
 
 	kbFrame(scope, 0, view)
-	kbFrame(scope, KeyTab, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view) // first radio
-	kbFrame(scope, KeyTab, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view) // second radio
-	kbTap(scope, KeySpace, view)
+	kbTap(scope, native.KeySpace, view)
 	if choice != "b" {
 		t.Fatalf("Space on second OptionButton: choice=%q, want b", choice)
 	}
@@ -128,19 +126,19 @@ func TestSliderArrows(t *testing.T) {
 	}
 
 	kbFocusFirst(scope, view)
-	kbFrame(scope, KeyRight, view)
+	kbFrame(scope, native.KeyRight, view)
 	if v != 60 {
 		t.Fatalf("Right: v=%v, want 60", v)
 	}
-	kbFrame(scope, KeyLeft, view)
+	kbFrame(scope, native.KeyLeft, view)
 	if v != 50 {
 		t.Fatalf("Left: v=%v, want 50", v)
 	}
-	kbFrame(scope, KeyHome, view)
+	kbFrame(scope, native.KeyHome, view)
 	if v != 0 {
 		t.Fatalf("Home: v=%v, want 0", v)
 	}
-	kbFrame(scope, KeyEnd, view)
+	kbFrame(scope, native.KeyEnd, view)
 	if v != 100 {
 		t.Fatalf("End: v=%v, want 100", v)
 	}
@@ -152,19 +150,19 @@ func TestDisabledButtonSkipsTabRing(t *testing.T) {
 
 	scope := new(int)
 	var clicks int
-	var other ContainerId
+	var other native.ContainerId
 	view := func() {
 		if ButtonExt("No", ButtonAttrs{Disabled: true}, DefaultButtonLook()) {
 			clicks++
 		}
-		other = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		other = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 	}
 
 	kbFocusFirst(scope, view)
-	if !IdHasFocus(other) {
+	if !native.IdHasFocus(other) {
 		t.Fatal("Tab should skip a disabled Button and land on the next Focusable")
 	}
-	kbFrame(scope, KeySpace, view)
+	kbFrame(scope, native.KeySpace, view)
 	if clicks != 0 {
 		t.Fatalf("disabled Button activated from keyboard: clicks=%d", clicks)
 	}
@@ -188,22 +186,22 @@ func TestSegmentedControlArrows(t *testing.T) {
 	}
 
 	kbFocusFirst(scope, view) // first cell
-	kbFrame(scope, KeyRight, view)
+	kbFrame(scope, native.KeyRight, view)
 	if mode != "b" {
 		t.Fatalf("Right: mode=%q, want b", mode)
 	}
 	if changes != 1 {
 		t.Fatalf("Right: changes=%d, want 1", changes)
 	}
-	kbFrame(scope, KeyRight, view)
+	kbFrame(scope, native.KeyRight, view)
 	if mode != "c" {
 		t.Fatalf("Right again: mode=%q, want c", mode)
 	}
-	kbFrame(scope, KeyRight, view)
+	kbFrame(scope, native.KeyRight, view)
 	if mode != "a" {
 		t.Fatalf("Right wrap: mode=%q, want a", mode)
 	}
-	kbFrame(scope, KeyLeft, view)
+	kbFrame(scope, native.KeyLeft, view)
 	if mode != "c" {
 		t.Fatalf("Left wrap: mode=%q, want c", mode)
 	}
@@ -227,24 +225,24 @@ func TestMenuKeyboardSelectsAndActivates(t *testing.T) {
 	}
 
 	kbFocusFirst(scope, view)
-	trigger := FocusedId()
-	kbFrame(scope, KeyDown, view) // open, highlight first
-	kbFrame(scope, KeyEnter, view)
+	trigger := native.FocusedId()
+	kbFrame(scope, native.KeyDown, view) // open, highlight first
+	kbFrame(scope, native.KeyEnter, view)
 	if picked != "open" {
 		t.Fatalf("Down+Enter: picked=%q, want open", picked)
 	}
 	kbFrame(scope, 0, view)
-	if !IdHasVisibleFocus(trigger) {
+	if !native.IdHasVisibleFocus(trigger) {
 		t.Fatal("keyboard menu activation must return visible focus to its trigger")
 	}
 
 	picked = ""
 	native.ResetInputSession()
 	kbFocusFirst(scope, view)
-	kbTap(scope, KeySpace, view) // open, nothing highlighted
-	kbFrame(scope, KeyDown, view)
-	kbFrame(scope, KeyDown, view)
-	kbFrame(scope, KeyEnter, view)
+	kbTap(scope, native.KeySpace, view) // open, nothing highlighted
+	kbFrame(scope, native.KeyDown, view)
+	kbFrame(scope, native.KeyDown, view)
+	kbFrame(scope, native.KeyEnter, view)
 	if picked != "save" {
 		t.Fatalf("Space+Down+Down+Enter: picked=%q, want save", picked)
 	}
@@ -255,20 +253,20 @@ func TestMenuTabClosesAndMovesOn(t *testing.T) {
 	native.ResetInputSession()
 
 	scope := new(int)
-	var other ContainerId
+	var other native.ContainerId
 	view := func() {
 		MenuButton(NoIcon, "File", func() {
 			MenuItem(NoIcon, "Open")
 			MenuItem(NoIcon, "Save")
 		})
-		other = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		other = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 	}
 
 	kbFocusFirst(scope, view)
-	kbTap(scope, KeySpace, view)
-	kbFrame(scope, KeyTab, view)
+	kbTap(scope, native.KeySpace, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view)
-	if !IdHasFocus(other) {
+	if !native.IdHasFocus(other) {
 		t.Fatal("Tab from an open menu should close it and land on the next Focusable")
 	}
 }
@@ -278,22 +276,22 @@ func TestMenuEscapeReturnsToTrigger(t *testing.T) {
 	native.ResetInputSession()
 
 	scope := new(int)
-	var other ContainerId
+	var other native.ContainerId
 	view := func() {
 		MenuButton(NoIcon, "File", func() {
 			MenuItem(NoIcon, "Open")
 		})
-		other = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		other = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 	}
 
 	kbFocusFirst(scope, view)
-	kbTap(scope, KeySpace, view)
-	kbFrame(scope, KeyEscape, view)
+	kbTap(scope, native.KeySpace, view)
+	kbFrame(scope, native.KeyEscape, view)
 	kbFrame(scope, 0, view)
-	if IdHasFocus(other) {
+	if native.IdHasFocus(other) {
 		t.Fatal("Escape should close the menu without Tabbing to the next control")
 	}
-	if !IdHasVisibleFocus(FocusedId()) {
+	if !native.IdHasVisibleFocus(native.FocusedId()) {
 		t.Fatal("Escape must restore a visible focus indicator")
 	}
 }
@@ -304,12 +302,12 @@ func TestPopupPanelEscapeCloses(t *testing.T) {
 
 	scope := new(int)
 	open := true
-	var anchor ContainerId
+	var anchor native.ContainerId
 	view := func() {
-		anchor = Container(Attrs(Focusable, FixSize(40, 20)), func() {})
+		anchor = native.Container(native.Attrs(native.Focusable, native.FixSize(40, 20)), func() {})
 		if open {
-			PopupPanel(&open, anchor, Attrs(Pad(8), MinWidth(80)), func() {
-				Label("panel")
+			PopupPanel(&open, anchor, native.Attrs(native.Pad(8), native.MinWidth(80)), func() {
+				native.Label("panel")
 			})
 		}
 	}
@@ -319,12 +317,12 @@ func TestPopupPanelEscapeCloses(t *testing.T) {
 	if !open {
 		t.Fatal("setup: panel should stay open")
 	}
-	kbFrame(scope, KeyEscape, view)
+	kbFrame(scope, native.KeyEscape, view)
 	kbFrame(scope, 0, view)
 	if open {
 		t.Fatal("Escape should close PopupPanel")
 	}
-	if !IdHasVisibleFocus(anchor) {
+	if !native.IdHasVisibleFocus(anchor) {
 		t.Fatal("Escape must restore the anchor's focus indicator")
 	}
 }
@@ -343,19 +341,19 @@ func TestTableHeaderKeyboardSort(t *testing.T) {
 	cols := []TableColumn[*semRow]{
 		{
 			Label: "Name",
-			Cell:  func(r *semRow) { rowIds[r] = CurrentId(); Label(r.Name) },
+			Cell:  func(r *semRow) { rowIds[r] = native.CurrentId(); native.Label(r.Name) },
 			Less:  func(a, b *semRow) bool { return a.Name < b.Name },
 		},
 		{
 			Label: "Val", Width: 80, DefaultDesc: true,
-			Cell: func(r *semRow) { Label("v") },
+			Cell: func(r *semRow) { native.Label("v") },
 			Less: func(a, b *semRow) bool { return a.Val < b.Val },
 		},
 	}
 	view := func() {
 		Table(nil, 24, cols, rows, func(r *semRow) any { return r }, 1)
 	}
-	rowY := func(r *semRow) float32 { return GetScreenRectOf(rowIds[r]).Origin[1] }
+	rowY := func(r *semRow) float32 { return native.GetScreenRectOf(rowIds[r]).Origin[1] }
 
 	kbFrame(scope, 0, view)
 	kbFrame(scope, 0, view)
@@ -365,7 +363,7 @@ func TestTableHeaderKeyboardSort(t *testing.T) {
 	}
 
 	kbFocusFirst(scope, view) // Name header
-	kbFrame(scope, KeySpace, view)
+	kbFrame(scope, native.KeySpace, view)
 	kbFrame(scope, 0, view)
 	if !(rowY(rows[1]) < rowY(rows[0])) {
 		t.Fatalf("Space on Name header should sort alpha above zeta; alpha=%v zeta=%v",
@@ -379,31 +377,31 @@ func TestMenuButtonCheckboxesTabIntoPanel(t *testing.T) {
 
 	scope := new(int)
 	on := false
-	var inner, page ContainerId
+	var inner, page native.ContainerId
 	view := func() {
 		MenuButton(NoIcon, "Opts", func() {
 			CheckBox(&on, "Author name")
-			inner = GetLastId()
+			inner = native.GetLastId()
 		})
-		page = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		page = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 	}
 
 	kbFocusFirst(scope, view) // trigger
-	kbTap(scope, KeySpace, view)
+	kbTap(scope, native.KeySpace, view)
 	kbFrame(scope, 0, view) // first-stop lands
-	if !IdHasFocus(inner) {
+	if !native.IdHasFocus(inner) {
 		t.Fatal("opening a CheckBox menu should move focus to the first checkbox")
 	}
-	if !IdHasVisibleFocus(inner) {
+	if !native.IdHasVisibleFocus(inner) {
 		t.Fatal("a keyboard-opened popup must preserve the focus indicator")
 	}
-	kbTap(scope, KeySpace, view)
+	kbTap(scope, native.KeySpace, view)
 	if !on {
 		t.Fatal("Space on the focused checkbox should toggle it")
 	}
-	kbFrame(scope, KeyTab, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view)
-	if !IdHasFocus(page) {
+	if !native.IdHasFocus(page) {
 		t.Fatal("Tab from the last inner stop should reach the next page control")
 	}
 }
@@ -415,39 +413,39 @@ func TestPopupPanelTabEntersContents(t *testing.T) {
 	scope := new(int)
 	open := false
 	on := false
-	var trigger, inner, page ContainerId
+	var trigger, inner, page native.ContainerId
 	view := func() {
-		trigger = Container(Attrs(), func() {
+		trigger = native.Container(native.Attrs(), func() {
 			st := ProcessButtonEvents(false)
 			if st.Clicked {
 				open = true
 			}
 		})
-		page = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		page = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 		if open {
-			PopupPanel(&open, trigger, Attrs(Pad(8), MinWidth(80)), func() {
+			PopupPanel(&open, trigger, native.Attrs(native.Pad(8), native.MinWidth(80)), func() {
 				CheckBox(&on, "Author name")
-				inner = GetLastId()
+				inner = native.GetLastId()
 			})
 		}
 	}
 
 	kbFocusFirst(scope, view)
-	kbTap(scope, KeySpace, view)
+	kbTap(scope, native.KeySpace, view)
 	kbFrame(scope, 0, view)
 	if !open {
 		t.Fatal("setup: panel should be open")
 	}
-	if !IdHasFocus(inner) {
+	if !native.IdHasFocus(inner) {
 		t.Fatal("opening PopupPanel should first-stop on the checkbox")
 	}
-	kbTap(scope, KeySpace, view)
+	kbTap(scope, native.KeySpace, view)
 	if !on {
 		t.Fatal("Space should toggle the checkbox inside PopupPanel")
 	}
-	kbFrame(scope, KeyTab, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view)
-	if !IdHasFocus(page) {
+	if !native.IdHasFocus(page) {
 		t.Fatal("Tab-out should land on the page control")
 	}
 	if open {
@@ -462,7 +460,7 @@ func TestTabReachesFileSelectorThenMovesOn(t *testing.T) {
 	scope := new(int)
 	sel := ""
 	cands := []string{"a.go", "b.go"}
-	var other ContainerId
+	var other native.ContainerId
 	view := func() {
 		FileSelector(FileSelectorAttrs{
 			Selection:  &sel,
@@ -470,17 +468,17 @@ func TestTabReachesFileSelectorThenMovesOn(t *testing.T) {
 			Width:      200,
 			MaxRows:    4,
 		})
-		other = Container(Attrs(Focusable, FixSize(20, 20)), func() {})
+		other = native.Container(native.Attrs(native.Focusable, native.FixSize(20, 20)), func() {})
 	}
 
 	kbFrame(scope, 0, view)
 	kbFrame(scope, 0, view)
-	if IdHasFocus(other) {
+	if native.IdHasFocus(other) {
 		t.Fatal("setup: FileSelector query should AutoFocus, not the trailing control")
 	}
-	kbFrame(scope, KeyTab, view)
+	kbFrame(scope, native.KeyTab, view)
 	kbFrame(scope, 0, view)
-	if !IdHasFocus(other) {
+	if !native.IdHasFocus(other) {
 		t.Fatal("Tab from FileSelector query should land on the next Focusable")
 	}
 }

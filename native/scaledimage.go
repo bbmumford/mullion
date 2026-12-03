@@ -238,7 +238,8 @@ func scaledImage(id ImageId, src *image.RGBA, dw, dh int) scaledResult {
 		img: out, opaque: opaque, srcBase: base, srcLen: len(src.Pix),
 	}
 
-	if phase == scaleIdle {
+	switch phase {
+	case scaleIdle:
 		// First exact-size linear after a cheap pass: one Generation bump so
 		// present-skip cannot keep the nearest-neighbor pixels.
 		if m, ok := res.scaleMotionById[id]; ok && m.cheap {
@@ -247,7 +248,7 @@ func scaledImage(id ImageId, src *image.RGBA, dw, dh int) scaledResult {
 			bumpImageGeneration(id)
 			RequestNextFrame()
 		}
-	} else if phase == scaleWaiting {
+	case scaleWaiting:
 		RequestNextFrame()
 	}
 

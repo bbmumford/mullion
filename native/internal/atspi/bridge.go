@@ -168,7 +168,7 @@ func discover(ctx context.Context) (*dbus.Conn, error) {
 		callCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		err = session.Object("org.a11y.Bus", "/org/a11y/bus").CallWithContext(callCtx, "org.a11y.Bus.GetAddress", 0).Store(&address)
 		cancel()
-		session.Close()
+		_ = session.Close()
 		if err != nil {
 			return nil, err
 		}
@@ -256,7 +256,7 @@ func (b *Bridge) run(ctx context.Context) {
 		err = c.AddMatchSignalContext(matchCtx, dbus.WithMatchSender("org.freedesktop.DBus"), dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"), dbus.WithMatchArg(0, registry))
 		cancel()
 		if err != nil {
-			c.Close()
+			_ = c.Close()
 			conn = nil
 			disconnected = nil
 			signals = nil
@@ -269,13 +269,13 @@ func (b *Bridge) run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			if conn != nil {
-				conn.Close()
+				_ = conn.Close()
 			}
 			return
 		case <-retry.C:
 			connect()
 		case <-disconnected:
-			conn.Close()
+			_ = conn.Close()
 			conn = nil
 			disconnected = nil
 			signals = nil

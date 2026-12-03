@@ -23,8 +23,8 @@ import (
 
 	"github.com/bbmumford/mullion"
 	"github.com/bbmumford/mullion/examples/internal/appicon"
-	. "github.com/bbmumford/mullion/native"
-	. "github.com/bbmumford/mullion/native/widgets"
+	"github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native/widgets"
 )
 
 // row is one line of the table.
@@ -45,10 +45,10 @@ type state struct {
 	input    string
 	unit     string
 	clicks   int
-	tree     TreeState
+	tree     widgets.TreeState
 	due      time.Time
-	dueEdit  DateFieldState
-	month    CalendarState
+	dueEdit  widgets.DateFieldState
+	month    widgets.CalendarState
 	sections [2]bool
 	picked   string
 	rows     []*row
@@ -87,80 +87,80 @@ func (s *state) draw() {
 	// fixed colours. The widgets below follow the scheme on their own; a
 	// container does not, so hard-coding its background is how a window ends
 	// up with dark controls on a white panel when the desktop turns dark.
-	scheme := CurrentColorScheme
+	scheme := widgets.CurrentColorScheme
 	canvas := scheme.Surfaces.Canvas
 	panel := scheme.Surfaces.Panel
 
-	Container(Attrs(Row, Viewport, BackgroundVec(canvas.Background)), func() {
+	native.Container(native.Attrs(native.Row, native.Viewport, native.BackgroundVec(canvas.Background)), func() {
 		// The controls, down the left in a fixed column.
-		Container(Attrs(FixWidth(300), Expand, Clip, Pad(14), Gap(10), BackgroundVec(panel.Background)), func() {
-			Label("Widget Gallery", FontWeight(WeightBold), FontSize(16), TextColorVec(panel.Text))
-			Label("mixed 日本語 and English 123", FontSize(12), TextColorVec(panel.Text))
-			Label("subtle italic caption", FontStyle(StyleItalic), FontSize(11), TextColorVec(panel.Text))
+		native.Container(native.Attrs(native.FixWidth(300), native.Expand, native.Clip, native.Pad(14), native.Gap(10), native.BackgroundVec(panel.Background)), func() {
+			native.Label("Widget Gallery", native.FontWeight(native.WeightBold), native.FontSize(16), native.TextColorVec(panel.Text))
+			native.Label("mixed 日本語 and English 123", native.FontSize(12), native.TextColorVec(panel.Text))
+			native.Label("subtle italic caption", native.FontStyle(native.StyleItalic), native.FontSize(11), native.TextColorVec(panel.Text))
 
-			NextButtonType(ButtonPrimary)
-			if Button(NoIcon, "Primary Button") {
+			widgets.NextButtonType(widgets.ButtonPrimary)
+			if widgets.Button(widgets.NoIcon, "Primary Button") {
 				s.clicks++
 			}
-			Container(Attrs(Row, CrossMid, Gap(8)), func() {
-				if CtrlButton(NoIcon, "Ctrl Button", true) {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
+				if widgets.CtrlButton(widgets.NoIcon, "Ctrl Button", true) {
 					s.clicks++
 				}
 				// Passing false leaves the button disabled, which is what the
 				// greyed one beside it is for.
-				CtrlButton(NoIcon, "Disabled", false)
+				widgets.CtrlButton(widgets.NoIcon, "Disabled", false)
 			})
-			Label(fmt.Sprintf("%d button presses", s.clicks), FontSize(11), TextColorVec(panel.Text))
+			native.Label(fmt.Sprintf("%d button presses", s.clicks), native.FontSize(11), native.TextColorVec(panel.Text))
 
-			CheckBox(&s.checkOn, "Enabled option")
-			CheckBox(&s.checkOff, "Disabled option")
-			OptionGroup(&s.option, func() {
-				ModAttrs(Gap(10))
-				OptionButton("Choice A", "a")
-				OptionButton("Choice B", "b")
+			widgets.CheckBox(&s.checkOn, "Enabled option")
+			widgets.CheckBox(&s.checkOff, "Disabled option")
+			widgets.OptionGroup(&s.option, func() {
+				native.ModAttrs(native.Gap(10))
+				widgets.OptionButton("Choice A", "a")
+				widgets.OptionButton("Choice B", "b")
 			})
 
-			Select(&s.unit, "Choose a unit", "bytes", "lines", "pages")
-			Label(unitLabel(s.unit), FontSize(11), TextColorVec(panel.Text))
+			widgets.Select(&s.unit, "Choose a unit", "bytes", "lines", "pages")
+			native.Label(unitLabel(s.unit), native.FontSize(11), native.TextColorVec(panel.Text))
 
-			Slider(&s.slider, SliderAttrs{Min: 0, Max: 1, Width: 200})
-			Label(fmt.Sprintf("slider at %.2f", s.slider), FontSize(11), TextColorVec(panel.Text))
+			widgets.Slider(&s.slider, widgets.SliderAttrs{Min: 0, Max: 1, Width: 200})
+			native.Label(fmt.Sprintf("slider at %.2f", s.slider), native.FontSize(11), native.TextColorVec(panel.Text))
 
-			TextInput(&s.input)
-			Label(fmt.Sprintf("%d runes typed", len([]rune(s.input))), FontSize(11), TextColorVec(panel.Text))
+			widgets.TextInput(&s.input)
+			native.Label(fmt.Sprintf("%d runes typed", len([]rune(s.input))), native.FontSize(11), native.TextColorVec(panel.Text))
 		})
 
 		// A middle column of the composite widgets.
-		Container(Attrs(FixWidth(260), Expand, Clip, Pad(10), Gap(10)), func() {
-			Card(CardAttrs{Title: "Card", Subtitle: "a titled panel"}, func() {
-				Form(FormAttrs{LabelWidth: 70}, func() {
-					FormRow("Unit", func() { Select(&s.unit, "choose", "bytes", "lines", "pages") })
-					FormRow("Enabled", func() { CheckBox(&s.checkOn, "") })
-					FormRow("Due", func() { DateField(&s.due, &s.dueEdit, DateFieldAttrs{Width: 110}) })
+		native.Container(native.Attrs(native.FixWidth(260), native.Expand, native.Clip, native.Pad(10), native.Gap(10)), func() {
+			widgets.Card(widgets.CardAttrs{Title: "Card", Subtitle: "a titled panel"}, func() {
+				widgets.Form(widgets.FormAttrs{LabelWidth: 70}, func() {
+					widgets.FormRow("Unit", func() { widgets.Select(&s.unit, "choose", "bytes", "lines", "pages") })
+					widgets.FormRow("Enabled", func() { widgets.CheckBox(&s.checkOn, "") })
+					widgets.FormRow("Due", func() { widgets.DateField(&s.due, &s.dueEdit, widgets.DateFieldAttrs{Width: 110}) })
 				})
 			})
-			AccordionSection(&s.sections[0], "Tree", func() {
-				if v, ok := Tree(&s.tree, TreeAttrs{}, treeChildren); ok {
+			widgets.AccordionSection(&s.sections[0], "Tree", func() {
+				if v, ok := widgets.Tree(&s.tree, widgets.TreeAttrs{}, treeChildren); ok {
 					s.picked = v
 				}
-				Label("picked: "+pickedOr(s.picked), FontSize(11))
+				native.Label("picked: "+pickedOr(s.picked), native.FontSize(11))
 			})
-			AccordionSection(&s.sections[1], "Collapsed by default", func() {
-				Label("only drawn while open", FontSize(11))
+			widgets.AccordionSection(&s.sections[1], "Collapsed by default", func() {
+				native.Label("only drawn while open", native.FontSize(11))
 			})
-			Card(CardAttrs{Title: "Calendar"}, func() {
-				if picked, ok := Calendar(&s.due, &s.month, CalendarAttrs{WeekStart: time.Monday}); ok {
+			widgets.Card(widgets.CardAttrs{Title: "Calendar"}, func() {
+				if picked, ok := widgets.Calendar(&s.due, &s.month, widgets.CalendarAttrs{WeekStart: time.Monday}); ok {
 					// Picking a day retypes the field beside it, so the two
 					// views of one date cannot disagree.
-					s.dueEdit = DateFieldState{}
+					s.dueEdit = widgets.DateFieldState{}
 					_ = picked
 				}
 			})
 		})
 
 		// The table fills what is left, and sorts on a header click.
-		Container(Attrs(Grow(1), Expand, Clip), func() {
-			Table(nil, 28, columns(), s.visibleRows(), func(r *row) any { return r }, 2)
+		native.Container(native.Attrs(native.Grow(1), native.Expand, native.Clip), func() {
+			widgets.Table(nil, 28, columns(), s.visibleRows(), func(r *row) any { return r }, 2)
 		})
 	})
 }
@@ -183,21 +183,21 @@ func (s *state) visibleRows() []*row {
 	return out
 }
 
-func columns() []TableColumn[*row] {
-	return []TableColumn[*row]{
+func columns() []widgets.TableColumn[*row] {
+	return []widgets.TableColumn[*row]{
 		{
 			Label: "Name",
-			Cell:  func(r *row) { Label(r.Name) },
+			Cell:  func(r *row) { native.Label(r.Name) },
 			Less:  func(a, b *row) bool { return a.Name < b.Name },
 		},
 		{
 			Label: "Size", Width: 90, DefaultDesc: true,
-			Cell: func(r *row) { Label(fmt.Sprintf("%d", r.Size)) },
+			Cell: func(r *row) { native.Label(fmt.Sprintf("%d", r.Size)) },
 			Less: func(a, b *row) bool { return a.Size < b.Size },
 		},
 		{
 			Label: "Hits", Width: 70, DefaultDesc: true,
-			Cell: func(r *row) { Label(fmt.Sprintf("%d", r.Hits)) },
+			Cell: func(r *row) { native.Label(fmt.Sprintf("%d", r.Hits)) },
 			Less: func(a, b *row) bool { return a.Hits < b.Hits },
 		},
 	}
@@ -228,23 +228,23 @@ func unitLabel(unit string) string {
 
 // treeChildren is a small hierarchy, shaped the way a filesystem would be: the
 // children of a key, asked for only where the tree needs them.
-func treeChildren(key string) []TreeNode[string] {
+func treeChildren(key string) []widgets.TreeNode[string] {
 	switch key {
 	case "":
-		return []TreeNode[string]{
+		return []widgets.TreeNode[string]{
 			{Key: "src", Label: "src", HasChildren: true, Value: "src"},
 			{Key: "docs", Label: "docs", HasChildren: true, Value: "docs"},
 			{Key: "go.mod", Label: "go.mod", Value: "go.mod"},
 		}
 	case "src":
-		return []TreeNode[string]{
+		return []widgets.TreeNode[string]{
 			{Key: "src/main.go", Label: "main.go", Value: "src/main.go"},
 			{Key: "src/ui", Label: "ui", HasChildren: true, Value: "src/ui"},
 		}
 	case "src/ui":
-		return []TreeNode[string]{{Key: "src/ui/view.go", Label: "view.go", Value: "src/ui/view.go"}}
+		return []widgets.TreeNode[string]{{Key: "src/ui/view.go", Label: "view.go", Value: "src/ui/view.go"}}
 	case "docs":
-		return []TreeNode[string]{{Key: "docs/readme.md", Label: "readme.md", Value: "docs/readme.md"}}
+		return []widgets.TreeNode[string]{{Key: "docs/readme.md", Label: "readme.md", Value: "docs/readme.md"}}
 	}
 	return nil
 }

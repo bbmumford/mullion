@@ -25,7 +25,9 @@ func steady(val float32, n int) []float32 {
 
 func TestStreamPassthroughAndRamp(t *testing.T) {
 	s := NewStreamVoice(64)
-	s.Write(steady(0.5, 40))
+	if _, err := s.Write(steady(0.5, 40)); err != nil {
+		t.Fatal(err)
+	}
 
 	out, alive := render(s, 40)
 	if !alive {
@@ -88,12 +90,16 @@ func TestStreamUnderrunDeclickAndResume(t *testing.T) {
 
 	// establish full gain (each iteration is written then fully drained)
 	for i := 0; i < 20; i++ {
-		s.Write(steady(0.5, 16))
+		if _, err := s.Write(steady(0.5, 16)); err != nil {
+			t.Fatal(err)
+		}
 		render(s, 16)
 	}
 
 	// underrun: half data, half gap
-	s.Write(steady(0.5, 8))
+	if _, err := s.Write(steady(0.5, 8)); err != nil {
+		t.Fatal(err)
+	}
 	out, alive := render(s, 32)
 	if !alive {
 		t.Fatal("underrun killed the stream")
@@ -109,7 +115,9 @@ func TestStreamUnderrunDeclickAndResume(t *testing.T) {
 	}
 
 	// resume: new data ramps back in rather than popping
-	s.Write(steady(0.5, 32))
+	if _, err := s.Write(steady(0.5, 32)); err != nil {
+		t.Fatal(err)
+	}
 	out, _ = render(s, 32)
 	if out[0] > 0.05 {
 		t.Errorf("resume sample = %v, want ramping from ~0", out[0])
@@ -125,8 +133,10 @@ func TestStreamUnderrunDeclickAndResume(t *testing.T) {
 
 func TestStreamCloseDrainsAndEnds(t *testing.T) {
 	s := NewStreamVoice(64)
-	s.Write(steady(0.5, 24))
-	s.Close()
+	if _, err := s.Write(steady(0.5, 24)); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
 
 	if _, err := s.Write(steady(0.5, 8)); err != ErrStreamDone {
 		t.Errorf("write after close: %v, want ErrStreamDone", err)

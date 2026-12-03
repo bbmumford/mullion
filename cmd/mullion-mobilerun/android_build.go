@@ -133,7 +133,9 @@ func mullion_android_main() {
 	if err := os.WriteFile(exportFile, []byte(exportSrc), 0o644); err != nil {
 		return err
 	}
-	defer os.Remove(exportFile)
+	defer func() {
+		_ = os.Remove(exportFile)
+	}()
 
 	// --- 2. go build -buildmode=c-shared with the NDK clang ---
 	rel, err := filepath.Rel(moduleRoot, o.PkgDir)
@@ -155,7 +157,7 @@ func mullion_android_main() {
 	if err := runCmd(logf, cmd); err != nil {
 		return fmt.Errorf("go build: %w", err)
 	}
-	os.Remove(strings.TrimSuffix(soPath, ".so") + ".h") // header is unused
+	_ = os.Remove(strings.TrimSuffix(soPath, ".so") + ".h") // header is unused
 
 	// --- 3. compile the Java host activity (keyboard/IME) → classes.dex ---
 	javaBytes, err := mullionActivityJavaBytes()
@@ -395,7 +397,9 @@ func prepareLauncherIcon(buildTools, buildDir, src string, logf logFn) (string, 
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	img, _, err := image.Decode(f)
 	if err != nil {
 		return "", fmt.Errorf("decode: %w", err)
@@ -413,7 +417,7 @@ func prepareLauncherIcon(buildTools, buildDir, src string, logf logFn) (string, 
 		return "", err
 	}
 	if err := png.Encode(out, dst); err != nil {
-		out.Close()
+		_ = out.Close()
 		return "", err
 	}
 	if err := out.Close(); err != nil {
@@ -444,12 +448,16 @@ func addFilesToAPK(srcAPK, dstAPK string, entries map[string]string) error {
 	if err != nil {
 		return err
 	}
-	defer zr.Close()
+	defer func() {
+		_ = zr.Close()
+	}()
 	out, err := os.Create(dstAPK)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	defer func() {
+		_ = out.Close()
+	}()
 	zw := zip.NewWriter(out)
 	for _, f := range zr.File {
 		raw, err := f.OpenRaw()
@@ -472,11 +480,11 @@ func addFilesToAPK(srcAPK, dstAPK string, entries map[string]string) error {
 		}
 		w, err := zw.Create(entryName)
 		if err != nil {
-			src.Close()
+			_ = src.Close()
 			return err
 		}
 		_, err = io.Copy(w, src)
-		src.Close()
+		_ = src.Close()
 		if err != nil {
 			return err
 		}
@@ -531,7 +539,7 @@ func checkNDKHostToolchain(ndk, cc string) error {
 	// Official Linux NDK is x86_64-only. On arm64 Linux the wrapper exists but
 	// the real clang is an x86_64 ELF → "cannot execute binary file".
 	if runtime.GOOS == "linux" && runtime.GOARCH == "arm64" {
-		return fmt.Errorf("Android NDK host tools are x86_64-only; this Linux is arm64 (aarch64).\n"+
+		return fmt.Errorf("the Android NDK host tools are x86_64-only; this Linux is arm64 (aarch64).\n"+
 			"  Google does not ship a linux-aarch64 NDK, so mobilerun cannot build here.\n"+
 			"  Use a x86_64 Linux host/VM, or run on macOS (Apple Silicon is fine).\n"+
 			"  See docs/android.md § Linux. NDK path: %s", ndk)
@@ -582,7 +590,7 @@ func findSDK() (string, error) {
 			return c, nil
 		}
 	}
-	return "", fmt.Errorf("Android SDK not found (set ANDROID_HOME)")
+	return "", fmt.Errorf("no Android SDK found (set ANDROID_HOME)")
 }
 
 func findADB(sdk string) (string, error) {

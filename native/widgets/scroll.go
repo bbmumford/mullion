@@ -7,7 +7,7 @@ import (
 	"time"
 	"unsafe"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // SCROLLBAR_WIDTH is the default track width of the floating vertical
@@ -35,21 +35,21 @@ type ScrollBarState struct {
 
 	// Offset is the live scroll offset (after ScrollOnInput / SetScrollOffset
 	// so far this frame).
-	Offset Vec2
+	Offset native.Vec2
 	// MaxOffset is max(0, Content - Viewport) per axis from last layout.
-	MaxOffset Vec2
+	MaxOffset native.Vec2
 
 	// Viewport and Content sizes from last layout (see package comment timing).
-	Viewport Vec2
-	Content  Vec2
+	Viewport native.Vec2
+	Content  native.Vec2
 
 	// Wheel is this frame's FrameInput.Scroll when this container is hovered
 	// (same gating as ScrollOnInput); zero otherwise so other scrollables
 	// do not see global wheel traffic.
-	Wheel Vec2
+	Wheel native.Vec2
 	// OffsetDelta is Offset - previous frame's Offset (captures wheel on this
 	// box, thumb drag, track jump, and programmatic SetScrollOffset).
-	OffsetDelta Vec2
+	OffsetDelta native.Vec2
 	// Hovered is IsHovered() on the scrollable container.
 	Hovered bool
 
@@ -80,7 +80,7 @@ var ScrollRecentWindow = 400 * time.Millisecond
 
 // scrollActivity is per-container hook state for GetScrollingState.
 type scrollActivity struct {
-	prevOffset Vec2
+	prevOffset native.Vec2
 	lastActive time.Time
 	frame      int64
 	cached     ScrollBarState
@@ -95,35 +95,35 @@ type scrollActivity struct {
 // Wheel and ActiveThisFrame are scoped to THIS container (hovered for wheel),
 // so scrolling one pane does not mark sibling panes as active.
 func GetScrollingState() ScrollBarState {
-	h := Use[scrollActivity]("scroll-activity")
-	fn := GetFrameNumber()
+	h := native.Use[scrollActivity]("scroll-activity")
+	fn := native.GetFrameNumber()
 	if h.haveCache && h.frame == fn {
 		return h.cached
 	}
 
-	rd := GetRenderData()
-	live := GetScrollOffset()
-	hovered := IsHovered()
+	rd := native.GetRenderData()
+	live := native.GetScrollOffset()
+	hovered := native.IsHovered()
 
 	// Wheel only counts on the hovered scrollable — same idea as ScrollOnInput.
-	var wheel Vec2
+	var wheel native.Vec2
 	if hovered {
-		wheel = GetFrameInput().Scroll
+		wheel = native.GetFrameInput().Scroll
 	}
 
-	var offsetDelta Vec2
+	var offsetDelta native.Vec2
 	if h.havePrev {
-		offsetDelta = Vec2Sub(live, h.prevOffset)
+		offsetDelta = native.Vec2Sub(live, h.prevOffset)
 	}
 
-	active := wheel != (Vec2{}) || offsetDelta != (Vec2{})
+	active := wheel != (native.Vec2{}) || offsetDelta != (native.Vec2{})
 	if active {
 		h.lastActive = time.Now()
 	}
 
 	viewport := rd.ResolvedSize
 	content := rd.ContentSize
-	maxOff := Vec2{
+	maxOff := native.Vec2{
 		max(float32(0), content[0]-viewport[0]),
 		max(float32(0), content[1]-viewport[1]),
 	}
@@ -160,7 +160,7 @@ func GetScrollingState() ScrollBarState {
 
 	st := ScrollBarState{
 		Needed:          content[1] > viewport[1] && viewport[1] > 0,
-		Offset:          Vec2{offX, offY},
+		Offset:          native.Vec2{offX, offY},
 		MaxOffset:       maxOff,
 		Viewport:        viewport,
 		Content:         content,
@@ -189,7 +189,7 @@ func GetScrollingState() ScrollBarState {
 // so IdleFor / RecentlyActive stay honest when OffsetDelta was already
 // consumed by a same-frame GetScrollingState cache.
 func markScrollActivity() {
-	h := Use[scrollActivity]("scroll-activity")
+	h := native.Use[scrollActivity]("scroll-activity")
 	h.lastActive = time.Now()
 	h.cached.LastScrollTime = h.lastActive
 	h.cached.IdleFor = 0
@@ -205,13 +205,13 @@ type ScrollBarAttrs struct {
 
 	// Accent is reserved for custom Thumb painters that want a brand color.
 	// The package default modern thumb ignores it (neutral gray only).
-	Accent Vec4
+	Accent native.Vec4
 
 	// TrackWidth is the floating bar width (hit target). Zero: SCROLLBAR_WIDTH.
 	TrackWidth float32
 	// TrackBG is the track background. The zero value is transparent (alpha 0).
 	// The package default uses a transparent track (modern overlay).
-	TrackBG Vec4
+	TrackBG native.Vec4
 	// TrackPad is inner padding of the track. Zero: defaultTrackPad (2).
 	TrackPad float32
 
@@ -221,20 +221,20 @@ type ScrollBarAttrs struct {
 	// Thumb draws the thumb face for the given size. Nil: modern overlay pill
 	// (neutral gray; darker on hover/drag). Interaction is handled by
 	// ScrollBarExt; only paint here.
-	Thumb func(size Vec2)
+	Thumb func(size native.Vec2)
 }
 
 // ScrollBarFn draws a floating vertical scrollbar for the current container
 // (call after ScrollOnInput). Returns the track id, or nil when no bar is needed.
 // Same contract as ScrollBars / ScrollBarExt.
-type ScrollBarFn func() ContainerId
+type ScrollBarFn func() native.ContainerId
 
 // DefaultScrollBarStyle is the built-in modern overlay scrollbar: transparent
 // track, thin rounded neutral-gray thumb (darker on hover/drag). Use this when
 // you need the package look even if DefaultScrollBar was overridden (e.g. a
 // gallery panel next to custom skins). ScrollBars() uses DefaultScrollBar
 // instead.
-func DefaultScrollBarStyle() ContainerId {
+func DefaultScrollBarStyle() native.ContainerId {
 	// TrackBG zero = transparent. Thumb nil → modern paint in ScrollBarExt.
 	return ScrollBarExt(ScrollBarAttrs{})
 }
@@ -265,7 +265,7 @@ func SetDefaultScrollBar(fn ScrollBarFn) {
 // ScrollBars draws the app default floating vertical scrollbar over the
 // current container when content overflows (see DefaultScrollBar). Call inside
 // a scrolling container after ScrollOnInput.
-func ScrollBars() ContainerId {
+func ScrollBars() native.ContainerId {
 	fn := DefaultScrollBar
 	if fn == nil {
 		fn = DefaultScrollBarStyle
@@ -277,9 +277,9 @@ func ScrollBars() ContainerId {
 // Returns the track container id, or nil when no bar is needed.
 //
 // Call after ScrollOnInput on the scrollable container (same timing as before).
-func ScrollBarExt(attrs ScrollBarAttrs) ContainerId {
+func ScrollBarExt(attrs ScrollBarAttrs) native.ContainerId {
 	style := CurrentColorScheme.ScrollBar
-	if attrs.TrackBG != (Vec4{}) {
+	if attrs.TrackBG != (native.Vec4{}) {
 		style.Track = attrs.TrackBG
 	}
 	return ScrollBarStyled(attrs, style)
@@ -287,14 +287,14 @@ func ScrollBarExt(attrs ScrollBarAttrs) ContainerId {
 
 // ScrollBarStyled uses literal track and thumb colors. A custom Thumb still owns its paint.
 // TrackBG and Accent do not alter the supplied style.
-func ScrollBarStyled(attrs ScrollBarAttrs, style ScrollBarStyle) ContainerId {
+func ScrollBarStyled(attrs ScrollBarAttrs, style ScrollBarStyle) native.ContainerId {
 	st := GetScrollingState()
 	axis, cross := 1, 0
 	if attrs.Horizontal {
 		axis, cross = 0, 1
 	}
 	if st.Content[axis] <= st.Viewport[axis] || st.Viewport[axis] <= 0 {
-		Void()
+		native.Void()
 		return nil
 	}
 	trackW := attrs.TrackWidth
@@ -336,57 +336,57 @@ func ScrollBarStyled(attrs ScrollBarAttrs, style ScrollBarStyle) ContainerId {
 	}
 
 	var scrollbarChange bool
-	offsetChangeTo := GetScrollOffset()
-	var trackId ContainerId
+	offsetChangeTo := native.GetScrollOffset()
+	var trackId native.ContainerId
 
 	// Track + thumb always NoAnimate: scroll chrome snaps with the offset
 	// (easing the bar against wheel/drag feels laggy).
-	var trackOrigin, trackSize Vec2
+	var trackOrigin, trackSize native.Vec2
 	trackOrigin[cross] = st.Viewport[cross] - trackW
 	trackSize[axis], trackSize[cross] = float32(int(viewportLength)), trackW
-	trackFns := []AttrsFn{
-		NoAnimate,
-		FloatVec(trackOrigin),
-		InFront,
-		Pad(pad),
-		FixSizeVec(trackSize),
-		BackgroundVec(trackBG),
+	trackFns := []native.AttrsFn{
+		native.NoAnimate,
+		native.FloatVec(trackOrigin),
+		native.InFront,
+		native.Pad(pad),
+		native.FixSizeVec(trackSize),
+		native.BackgroundVec(trackBG),
 	}
 
 	trackKey := "scroll-bar-track"
 	if attrs.Horizontal {
 		trackKey = "scroll-bar-track-x"
-		trackFns = append(trackFns, Row)
+		trackFns = append(trackFns, native.Row)
 	}
-	ContainerWithKey(trackKey, Attrs(trackFns...), func() {
-		trackId = CurrentId()
+	native.ContainerWithKey(trackKey, native.Attrs(trackFns...), func() {
+		trackId = native.CurrentId()
 		desiredThumb := thumbOffset
 
-		if IsClicked() {
+		if native.IsClicked() {
 			// Jump the thumb so its center meets the click.
-			local := Vec2Sub(GetInputState().MousePoint, GetScreenRect().Origin)
+			local := native.Vec2Sub(native.GetInputState().MousePoint, native.GetScreenRect().Origin)
 			desiredThumb = local[axis] - (thumbLength / 2)
 			scrollbarChange = true
 			markScrollActivity()
 		}
 
-		var spacer Vec2
+		var spacer native.Vec2
 		spacer[axis] = float32(int(thumbOffset))
-		Element(Attrs(FixSizeVec(spacer)))
+		native.Element(native.Attrs(native.FixSizeVec(spacer)))
 
 		thumbThickness := trackW - pad*2
 		if thumbThickness < 1 {
 			thumbThickness = 1
 		}
 		// Children inherit NoAnimate from the track (cascade).
-		var sz Vec2
+		var sz native.Vec2
 		sz[axis], sz[cross] = float32(int(thumbLength)), thumbThickness
-		Container(Attrs(FixSizeVec(sz)), func() {
-			PressAction()
-			dragging := IsActive()
+		native.Container(native.Attrs(native.FixSizeVec(sz)), func() {
+			native.PressAction()
+			dragging := native.IsActive()
 			if dragging {
 				scrollbarChange = true
-				desiredThumb = thumbOffset + GetFrameInput().Motion[axis]
+				desiredThumb = thumbOffset + native.GetFrameInput().Motion[axis]
 				markScrollActivity()
 			}
 			if attrs.Thumb != nil {
@@ -398,17 +398,17 @@ func ScrollBarStyled(attrs ScrollBarAttrs, style ScrollBarStyle) ContainerId {
 				bg := style.Normal
 				if dragging {
 					bg = style.Pressed
-				} else if IsHovered() {
+				} else if native.IsHovered() {
 					bg = style.Hovered
 				}
 				r := sz[cross] / 2
 				if r < 1 {
 					r = 1
 				}
-				Element(Attrs(
-					FixSizeVec(sz),
-					Corners(r),
-					BackgroundVec(bg),
+				native.Element(native.Attrs(
+					native.FixSizeVec(sz),
+					native.Corners(r),
+					native.BackgroundVec(bg),
 				))
 			}
 		})
@@ -423,7 +423,7 @@ func ScrollBarStyled(attrs ScrollBarAttrs, style ScrollBarStyle) ContainerId {
 	})
 
 	if scrollbarChange {
-		SetScrollOffset(offsetChangeTo)
+		native.SetScrollOffset(offsetChangeTo)
 	}
 	return trackId
 }
@@ -452,17 +452,17 @@ const LargeTextListKey = "large-text-list"
 // (same backing pointer across frames). Scroll is preserved across the
 // tip→full update; reset it yourself on explicit open via
 // VirtualListView_ScrollToIndex(LargeTextListKey, 0).
-func LargeText(text string, styleFn ...TextStyleFn) {
+func LargeText(text string, styleFn ...native.TextStyleFn) {
 	largeText(text, ScrollBars, styleFn...)
 }
 
 // LargeTextStyled supplies scrollbar paint; text colors inherit or use styleFn.
-func LargeTextStyled(text string, scrollStyle ScrollBarStyle, styleFn ...TextStyleFn) {
+func LargeTextStyled(text string, scrollStyle ScrollBarStyle, styleFn ...native.TextStyleFn) {
 	largeText(text, scrollBarWithStyle(scrollStyle), styleFn...)
 }
 
-func largeText(text string, scrollBar ScrollBarFn, styleFn ...TextStyleFn) {
-	Container(Attrs(Viewport, NoAnimate), func() {
+func largeText(text string, scrollBar ScrollBarFn, styleFn ...native.TextStyleFn) {
+	native.Container(native.Attrs(native.Viewport, native.NoAnimate), func() {
 		type _LargeText struct {
 			gen     atomic.Uint64 // bumped on each new text; stale scanners bail
 			text    string
@@ -470,29 +470,29 @@ func largeText(text string, scrollBar ScrollBarFn, styleFn ...TextStyleFn) {
 			lastEnd int   // exclusive end of last tip line; -1 → len(text)
 		}
 
-		data := Use[_LargeText]("large-text")
+		data := native.Use[_LargeText]("large-text")
 
 		if !StringHeadersEqual(data.text, text) {
 			data.text = text
 			gen := data.gen.Add(1)
 			data.starts, data.lastEnd = scanLineStarts(text, 500)
-			RequestNextFrame()
+			native.RequestNextFrame()
 			go func(text string, gen uint64) {
 				t0 := time.Now()
 				starts, lastEnd := scanLineStarts(text, 0)
 				log.Printf("%d lines indexed in %v", len(starts), time.Since(t0))
-				WithFrameLock(func() {
+				native.WithFrameLock(func() {
 					if data.gen.Load() != gen {
 						return
 					}
 					data.starts = starts
 					data.lastEnd = lastEnd
 				})
-				RequestNextFrame()
+				native.RequestNextFrame()
 			}(text, gen)
 		}
 
-		var vpad = TextStyle().FontSize / 4
+		var vpad = native.TextStyle().FontSize / 4
 		n := len(data.starts)
 
 		type LineNo int
@@ -505,13 +505,13 @@ func largeText(text string, scrollBar ScrollBarFn, styleFn ...TextStyleFn) {
 			line := lineAt(data.text, data.starts, data.lastEnd, idx)
 			// Keep the vlist width as an explicit max on the row host so Text
 			// inherits it via cascade (and soft-wraps to that budget).
-			Container(Attrs(Pad2(vpad, 0), Expand, MaxWidth(width)), func() {
-				Label(line, styleFn...)
+			native.Container(native.Attrs(native.Pad2(vpad, 0), native.Expand, native.MaxWidth(width)), func() {
+				native.Label(line, styleFn...)
 			})
 		}
 
 		itemHeight := func(idx int, width f32) f32 {
-			shaped := ShapeTextMax(lineAt(data.text, data.starts, data.lastEnd, idx), TextStyle(styleFn...), width)
+			shaped := native.ShapeTextMax(lineAt(data.text, data.starts, data.lastEnd, idx), native.TextStyle(styleFn...), width)
 			var height f32
 			for _, shapedLine := range shaped.Lines {
 				height += shapedLine.Height
@@ -528,7 +528,6 @@ func largeText(text string, scrollBar ScrollBarFn, styleFn ...TextStyleFn) {
 // complete lines. lastEnd is the exclusive end of the final returned line
 // when the scan is truncated mid-file (-1 means use len(text)).
 func scanLineStarts(text string, maxLines int) (starts []int, lastEnd int) {
-	lastEnd = -1
 	if text == "" {
 		return []int{0}, -1
 	}
@@ -665,14 +664,14 @@ const vlistScrollIntoView = "scroll-into-view"
 // aligned to the nearest edge. Last request wins; unconsumed requests expire
 // after one frame.
 func VirtualListScrollIntoView(listKey any, itemKey any) {
-	PostCommand(vlistWidget, listKey, vlistScrollIntoView, itemKey)
+	native.PostCommand(vlistWidget, listKey, vlistScrollIntoView, itemKey)
 }
 
 func _VirtualListTakeScrollIntoView(listKey any) (any, bool) {
 	if listKey == nil {
 		return nil, false
 	}
-	return TakeCommand[any](vlistWidget, listKey, vlistScrollIntoView)
+	return native.TakeCommand[any](vlistWidget, listKey, vlistScrollIntoView)
 }
 
 const vlistScrollToEnd = "scroll-to-end"
@@ -687,14 +686,14 @@ const vlistScrollToEnd = "scroll-to-end"
 // Prefer ScrollToIndex for “show this item” restores — do not program in raw
 // pixel offsets (variable row heights make them unstable).
 func VirtualListView_ScrollToEnd(listKey any, margin f32) {
-	PostCommand(vlistWidget, listKey, vlistScrollToEnd, max(f32(0), margin))
+	native.PostCommand(vlistWidget, listKey, vlistScrollToEnd, max(f32(0), margin))
 }
 
 func _VirtualListTakeScrollToEnd(listKey any) (f32, bool) {
 	if listKey == nil {
 		return 0, false
 	}
-	return TakeCommand[f32](vlistWidget, listKey, vlistScrollToEnd)
+	return native.TakeCommand[f32](vlistWidget, listKey, vlistScrollToEnd)
 }
 
 const vlistScrollToIndex = "scroll-to-index"
@@ -723,14 +722,14 @@ func VirtualListView_ScrollToIndexAt(listKey any, index int, viewportFrac f32) {
 	if listKey == nil {
 		return
 	}
-	PostCommand(vlistWidget, listKey, vlistScrollToIndex, vlistToIndex{Index: index, Frac: viewportFrac})
+	native.PostCommand(vlistWidget, listKey, vlistScrollToIndex, vlistToIndex{Index: index, Frac: viewportFrac})
 }
 
 func _VirtualListTakeScrollToIndex(listKey any) (vlistToIndex, bool) {
 	if listKey == nil {
 		return vlistToIndex{}, false
 	}
-	return TakeCommand[vlistToIndex](vlistWidget, listKey, vlistScrollToIndex)
+	return native.TakeCommand[vlistToIndex](vlistWidget, listKey, vlistScrollToIndex)
 }
 
 const vlistScrollTo = "scroll-to"
@@ -743,14 +742,14 @@ func VirtualListView_ScrollTo(listKey any, offset f32) {
 	if listKey == nil {
 		return
 	}
-	PostCommand(vlistWidget, listKey, vlistScrollTo, offset)
+	native.PostCommand(vlistWidget, listKey, vlistScrollTo, offset)
 }
 
 func _VirtualListTakeScrollTo(listKey any) (f32, bool) {
 	if listKey == nil {
 		return 0, false
 	}
-	return TakeCommand[f32](vlistWidget, listKey, vlistScrollTo)
+	return native.TakeCommand[f32](vlistWidget, listKey, vlistScrollTo)
 }
 
 // VirtualListView renders a scrolling list whose items may have different
@@ -781,7 +780,7 @@ func VirtualListViewStyled(key any, attrs VirtualListAttrs, style ScrollBarStyle
 }
 
 func scrollBarWithStyle(style ScrollBarStyle) ScrollBarFn {
-	return func() ContainerId { return ScrollBarStyled(ScrollBarAttrs{}, style) }
+	return func() native.ContainerId { return ScrollBarStyled(ScrollBarAttrs{}, style) }
 }
 
 func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
@@ -878,7 +877,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		if itemViewFn == nil {
 			return 1
 		}
-		h := Measure(Vec2{width, 0}, func() {
+		h := native.Measure(native.Vec2{width, 0}, func() {
 			itemViewFn(index, width)
 		})[1]
 		if h < 1 {
@@ -1018,10 +1017,10 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		}
 	}
 
-	ContainerWithKey(key, Attrs(Viewport), func() {
-		ScrollOnInput()
+	native.ContainerWithKey(key, native.Attrs(native.Viewport), func() {
+		native.ScrollOnInput()
 
-		var state = Use[VirtualListState]("virtual-list-state")
+		var state = native.Use[VirtualListState]("virtual-list-state")
 
 		// consume scroll commands right away — even a pass that can't
 		// lay anything out yet (width unknown, below) must latch the
@@ -1051,18 +1050,18 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		if state.toEnd {
 			if itemCount == 0 {
 				state.toEnd = false
-			} else if GetRenderData().ContentSize[1] == 0 {
+			} else if native.GetRenderData().ContentSize[1] == 0 {
 				// keep the latch alive across the empty / width-unknown first frames
-				RequestNextFrame()
+				native.RequestNextFrame()
 			}
 		}
 		// ScrollToIndex: keep requesting frames until width is known so a
 		// tab-restore command is not lost on the first empty pass.
-		if state.hasToIndex && GetRenderData().ContentSize[1] == 0 && itemCount > 0 {
-			RequestNextFrame()
+		if state.hasToIndex && native.GetRenderData().ContentSize[1] == 0 && itemCount > 0 {
+			native.RequestNextFrame()
 		}
-		if state.hasToOffset && GetRenderData().ContentSize[1] == 0 && itemCount > 0 {
-			RequestNextFrame()
+		if state.hasToOffset && native.GetRenderData().ContentSize[1] == 0 && itemCount > 0 {
+			native.RequestNextFrame()
 		}
 
 		// after the restore, so the thumb draws from this frame's offset
@@ -1070,14 +1069,14 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 
 		var widthChanged bool
 
-		scroll := GetScrollOffset()
-		size := GetResolvedSize()
+		scroll := native.GetScrollOffset()
+		size := native.GetResolvedSize()
 
 		width := max(0, size[0]-SCROLLBAR_WIDTH)
 		if width <= 0 {
 			// we can't do anything until width is known
 			if attrs.OutScrollOffset != nil {
-				*attrs.OutScrollOffset = GetScrollOffset()[1]
+				*attrs.OutScrollOffset = native.GetScrollOffset()[1]
 			}
 			if attrs.OutMaxScrollOffset != nil {
 				*attrs.OutMaxScrollOffset = 0
@@ -1088,7 +1087,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 			if attrs.OutLastVisible != nil {
 				*attrs.OutLastVisible = -1
 			}
-			RequestNextFrame()
+			native.RequestNextFrame()
 			return
 		}
 
@@ -1121,7 +1120,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		maxScroll := max(0, state.TotalHeight-size[1])
 		if scroll[1] < 0 || scroll[1] > maxScroll {
 			scroll[1] = max(f32(0), min(scroll[1], maxScroll))
-			SetScrollOffset(Vec2{0, scroll[1]})
+			native.SetScrollOffset(native.Vec2{0, scroll[1]})
 		}
 		if state.ScrollOffset < 0 || state.ScrollOffset > maxScroll {
 			state.ScrollOffset = max(f32(0), min(state.ScrollOffset, maxScroll))
@@ -1169,9 +1168,9 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 			if target > maxScroll {
 				target = maxScroll
 			}
-			SetScrollOffset(Vec2{0, target})
-			RequestNextFrame()
-			scroll = GetScrollOffset()
+			native.SetScrollOffset(native.Vec2{0, target})
+			native.RequestNextFrame()
+			scroll = native.GetScrollOffset()
 			state.hasToIndex = false
 			// Seed anchor at the target so the visible walk starts coherently.
 			state.Anchor = ItemOffset{Index: targetIndex, Offset: max(0, top)}
@@ -1181,15 +1180,15 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		if state.hasToOffset {
 			if itemCount <= 0 {
 				state.hasToOffset = false
-				SetScrollOffset(Vec2{})
+				native.SetScrollOffset(native.Vec2{})
 				state.ScrollOffset = 0
 				state.Anchor = ItemOffset{}
 			} else {
 				maxOff := max(0, state.TotalHeight-size[1])
 				target := max(f32(0), min(state.toOffset, maxOff))
-				SetScrollOffset(Vec2{0, target})
-				RequestNextFrame()
-				scroll = GetScrollOffset()
+				native.SetScrollOffset(native.Vec2{0, target})
+				native.RequestNextFrame()
+				scroll = native.GetScrollOffset()
 				state.ScrollOffset = scroll[1]
 				state.Anchor = anchorFromOffset(width, avgHeight, state.ScrollOffset)
 				state.hasToOffset = false
@@ -1225,9 +1224,9 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 					target = top + height - size[1] // below: align bottom edge
 				}
 				if target != scroll[1] {
-					SetScrollOffset(Vec2{0, max(0, target)})
-					RequestNextFrame()
-					scroll = GetScrollOffset()
+					native.SetScrollOffset(native.Vec2{0, max(0, target)})
+					native.RequestNextFrame()
+					scroll = native.GetScrollOffset()
 				}
 			}
 		}
@@ -1235,7 +1234,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		// a scrolling has happened
 		// we need to figure out if we need to re-anchor or not
 		if scroll[1] != state.ScrollOffset {
-			scrollAmount := Absf32(state.ScrollOffset - scroll[1])
+			scrollAmount := native.Absf32(state.ScrollOffset - scroll[1])
 			state.ScrollOffset = scroll[1]
 
 			var jumpThreshold = size[1] * 2
@@ -1268,7 +1267,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 			*/
 			state.Anchor.Offset = ZeroIfNaN(state.TotalHeight * state.Anchor.Offset / totalHeight0)
 			state.ScrollOffset = ZeroIfNaN(state.TotalHeight * scrollOffset0 / totalHeight0)
-			SetScrollOffset(Vec2{0, state.ScrollOffset})
+			native.SetScrollOffset(native.Vec2{0, state.ScrollOffset})
 		}
 
 		// ScrollToEnd: measure a real tail and seed the anchor at the last
@@ -1282,7 +1281,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 			if itemCount <= 0 {
 				state.toEnd = false
 				state.endFloor = 0
-				SetScrollOffset(Vec2{})
+				native.SetScrollOffset(native.Vec2{})
 				state.ScrollOffset = 0
 			} else {
 				// Exact sum of the last min(N*2, n) rows; keep avg×count for
@@ -1306,7 +1305,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 				lastH := max(1, heightOf(itemCount-1, width))
 				state.Anchor = ItemOffset{Index: itemCount - 1, Offset: state.TotalHeight - lastH}
 				target := max(f32(0), state.TotalHeight-size[1]-state.endMargin)
-				SetScrollOffset(Vec2{0, target})
+				native.SetScrollOffset(native.Vec2{0, target})
 				state.ScrollOffset = target
 			}
 		}
@@ -1325,14 +1324,14 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 
 		spaceBefore := first.Offset
 
-		Element(Attrs(FixHeight(spaceBefore)))
+		native.Element(native.Attrs(native.FixHeight(spaceBefore)))
 
 		// account for the unseeen portions of the first item (pixels above the fold)
 		var renderedHeight = -(state.ScrollOffset - spaceBefore)
 		var sumHeights f32
 
-		var startIndex int = first.Index
-		var endIndex int = itemCount // exclusive
+		var startIndex = first.Index
+		var endIndex = itemCount // exclusive
 
 		// find endIndex such that all items are in view
 		for idx := startIndex; idx < itemCount; idx++ {
@@ -1342,7 +1341,7 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 			sumHeights += height
 
 			var id = itemKeyFn(idx)
-			ContainerWithKey(id, Attrs(FixSize(width, height)), func() {
+			native.ContainerWithKey(id, native.Attrs(native.FixSize(width, height)), func() {
 				itemViewFn(idx, width)
 			})
 
@@ -1403,18 +1402,18 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 				lastH := max(1, heightOf(itemCount-1, width))
 				state.Anchor = ItemOffset{Index: itemCount - 1, Offset: state.TotalHeight - lastH}
 				target := max(f32(0), state.TotalHeight-size[1]-state.endMargin)
-				SetScrollOffset(Vec2{0, target})
+				native.SetScrollOffset(native.Vec2{0, target})
 				state.ScrollOffset = target
-				RequestNextFrame()
+				native.RequestNextFrame()
 			} else {
 				state.toEnd = false
 			}
 		}
 
-		Element(Attrs(FixHeight(spaceAfter)))
+		native.Element(native.Attrs(native.FixHeight(spaceAfter)))
 
 		// Settled readbacks — after every SetScrollOffset above.
-		scrollOut := GetScrollOffset()[1]
+		scrollOut := native.GetScrollOffset()[1]
 		maxOut := max(0, state.TotalHeight-size[1])
 		if attrs.OutScrollOffset != nil {
 			*attrs.OutScrollOffset = scrollOut
@@ -1438,22 +1437,22 @@ func virtualListView(key any, attrs VirtualListAttrs, scrollBar ScrollBarFn) {
 		// DebugPanel lines (no-op unless the app calls DebugPanel this frame).
 		// Multiple lists each append a block; last paint wins for eyeballing
 		// the active pane if you only watch the trailing lines.
-		DebugVar("vlist.n", itemCount)
-		DebugVar("vlist.scrollY", scrollOut)
-		DebugVar("vlist.maxScroll", maxOut)
-		DebugVar("vlist.fromBottom", maxOut-scrollOut)
-		DebugVar("vlist.totalH", state.TotalHeight)
-		DebugVar("vlist.avgH", avgHeight)
-		DebugVar("vlist.avgTop", avgTop)
-		DebugVar("vlist.avgBot", avgBot)
-		DebugVar("vlist.endFloor", state.endFloor)
-		DebugVar("vlist.viewH", size[1])
-		DebugVar("vlist.width", width)
-		DebugVar("vlist.anchor.i", state.Anchor.Index)
-		DebugVar("vlist.anchor.y", state.Anchor.Offset)
-		DebugVar("vlist.first", firstVis)
-		DebugVar("vlist.last", lastVis)
-		DebugVar("vlist.spaceBefore", spaceBefore)
-		DebugVar("vlist.spaceAfter", spaceAfter)
+		native.DebugVar("vlist.n", itemCount)
+		native.DebugVar("vlist.scrollY", scrollOut)
+		native.DebugVar("vlist.maxScroll", maxOut)
+		native.DebugVar("vlist.fromBottom", maxOut-scrollOut)
+		native.DebugVar("vlist.totalH", state.TotalHeight)
+		native.DebugVar("vlist.avgH", avgHeight)
+		native.DebugVar("vlist.avgTop", avgTop)
+		native.DebugVar("vlist.avgBot", avgBot)
+		native.DebugVar("vlist.endFloor", state.endFloor)
+		native.DebugVar("vlist.viewH", size[1])
+		native.DebugVar("vlist.width", width)
+		native.DebugVar("vlist.anchor.i", state.Anchor.Index)
+		native.DebugVar("vlist.anchor.y", state.Anchor.Offset)
+		native.DebugVar("vlist.first", firstVis)
+		native.DebugVar("vlist.last", lastVis)
+		native.DebugVar("vlist.spaceBefore", spaceBefore)
+		native.DebugVar("vlist.spaceAfter", spaceAfter)
 	})
 }

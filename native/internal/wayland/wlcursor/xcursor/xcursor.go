@@ -159,7 +159,9 @@ func themeInherits(filePath string) string {
 	if err != nil {
 		return ""
 	}
-	defer content.Close()
+	defer func() {
+		_ = content.Close()
+	}()
 
 	return parseTheme(content)
 }

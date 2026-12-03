@@ -5,7 +5,7 @@ package widgets
 // local.
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // FormAttrs tunes a form. The zero value is the ordinary one.
@@ -50,7 +50,7 @@ func Form(attrs FormAttrs, fn func()) {
 	currentForm = attrs
 	defer func() { currentForm = prev }()
 
-	Container(Attrs(Expand, Gap(comfort(attrs.Gap))), fn)
+	native.Container(native.Attrs(native.Expand, native.Gap(comfort(attrs.Gap))), fn)
 }
 
 // FormRow is one labelled row of a Form: the label in the label column, and
@@ -67,17 +67,17 @@ func FormRow(label string, field func()) {
 		attrs.ColumnGap = 10
 	}
 
-	Container(Attrs(Row, Expand, CrossMid, Gap(comfort(attrs.ColumnGap))), func() {
+	native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.Gap(comfort(attrs.ColumnGap))), func() {
 		// CrossMid on the row, not the label: the label sits against the
 		// middle of whatever height the field turns out to be, so a one-line
 		// label beside a text area lines up with its first line rather than
 		// floating in the middle of it.
-		Container(Attrs(FixWidth(comfort(attrs.LabelWidth))), func() {
+		native.Container(native.Attrs(native.FixWidth(comfort(attrs.LabelWidth))), func() {
 			if label != "" {
-				Label(label, FontSize(comfort(12)))
+				native.Label(label, native.FontSize(comfort(12)))
 			}
 		})
-		Container(Attrs(Grow(1)), func() {
+		native.Container(native.Attrs(native.Grow(1)), func() {
 			if field != nil {
 				field()
 			}

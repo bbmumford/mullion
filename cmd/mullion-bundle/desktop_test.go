@@ -31,12 +31,16 @@ func TestTarGzipDirRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer gz.Close()
+	defer func() {
+		_ = gz.Close()
+	}()
 	tr := tar.NewReader(gz)
 	var names []string
 	for {

@@ -3,7 +3,7 @@ package widgets
 import (
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // Busy helpers draw lightweight activity indicators. Each call keeps the
@@ -27,8 +27,8 @@ func busyPhase(n int, period time.Duration) int {
 //	"..   " → "...  " → " ... " → "  ..." → " . .." (then wraps)
 //
 // Optional TextStyleFns style the glyph (font size, color).
-func BusyDots(style ...TextStyleFn) {
-	RequestNextFrame()
+func BusyDots(style ...native.TextStyleFn) {
+	native.RequestNextFrame()
 	const cells = 5
 	frames := []string{
 		"..   ",
@@ -40,45 +40,45 @@ func BusyDots(style ...TextStyleFn) {
 	}
 	_ = cells
 	s := frames[busyPhase(len(frames), 180*time.Millisecond)]
-	fns := append([]TextStyleFn{
-		Fonts(Monospace...),
-		FontSize(12),
+	fns := append([]native.TextStyleFn{
+		native.Fonts(native.Monospace...),
+		native.FontSize(12),
 	}, style...)
-	Label(s, fns...)
+	native.Label(s, fns...)
 }
 
 // BusyBraille paints a classic braille spinner (⠋⠙⠹…). Mono, fixed width.
-func BusyBraille(style ...TextStyleFn) {
-	RequestNextFrame()
+func BusyBraille(style ...native.TextStyleFn) {
+	native.RequestNextFrame()
 	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 	s := frames[busyPhase(len(frames), 90*time.Millisecond)]
-	fns := append([]TextStyleFn{
-		Fonts(Monospace...),
-		FontSize(12),
+	fns := append([]native.TextStyleFn{
+		native.Fonts(native.Monospace...),
+		native.FontSize(12),
 	}, style...)
-	Label(s, fns...)
+	native.Label(s, fns...)
 }
 
 // BusySlash paints a rotating ASCII spinner: | / - \.
-func BusySlash(style ...TextStyleFn) {
-	RequestNextFrame()
+func BusySlash(style ...native.TextStyleFn) {
+	native.RequestNextFrame()
 	frames := []string{"|", "/", "-", "\\"}
 	s := frames[busyPhase(len(frames), 120*time.Millisecond)]
-	fns := append([]TextStyleFn{
-		Fonts(Monospace...),
-		FontSize(12),
+	fns := append([]native.TextStyleFn{
+		native.Fonts(native.Monospace...),
+		native.FontSize(12),
 	}, style...)
-	Label(s, fns...)
+	native.Label(s, fns...)
 }
 
 // BusyPulse paints a three-dot pulse that grows and shrinks: . → .. → ... → ..
-func BusyPulse(style ...TextStyleFn) {
-	RequestNextFrame()
+func BusyPulse(style ...native.TextStyleFn) {
+	native.RequestNextFrame()
 	frames := []string{".  ", ".. ", "...", ".. ", ".  ", "   "}
 	s := frames[busyPhase(len(frames), 200*time.Millisecond)]
-	fns := append([]TextStyleFn{
-		Fonts(Monospace...),
-		FontSize(12),
+	fns := append([]native.TextStyleFn{
+		native.Fonts(native.Monospace...),
+		native.FontSize(12),
 	}, style...)
-	Label(s, fns...)
+	native.Label(s, fns...)
 }

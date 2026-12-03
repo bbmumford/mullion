@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
-	. "github.com/bbmumford/mullion/native/widgets"
+	"github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native/widgets"
 )
 
 var (
@@ -44,33 +44,33 @@ func RootView() {
 		cfg.applyPackageSettings()
 	}
 
-	ModAttrs(Viewport, Expand, Background(220, 12, 96, 1))
+	native.ModAttrs(native.Viewport, native.Expand, native.Background(220, 12, 96, 1))
 	// Header
-	Container(Attrs(Row, CrossMid, Gap(10)), func() {
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10)), func() {
 		if appIcon != nil {
-			ImageView(UseImage("mobilerun-app-icon", appIcon), Vec2{64, 64})
+			native.ImageView(native.UseImage("mobilerun-app-icon", appIcon), native.Vec2{64, 64})
 		}
-		Container(Attrs(Gap(10)), func() {
-			Label(brand.Title+" Mobile Run", FontSize(24), FontWeight(WeightBold))
-			Label("Dev launcher: build a package main and run it on iOS or Android (not store packaging).",
-				FontSize(12), TextColor(0, 0, 40, 1))
+		native.Container(native.Attrs(native.Gap(10)), func() {
+			native.Label(brand.Title+" Mobile Run", native.FontSize(24), native.FontWeight(native.WeightBold))
+			native.Label("Dev launcher: build a package main and run it on iOS or Android (not store packaging).",
+				native.FontSize(12), native.TextColor(0, 0, 40, 1))
 		})
 	})
-	Label(wd, FontSize(11), TextColor(0, 0, 55, 1))
+	native.Label(wd, native.FontSize(11), native.TextColor(0, 0, 55, 1))
 
-	Container(Attrs(Pad2(10, 20), Gap(4)), func() {
+	native.Container(native.Attrs(native.Pad2(10, 20), native.Gap(4)), func() {
 		// Platform
-		Container(Attrs(Gap(6)), func() {
+		native.Container(native.Attrs(native.Gap(6)), func() {
 			fieldLabel("Platform")
-			Container(Attrs(Row, CrossMid, Gap(12), Wrap), func() {
-				SegmentedControl(&cfg.Platform, func() {
-					SegmentedCell("iOS", platformIOS)
-					SegmentedCell("Android", platformAndroid)
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12), native.Wrap), func() {
+				widgets.SegmentedControl(&cfg.Platform, func() {
+					widgets.SegmentedCell("iOS", platformIOS)
+					widgets.SegmentedCell("Android", platformAndroid)
 				})
 			})
 			if cfg.Platform == platformIOS && runtime.GOOS != "darwin" {
-				Label("iOS builds require macOS + Xcode.",
-					FontSize(10), TextColor(10, 70, 40, 1))
+				native.Label("iOS builds require macOS + Xcode.",
+					native.FontSize(10), native.TextColor(10, 70, 40, 1))
 			}
 		})
 
@@ -81,32 +81,32 @@ func RootView() {
 		}
 
 		// Package (menu + rescan)
-		Container(Attrs(Gap(6)), func() {
+		native.Container(native.Attrs(native.Gap(6)), func() {
 			fieldLabel("Package")
 			// Always use menu chrome so height stays stable while scanning.
 			current := cfg.Package
 			if current == "" {
 				current = "Select package…"
 			}
-			Container(Attrs(Row, CrossMid, Gap(8)), func() {
+			native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
 				switch {
 				case pkgsErr != nil && len(pkgs) == 0:
-					ButtonExt(current, ButtonAttrs{Icon: TypArrowSortedDown, Disabled: true}, DefaultButtonLook())
+					widgets.ButtonExt(current, widgets.ButtonAttrs{Icon: widgets.TypArrowSortedDown, Disabled: true}, widgets.DefaultButtonLook())
 				case !pkgsReady && len(pkgs) == 0:
-					ButtonExt("Scanning for package main…", ButtonAttrs{Icon: TypArrowSortedDown, Disabled: true}, DefaultButtonLook())
+					widgets.ButtonExt("Scanning for package main…", widgets.ButtonAttrs{Icon: widgets.TypArrowSortedDown, Disabled: true}, widgets.DefaultButtonLook())
 				case pkgsReady && len(pkgs) == 0:
-					ButtonExt("No package main found", ButtonAttrs{Icon: TypArrowSortedDown, Disabled: true}, DefaultButtonLook())
+					widgets.ButtonExt("No package main found", widgets.ButtonAttrs{Icon: widgets.TypArrowSortedDown, Disabled: true}, widgets.DefaultButtonLook())
 				default:
-					MenuButton(MenuIcon, current, func() {
+					widgets.MenuButton(widgets.MenuIcon, current, func() {
 						// Opt into typeahead (MenuFilterQuery); long package lists are searchable.
-						_ = MenuFilterQuery()
+						_ = widgets.MenuFilterQuery()
 						for _, p := range pkgs {
 							p := p
 							label := p.Rel
-							if !MenuFilterMatches(label) {
+							if !widgets.MenuFilterMatches(label) {
 								continue
 							}
-							if MenuItem(NoIcon, label) {
+							if widgets.MenuItem(widgets.NoIcon, label) {
 								cfg.Package = p.Rel
 								if p.Rel == "." {
 									cfg.Package = p.Dir
@@ -115,16 +115,16 @@ func RootView() {
 						}
 					})
 				}
-				if ButtonExt("", ButtonAttrs{Icon: SymRefresh, Disabled: runner.IsBusy()}, DefaultButtonLook()) {
+				if widgets.ButtonExt("", widgets.ButtonAttrs{Icon: widgets.SymRefresh, Disabled: runner.IsBusy()}, widgets.DefaultButtonLook()) {
 					invalidatePackages()
-					ensureMullionPackages(wd)
+					_, _, _ = ensureMullionPackages(wd)
 				}
 			})
 			if pkgsErr != nil && len(pkgs) == 0 {
-				Label(pkgsErr.Error(), FontSize(10), TextColor(10, 70, 40, 1))
+				native.Label(pkgsErr.Error(), native.FontSize(10), native.TextColor(10, 70, 40, 1))
 			}
-			Label("directories with a .go file containing func main (filterable; approximate).",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("directories with a .go file containing func main (filterable; approximate).",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		})
 
 		// Identity: row of three columns; every form field uses the same fixed
@@ -141,49 +141,49 @@ func RootView() {
 		)
 		// No Clip: TextInput borders sit on the cell edge and would get shaved.
 		identityField := func(body func()) {
-			Container(Attrs(FixSize(idFieldW, idFieldH), Gap(4)), body)
+			native.Container(native.Attrs(native.FixSize(idFieldW, idFieldH), native.Gap(4)), body)
 		}
 
-		Container(Attrs(Row, Gap(16), Expand, CrossAlign(AlignStart)), func() {
+		native.Container(native.Attrs(native.Row, native.Gap(16), native.Expand, native.CrossAlign(native.AlignStart)), func() {
 			// Col 0: launcher icon preview
-			Container(Attrs(FixSize(128, 128), Clip, Corners(22),
-				Background(0, 0, 90, 1), BorderWidth(1), BorderColor(0, 0, 75, 1), Center), func() {
+			native.Container(native.Attrs(native.FixSize(128, 128), native.Clip, native.Corners(22),
+				native.Background(0, 0, 90, 1), native.BorderWidth(1), native.BorderColor(0, 0, 75, 1), native.Center), func() {
 				path := resolveIconPath(pkgDir, cfg.IconPath)
 				if path != "" {
 					if st, err := os.Stat(path); err == nil && !st.IsDir() {
-						Image(path, Vec2{128, 128})
+						native.Image(path, native.Vec2{128, 128})
 						return
 					}
 				}
-				Label("no icon", FontSize(11), TextColor(0, 0, 55, 1))
+				native.Label("no icon", native.FontSize(11), native.TextColor(0, 0, 55, 1))
 			})
 
 			// Col 1: App ID prefix, App ID
-			Container(Attrs(Gap(idColGap)), func() {
+			native.Container(native.Attrs(native.Gap(idColGap)), func() {
 				identityField(func() {
 					fieldLabel("App ID prefix")
-					TextInput(&cfg.AppIDPrefix)
-					Label("Defaults to "+defaultAppIDPrefix, FontSize(10), TextColor(0, 0, 50, 1))
+					widgets.TextInput(&cfg.AppIDPrefix)
+					native.Label("Defaults to "+defaultAppIDPrefix, native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 				identityField(func() {
 					fieldLabel("App ID")
-					TextInput(&cfg.AppID)
-					Label(fmt.Sprintf("Defaults to <folder>. Full App ID: %s.%s",
+					widgets.TextInput(&cfg.AppID)
+					native.Label(fmt.Sprintf("Defaults to <folder>. Full App ID: %s.%s",
 						cfg.effectiveAppIDPrefix(), filepath.Base(cfg.Package)),
-						FontSize(10), TextColor(0, 0, 50, 1))
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 			})
 
 			// Col 2: App name, App icon
-			Container(Attrs(Gap(idColGap)), func() {
+			native.Container(native.Attrs(native.Gap(idColGap)), func() {
 				identityField(func() {
 					fieldLabel("App name")
-					TextInput(&cfg.AppName)
-					Label("Defaults to folder name.", FontSize(10), TextColor(0, 0, 50, 1))
+					widgets.TextInput(&cfg.AppName)
+					native.Label("Defaults to folder name.", native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 				identityField(func() {
 					fieldLabel("App icon")
-					DirectoryBrowseExt(&cfg.IconPath, FileBrowserAttrs{
+					widgets.DirectoryBrowseExt(&cfg.IconPath, widgets.FileBrowserAttrs{
 						Files:    true,
 						Dirs:     false,
 						Title:    "Choose app icon",
@@ -192,24 +192,24 @@ func RootView() {
 						MinWidth: idFieldW - 90,
 						Exts:     []string{".png", ".jpg", ".jpeg", ".webp", ".gif"},
 					})
-					Label("Relative to package directory",
-						FontSize(10), TextColor(0, 0, 50, 1))
+					native.Label("Relative to package directory",
+						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})
 			})
 		})
 
 		// Actions
-		Container(Attrs(Row, CrossMid, Gap(10)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(10)), func() {
 			busy := runner.IsBusy()
 			runLabel := "Run"
 			if busy {
 				runLabel = "Running…"
 			}
-			if ButtonExt(runLabel, ButtonAttrs{Accent: AccentMeadow, Disabled: busy}, DefaultButtonLook()) {
+			if widgets.ButtonExt(runLabel, widgets.ButtonAttrs{Accent: widgets.AccentMeadow, Disabled: busy}, widgets.DefaultButtonLook()) {
 				go persistAndRun()
 			}
 			if cfg.Platform == platformAndroid {
-				if ButtonExt("Screencap", ButtonAttrs{Disabled: busy}, DefaultButtonLook()) {
+				if widgets.ButtonExt("Screencap", widgets.ButtonAttrs{Disabled: busy}, widgets.DefaultButtonLook()) {
 					go grabScreencap()
 				}
 			}
@@ -217,51 +217,51 @@ func RootView() {
 	})
 
 	// Log
-	Container(Attrs(Viewport, Background(0, 0, 100, 1),
-		BorderWidth(1), BorderColor(0, 0, 80, 1)), func() {
+	native.Container(native.Attrs(native.Viewport, native.Background(0, 0, 100, 1),
+		native.BorderWidth(1), native.BorderColor(0, 0, 80, 1)), func() {
 		if runner.Ring().Len() == 0 {
-			Container(Attrs(Pad(10)), func() {
-				Label("build and device output appears here…",
-					FontSize(12), TextColor(0, 0, 60, 1), FontStyle(StyleItalic))
+			native.Container(native.Attrs(native.Pad(10)), func() {
+				native.Label("build and device output appears here…",
+					native.FontSize(12), native.TextColor(0, 0, 60, 1), native.FontStyle(native.StyleItalic))
 			})
 		} else {
-			attrs := DefaultTextStyle()
+			attrs := native.DefaultTextStyle()
 			attrs.FontSize = 11
-			attrs.SetFontFamilies(Monospace...)
-			attrs.TextColor = Vec4{0, 0, 15, 1}
-			LogView(runner.Ring(), attrs)
+			attrs.SetFontFamilies(native.Monospace...)
+			attrs.TextColor = native.Vec4{0, 0, 15, 1}
+			widgets.LogView(runner.Ring(), attrs)
 		}
 	})
 }
 
 func iosTargetPanel() {
-	Container(Attrs(Gap(6)), func() {
+	native.Container(native.Attrs(native.Gap(6)), func() {
 		fieldLabel("Target")
-		Container(Attrs(Row, CrossMid, Gap(12), Wrap), func() {
-			SegmentedControl(&cfg.IOSTarget, func() {
-				SegmentedCell("Device", "device")
-				SegmentedCell("Simulator", "sim")
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12), native.Wrap), func() {
+			widgets.SegmentedControl(&cfg.IOSTarget, func() {
+				widgets.SegmentedCell("Device", "device")
+				widgets.SegmentedCell("Simulator", "sim")
 			})
 			if cfg.IOSTarget == "sim" {
 				name := cfg.DeviceName
 				if name == "" {
 					name = "Automatic"
 				}
-				MenuButton(MenuIcon, name, func() {
-					_ = MenuFilterQuery()
-					if MenuFilterMatches("Automatic") && MenuItem(NoIcon, "Automatic") {
+				widgets.MenuButton(widgets.MenuIcon, name, func() {
+					_ = widgets.MenuFilterQuery()
+					if widgets.MenuFilterMatches("Automatic") && widgets.MenuItem(widgets.NoIcon, "Automatic") {
 						cfg.DeviceName = ""
 					}
 					if len(deviceNames) == 0 {
-						MenuItem(NoIcon, "(no device types — is Xcode installed?)")
+						widgets.MenuItem(widgets.NoIcon, "(no device types — is Xcode installed?)")
 						return
 					}
 					for _, n := range deviceNames {
 						n := n
-						if !MenuFilterMatches(n) {
+						if !widgets.MenuFilterMatches(n) {
 							continue
 						}
-						if MenuItem(NoIcon, n) {
+						if widgets.MenuItem(widgets.NoIcon, n) {
 							cfg.DeviceName = n
 						}
 					}
@@ -270,21 +270,21 @@ func iosTargetPanel() {
 				if rt == "" {
 					rt = "Automatic"
 				}
-				MenuButton(MenuIcon, rt, func() {
-					_ = MenuFilterQuery()
-					if MenuFilterMatches("Automatic") && MenuItem(NoIcon, "Automatic") {
+				widgets.MenuButton(widgets.MenuIcon, rt, func() {
+					_ = widgets.MenuFilterQuery()
+					if widgets.MenuFilterMatches("Automatic") && widgets.MenuItem(widgets.NoIcon, "Automatic") {
 						cfg.Runtime = ""
 					}
 					if len(runtimeNames) == 0 {
-						MenuItem(NoIcon, "(no iOS runtimes installed)")
+						widgets.MenuItem(widgets.NoIcon, "(no iOS runtimes installed)")
 						return
 					}
 					for _, n := range runtimeNames {
 						n := n
-						if !MenuFilterMatches(n) {
+						if !widgets.MenuFilterMatches(n) {
 							continue
 						}
-						if MenuItem(NoIcon, n) {
+						if widgets.MenuItem(widgets.NoIcon, n) {
 							cfg.Runtime = n
 						}
 					}
@@ -292,29 +292,29 @@ func iosTargetPanel() {
 			}
 		})
 		if cfg.IOSTarget == "sim" {
-			Label("Automatic → first booted or installed Simulator.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Automatic → first booted or installed Simulator.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		} else {
-			Label("Uses the physical iPhone currently connected over USB.",
-				FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Uses the physical iPhone currently connected over USB.",
+				native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		}
 	})
 
 	const teamBlockH float32 = 40
-	Container(Attrs(Gap(4), MinHeight(teamBlockH), MaxHeight(teamBlockH), Expand), func() {
+	native.Container(native.Attrs(native.Gap(4), native.MinHeight(teamBlockH), native.MaxHeight(teamBlockH), native.Expand), func() {
 		fieldLabel("Apple Team")
 		switch {
 		case !teamsReady:
 			if cfg.TeamID != "" {
-				Label(cfg.TeamID, FontSize(12), TextColor(0, 0, 40, 1))
+				native.Label(cfg.TeamID, native.FontSize(12), native.TextColor(0, 0, 40, 1))
 			} else {
-				Label("Looking up Xcode accounts…", FontSize(12), TextColor(0, 0, 50, 1))
+				native.Label("Looking up Xcode accounts…", native.FontSize(12), native.TextColor(0, 0, 50, 1))
 			}
 		case len(teams) == 0:
-			TextInput(&cfg.TeamID)
+			widgets.TextInput(&cfg.TeamID)
 		case len(teams) == 1:
 			cfg.TeamID = teams[0].ID
-			Label(teamLabel(teams[0]), FontSize(12))
+			native.Label(teamLabel(teams[0]), native.FontSize(12))
 		default:
 			current := cfg.TeamID
 			curLabel := current
@@ -327,10 +327,10 @@ func iosTargetPanel() {
 			if curLabel == "" {
 				curLabel = "Select team…"
 			}
-			MenuButton(MenuIcon, curLabel, func() {
+			widgets.MenuButton(widgets.MenuIcon, curLabel, func() {
 				for _, t := range teams {
 					t := t
-					if MenuItem(NoIcon, teamLabel(t)) {
+					if widgets.MenuItem(widgets.NoIcon, teamLabel(t)) {
 						cfg.TeamID = t.ID
 					}
 				}
@@ -338,21 +338,21 @@ func iosTargetPanel() {
 		}
 	})
 	if teamsReady && len(teams) == 0 {
-		Label("No Xcode teams found — paste a Team ID, or sign in via Xcode → Settings → Accounts.",
-			FontSize(10), TextColor(10, 70, 40, 1))
+		native.Label("No Xcode teams found — paste a Team ID, or sign in via Xcode → Settings → Accounts.",
+			native.FontSize(10), native.TextColor(10, 70, 40, 1))
 	}
 }
 
 func androidDevicePanel(devices []ADBDevice, devsReady bool, devsErr error) {
-	Container(Attrs(Gap(6)), func() {
-		Container(Attrs(Row, CrossMid, Gap(8)), func() {
+	native.Container(native.Attrs(native.Gap(6)), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8)), func() {
 			fieldLabel("Device")
-			Filler(1)
-			if CtrlButton(NoIcon, "Refresh", !runner.IsBusy()) {
+			widgets.Filler(1)
+			if widgets.CtrlButton(widgets.NoIcon, "Refresh", !runner.IsBusy()) {
 				rescanDevices()
 			}
 		})
-		Container(Attrs(Row, CrossMid, Gap(12), Wrap), func() {
+		native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12), native.Wrap), func() {
 			current := "Select device…"
 			if cfg.Serial != "" {
 				current = cfg.Serial
@@ -365,43 +365,43 @@ func androidDevicePanel(devices []ADBDevice, devsReady bool, devsErr error) {
 			} else if len(devices) == 1 {
 				current = devices[0].Display()
 			}
-			MenuButton(MenuIcon, current, func() {
-				_ = MenuFilterQuery()
+			widgets.MenuButton(widgets.MenuIcon, current, func() {
+				_ = widgets.MenuFilterQuery()
 				if len(devices) == 0 {
-					MenuItem(NoIcon, "(no devices — check USB / enable USB debugging)")
+					widgets.MenuItem(widgets.NoIcon, "(no devices — check USB / enable USB debugging)")
 					return
 				}
-				if MenuFilterMatches("Default (only device)") && MenuItem(NoIcon, "Default (only device)") {
+				if widgets.MenuFilterMatches("Default (only device)") && widgets.MenuItem(widgets.NoIcon, "Default (only device)") {
 					cfg.Serial = ""
 				}
 				for _, d := range devices {
 					d := d
-					if !MenuFilterMatches(d.Display()) {
+					if !widgets.MenuFilterMatches(d.Display()) {
 						continue
 					}
-					if MenuItem(NoIcon, d.Display()) {
+					if widgets.MenuItem(widgets.NoIcon, d.Display()) {
 						cfg.Serial = d.Serial
 					}
 				}
 			})
-			SegmentedControl(&cfg.Arch, func() {
-				SegmentedCell("arm64", "arm64")
-				SegmentedCell("arm 32-bit", "arm")
+			widgets.SegmentedControl(&cfg.Arch, func() {
+				widgets.SegmentedCell("arm64", "arm64")
+				widgets.SegmentedCell("arm 32-bit", "arm")
 			})
 		})
 		switch {
 		case !devsReady:
-			Label("Scanning adb devices…", FontSize(10), TextColor(0, 0, 50, 1))
+			native.Label("Scanning adb devices…", native.FontSize(10), native.TextColor(0, 0, 50, 1))
 		case devsErr != nil:
-			Label(devsErr.Error(), FontSize(10), TextColor(10, 70, 40, 1))
+			native.Label(devsErr.Error(), native.FontSize(10), native.TextColor(10, 70, 40, 1))
 		case len(devices) == 0:
-			Label("No devices. Plug a phone in with USB debugging on, accept the RSA prompt, then Refresh.",
-				FontSize(10), TextColor(10, 70, 40, 1))
+			native.Label("No devices. Plug a phone in with USB debugging on, accept the RSA prompt, then Refresh.",
+				native.FontSize(10), native.TextColor(10, 70, 40, 1))
 		default:
 			for _, d := range devices {
 				if d.State == "unauthorized" {
-					Label("A device is unauthorized — accept the USB-debugging prompt on its screen.",
-						FontSize(10), TextColor(10, 70, 40, 1))
+					native.Label("A device is unauthorized — accept the USB-debugging prompt on its screen.",
+						native.FontSize(10), native.TextColor(10, 70, 40, 1))
 					break
 				}
 			}
@@ -410,7 +410,7 @@ func androidDevicePanel(devices []ADBDevice, devsReady bool, devsErr error) {
 }
 
 func fieldLabel(s string) {
-	Label(s, FontSize(11), FontWeight(WeightBold), TextColor(220, 15, 30, 1))
+	native.Label(s, native.FontSize(11), native.FontWeight(native.WeightBold), native.TextColor(220, 15, 30, 1))
 }
 
 // packageDirOf resolves cfg.Package to an absolute package directory.
@@ -452,7 +452,7 @@ func iconBrowseStart(pkgDir, iconPath string) string {
 }
 
 func wakeUI() {
-	RequestNextFrame()
+	native.RequestNextFrame()
 }
 
 func persistAndRun() {
@@ -463,7 +463,7 @@ func persistAndRun() {
 	pkg := strings.TrimSpace(cfg.Package)
 	if pkg == "" {
 		runner.appendf("pick a package first")
-		RequestNextFrame()
+		native.RequestNextFrame()
 		return
 	}
 	pkgDir := pkg
@@ -472,13 +472,13 @@ func persistAndRun() {
 	}
 	if st, err := os.Stat(pkgDir); err != nil || !st.IsDir() {
 		runner.appendf("package path not found: %s", pkgDir)
-		RequestNextFrame()
+		native.RequestNextFrame()
 		return
 	}
 
 	if cfg.Platform == platformIOS && cfg.IOSTarget == "device" && strings.TrimSpace(cfg.TeamID) == "" {
 		runner.appendf("Team ID required for device builds (Xcode → Settings → Accounts)")
-		RequestNextFrame()
+		native.RequestNextFrame()
 		return
 	}
 	if strings.TrimSpace(cfg.AppName) == "" {
@@ -487,7 +487,7 @@ func persistAndRun() {
 
 	if err := runner.Start(pkgDir, cfg); err != nil {
 		runner.appendf("%v", err)
-		RequestNextFrame()
+		native.RequestNextFrame()
 	}
 }
 
@@ -503,5 +503,5 @@ func grabScreencap() {
 	} else {
 		runner.appendf("screencap: %s", out)
 	}
-	RequestNextFrame()
+	native.RequestNextFrame()
 }

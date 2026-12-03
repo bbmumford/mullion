@@ -219,7 +219,9 @@ func parseFaceFile(fpath string, index int) (*Font, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer osFile.Close()
+	defer func() {
+		_ = osFile.Close()
+	}()
 	loaders, err := opentype.NewLoaders(osFile)
 	if err != nil {
 		return nil, err
@@ -587,7 +589,9 @@ func readFaceCmap(fpath string, index int) (cmap font.Cmap) {
 	if err != nil {
 		return nil
 	}
-	defer file.Close()
+	defer func() {
+		_ = file.Close()
+	}()
 
 	loaders, err := opentype.NewLoaders(file)
 	if err != nil || index < 0 || index >= len(loaders) {
@@ -776,7 +780,9 @@ func describeFontFile(fpath string) []describedFace {
 		}
 		return nil
 	}
-	defer ffile.Close()
+	defer func() {
+		_ = ffile.Close()
+	}()
 
 	loaders, err := opentype.NewLoaders(ffile)
 	if err != nil {
@@ -902,7 +908,7 @@ func UseFontsDirectories(dirpaths ...string) {
 		batch = batch[:0]
 	}
 	for _, dirpath := range dirpaths {
-		filepath.WalkDir(dirpath, func(path string, entry fs.DirEntry, err error) error {
+		_ = filepath.WalkDir(dirpath, func(path string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				if LOG_FONTS {
 					fmt.Println(err)
@@ -958,7 +964,7 @@ func backgroundSystemFontScan() {
 	}
 
 	for _, dirpath := range dirs {
-		filepath.WalkDir(dirpath, func(path string, entry fs.DirEntry, err error) error {
+		_ = filepath.WalkDir(dirpath, func(path string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				if LOG_FONTS {
 					fmt.Println(err)

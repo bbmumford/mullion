@@ -18,8 +18,6 @@ import (
 
 	"github.com/bbmumford/mullion/native"
 	g "go.hasen.dev/generic"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 // Each UI owns one focused input state. It resets when focus arrives
@@ -61,7 +59,7 @@ type _TextInputState struct {
 }
 
 func activeTextInput() *_TextInputState {
-	return LocalState[_TextInputState]("widgets.text-input")
+	return native.LocalState[_TextInputState]("widgets.text-input")
 }
 
 type caretAffinity byte
@@ -85,7 +83,7 @@ const (
 // index once). Motion, deletion, click mapping, and caret drawing all
 // share this vocabulary, which is what keeps the caret out of the
 // middle of ligatures, combining sequences, and ZWJ emoji.
-func clusterBounds(shaped ShapedText) []int {
+func clusterBounds(shaped native.ShapedText) []int {
 	bounds := make([]int, 0, len(shaped.Runes)+1)
 	for li := range shaped.Lines {
 		line := &shaped.Lines[li]
@@ -109,7 +107,7 @@ func clusterBounds(shaped ShapedText) []int {
 	return slices.Compact(bounds)
 }
 
-func lineStarts(shaped ShapedText) []int {
+func lineStarts(shaped native.ShapedText) []int {
 	starts := make([]int, 0, max(1, len(shaped.Lines)))
 	if len(shaped.Lines) == 0 {
 		return []int{0}
@@ -156,23 +154,23 @@ func lineStarts(shaped ShapedText) []int {
 // cursor that lands inside a multi-rune cluster anyway (stale state,
 // external SetCursor) draws at the cluster's start — never the old
 // fall-through to end of line.
-func computeCursorPos(cursor int, text ShapedText) Vec2 {
+func computeCursorPos(cursor int, text native.ShapedText) native.Vec2 {
 	return computeCursorPosWithAffinity(cursor, text, caretAffinityDefault)
 }
 
-func computeCursorPosWithAffinity(cursor int, text ShapedText, affinity caretAffinity) Vec2 {
+func computeCursorPosWithAffinity(cursor int, text native.ShapedText, affinity caretAffinity) native.Vec2 {
 	starts := lineStarts(text)
 	if affinity == caretAffinityPreviousLine {
 		for i, start := range starts {
 			if i > 0 && cursor == start && start <= len(text.Runes) && text.Runes[start-1] != '\n' {
-				return Vec2{text.Lines[i-1].Width, lineTop(i-1, text)}
+				return native.Vec2{text.Lines[i-1].Width, lineTop(i-1, text)}
 			}
 		}
 	}
 
 	for i, start := range starts {
 		if cursor == start {
-			return Vec2{0, lineTop(i, text)}
+			return native.Vec2{0, lineTop(i, text)}
 		}
 	}
 
@@ -181,12 +179,12 @@ func computeCursorPosWithAffinity(cursor int, text ShapedText, affinity caretAff
 			return starts[i] > cursor
 		}) - 1
 		if i >= 0 && i < len(text.Lines) {
-			return Vec2{text.Lines[i].Width, lineTop(i, text)}
+			return native.Vec2{text.Lines[i].Width, lineTop(i, text)}
 		}
 	}
 
 	var x, y float32
-	var endPos, bestPos Vec2
+	var endPos, bestPos native.Vec2
 	best := -1
 	for idx := range text.Lines {
 		line := &text.Lines[idx]
@@ -197,8 +195,8 @@ func computeCursorPosWithAffinity(cursor int, text ShapedText, affinity caretAff
 				g := &segment.Glyphs[gi]
 				if c := int(g.Cluster); c <= cursor && c > best {
 					best = c
-					bestPos = Vec2{x, y}
-					if segment.Dir == RTL {
+					bestPos = native.Vec2{x, y}
+					if segment.Dir == native.RTL {
 						// the caret sits to the right of an RTL character
 						bestPos[0] += g.XAdvance
 					}
@@ -206,7 +204,7 @@ func computeCursorPosWithAffinity(cursor int, text ShapedText, affinity caretAff
 				x += g.XAdvance
 			}
 		}
-		endPos = Vec2{x, y}
+		endPos = native.Vec2{x, y}
 		if idx < len(text.Lines)-1 {
 			y += line.Height
 		}
@@ -217,10 +215,10 @@ func computeCursorPosWithAffinity(cursor int, text ShapedText, affinity caretAff
 	if best >= 0 {
 		return bestPos
 	}
-	return Vec2{}
+	return native.Vec2{}
 }
 
-func isSoftWrapStart(cursor int, shaped ShapedText) bool {
+func isSoftWrapStart(cursor int, shaped native.ShapedText) bool {
 	if cursor <= 0 || cursor > len(shaped.Runes) || shaped.Runes[cursor-1] == '\n' {
 		return false
 	}
@@ -232,7 +230,7 @@ func isSoftWrapStart(cursor int, shaped ShapedText) bool {
 	return false
 }
 
-func previousLineStartForSoftWrapStart(cursor int, shaped ShapedText) (int, bool) {
+func previousLineStartForSoftWrapStart(cursor int, shaped native.ShapedText) (int, bool) {
 	if !isSoftWrapStart(cursor, shaped) {
 		return 0, false
 	}
@@ -245,7 +243,7 @@ func previousLineStartForSoftWrapStart(cursor int, shaped ShapedText) (int, bool
 	return 0, false
 }
 
-func lineAtY(y float32, shaped ShapedText) (line *ShapedTextLine, lineTop float32, lineIndex int) {
+func lineAtY(y float32, shaped native.ShapedText) (line *native.ShapedTextLine, lineTop float32, lineIndex int) {
 	if len(shaped.Lines) == 0 {
 		return nil, 0, 0
 	}
@@ -262,7 +260,7 @@ func lineAtY(y float32, shaped ShapedText) (line *ShapedTextLine, lineTop float3
 	return line, lineTop, lineIndex
 }
 
-func lineTop(index int, shaped ShapedText) float32 {
+func lineTop(index int, shaped native.ShapedText) float32 {
 	index = min(max(index, 0), len(shaped.Lines)-1)
 	var y float32
 	for i := 0; i < index; i++ {
@@ -271,7 +269,7 @@ func lineTop(index int, shaped ShapedText) float32 {
 	return y
 }
 
-func visualLineIndexForCursor(cursor int, shaped ShapedText) int {
+func visualLineIndexForCursor(cursor int, shaped native.ShapedText) int {
 	starts := lineStarts(shaped)
 	cursor = min(max(cursor, 0), len(shaped.Runes))
 	i := sort.Search(len(starts), func(i int) bool {
@@ -280,7 +278,7 @@ func visualLineIndexForCursor(cursor int, shaped ShapedText) int {
 	return min(max(i, 0), len(shaped.Lines)-1)
 }
 
-func computeCursorIndexInText(pos Vec2, shaped ShapedText) int {
+func computeCursorIndexInText(pos native.Vec2, shaped native.ShapedText) int {
 	if len(shaped.Runes) == 0 {
 		return 0
 	}
@@ -310,7 +308,7 @@ func computeCursorIndexInText(pos Vec2, shaped ShapedText) int {
 	// for a multi-rune cluster (ligature, combining sequence, ZWJ emoji)
 	// cluster+1 would be a mid-cluster index no caret should rest on.
 	bounds := clusterBounds(shaped)
-	after := func(g *Glyph) int {
+	after := func(g *native.Glyph) int {
 		i := sort.SearchInts(bounds, int(g.Cluster)+1)
 		if i == len(bounds) {
 			return len(shaped.Runes)
@@ -318,7 +316,7 @@ func computeCursorIndexInText(pos Vec2, shaped ShapedText) int {
 		return bounds[i]
 	}
 	var x float32
-	var glyph *Glyph
+	var glyph *native.Glyph
 	for segmentIndex := range line.Segments {
 		segment := &line.Segments[segmentIndex]
 		for glyphIndex := range segment.Glyphs {
@@ -330,13 +328,13 @@ func computeCursorIndexInText(pos Vec2, shaped ShapedText) int {
 				// mouse pointer is inside this glyph; let's figure out which side it is
 				leftSide := x+(glyph.XAdvance/2) > pos[0]
 				switch segment.Dir {
-				case LTR:
+				case native.LTR:
 					if leftSide {
 						return int(glyph.Cluster)
 					} else {
 						return after(glyph)
 					}
-				case RTL:
+				case native.RTL:
 					if leftSide {
 						return after(glyph)
 					} else {
@@ -356,9 +354,9 @@ func computeCursorIndexInText(pos Vec2, shaped ShapedText) int {
 
 // ComputeCursorIndex maps a mouse position in a content rect to a rune index
 // in shaped text, accounting for scroll offset.
-func ComputeCursorIndex(contentRect Rect, pos Vec2, scroll Vec2, shaped ShapedText) int {
+func ComputeCursorIndex(contentRect native.Rect, pos native.Vec2, scroll native.Vec2, shaped native.ShapedText) int {
 	// for now just a linear scan
-	pos = Vec2Sub(pos, contentRect.Origin)
+	pos = native.Vec2Sub(pos, contentRect.Origin)
 
 	// "clamp" position to the edges of the box if outside so we don't worry
 	// about edge cases
@@ -367,12 +365,12 @@ func ComputeCursorIndex(contentRect Rect, pos Vec2, scroll Vec2, shaped ShapedTe
 
 	// the box shows the text shifted left by the scroll offset; map the
 	// clamped viewport point into text coordinates
-	pos = Vec2Add(pos, scroll)
+	pos = native.Vec2Add(pos, scroll)
 
 	return computeCursorIndexInText(pos, shaped)
 }
 
-func verticalMoveTarget(cursor int, op _EditOp, goalX float32, shaped ShapedText) int {
+func verticalMoveTarget(cursor int, op _EditOp, goalX float32, shaped native.ShapedText) int {
 	if len(shaped.Lines) == 0 {
 		return 0
 	}
@@ -394,26 +392,26 @@ func verticalMoveTarget(cursor int, op _EditOp, goalX float32, shaped ShapedText
 		return cursor
 	}
 
-	target := Vec2{goalX, lineTop(targetLine, shaped) + shaped.Lines[targetLine].Height/2}
+	target := native.Vec2{goalX, lineTop(targetLine, shaped) + shaped.Lines[targetLine].Height/2}
 	return computeCursorIndexInText(target, shaped)
 }
 
-func textInputShapedText(buf string, attrs TextStyleAttrs, masked bool, maxWidth float32) ShapedText {
+func textInputShapedText(buf string, attrs native.TextStyleAttrs, masked bool, maxWidth float32) native.ShapedText {
 	if masked {
 		buf = strings.Repeat("•", utf8.RuneCountInString(buf))
 	}
-	return ShapeTextMax(buf, attrs, maxWidth)
+	return native.ShapeTextMax(buf, attrs, maxWidth)
 }
 
 // shapedContentSize is the scrollable extent of shaped text — the widest
 // line and the stacked line heights. Used to clamp the ti-scroll hook
 // during the build, before layout resolves origins, so the caret float
 // and ShapedTextLayout agree on the offset.
-func shapedContentSize(shaped ShapedText, fallbackLineHeight float32) Vec2 {
+func shapedContentSize(shaped native.ShapedText, fallbackLineHeight float32) native.Vec2 {
 	if len(shaped.Lines) == 0 {
-		return Vec2{}
+		return native.Vec2{}
 	}
-	var size Vec2
+	var size native.Vec2
 	for _, line := range shaped.Lines {
 		size[0] = max(size[0], line.Width)
 		h := line.Height
@@ -458,7 +456,7 @@ func normalizedCompositionRange(sel [2]int, compLen int) (int, int) {
 	return from, to
 }
 
-func textSpanRects(shaped ShapedText, from int, to int, height float32) []Rect {
+func textSpanRects(shaped native.ShapedText, from int, to int, height float32) []native.Rect {
 	from = min(max(from, 0), len(shaped.Runes))
 	to = min(max(to, 0), len(shaped.Runes))
 	if from > to {
@@ -469,7 +467,7 @@ func textSpanRects(shaped ShapedText, from int, to int, height float32) []Rect {
 	}
 
 	starts := lineStarts(shaped)
-	var rects []Rect
+	var rects []native.Rect
 	for i := range shaped.Lines {
 		lineStart := 0
 		if i < len(starts) {
@@ -499,9 +497,9 @@ func textSpanRects(shaped ShapedText, from int, to int, height float32) []Rect {
 		if endX == startX {
 			endX = startX + 1
 		}
-		rects = append(rects, Rect{
-			Origin: Vec2{startX, lineTop(i, shaped)},
-			Size:   Vec2{endX - startX, height},
+		rects = append(rects, native.Rect{
+			Origin: native.Vec2{startX, lineTop(i, shaped)},
+			Size:   native.Vec2{endX - startX, height},
 		})
 	}
 	return rects
@@ -512,20 +510,20 @@ func textSpanRects(shaped ShapedText, from int, to int, height float32) []Rect {
 // spans: at an LTR→RTL boundary (e.g. Japanese composition before Arabic)
 // caret-to-caret geometry bridges across the RTL run and underlines text that
 // is not part of the composition.
-func drawTextInputUnderline(shaped ShapedText, textSize float32, scroll Vec2, from int, to int, height float32, color Vec4) {
+func drawTextInputUnderline(shaped native.ShapedText, textSize float32, scroll native.Vec2, from int, to int, height float32, color native.Vec4) {
 	for _, r := range mergeAdjacentRects(glyphBoxesForClusters(shaped, from, to, height)) {
-		pos := Vec2{r.Origin[0] - scroll[0], r.Origin[1] + textSize + 1 - scroll[1]}
-		Element(Attrs(NoAnimate, FloatVec(pos), FixSize(r.Size[0], height), BackgroundVec(color)))
+		pos := native.Vec2{r.Origin[0] - scroll[0], r.Origin[1] + textSize + 1 - scroll[1]}
+		native.Element(native.Attrs(native.NoAnimate, native.FloatVec(pos), native.FixSize(r.Size[0], height), native.BackgroundVec(color)))
 	}
 }
 
 // mergeAdjacentRects coalesces left-to-right neighbor boxes on the same line
 // so a multi-glyph preedit still draws as one continuous underline.
-func mergeAdjacentRects(rects []Rect) []Rect {
+func mergeAdjacentRects(rects []native.Rect) []native.Rect {
 	if len(rects) == 0 {
 		return nil
 	}
-	out := make([]Rect, 0, len(rects))
+	out := make([]native.Rect, 0, len(rects))
 	cur := rects[0]
 	for _, r := range rects[1:] {
 		sameLine := r.Origin[1] == cur.Origin[1]
@@ -550,8 +548,8 @@ func mergeAdjacentRects(rects []Rect) []Rect {
 }
 
 type glyphBoxDir struct {
-	Rect
-	Dir     Direction
+	native.Rect
+	Dir     native.Direction
 	Cluster int
 }
 
@@ -559,13 +557,13 @@ type glyphBoxDir struct {
 // cluster falls in [from, to). Unlike textSpanRects (caret-to-caret),
 // this follows visual glyph order — so at LTR/RTL boundaries it paints
 // the character being stepped over, not a bridge across the run.
-func glyphBoxesForClusters(shaped ShapedText, from, to int, height float32) []Rect {
+func glyphBoxesForClusters(shaped native.ShapedText, from, to int, height float32) []native.Rect {
 	from = min(max(from, 0), len(shaped.Runes))
 	to = min(max(to, 0), len(shaped.Runes))
 	if from >= to || len(shaped.Lines) == 0 {
 		return nil
 	}
-	var rects []Rect
+	var rects []native.Rect
 	var y float32
 	for li := range shaped.Lines {
 		line := &shaped.Lines[li]
@@ -580,9 +578,9 @@ func glyphBoxesForClusters(shaped ShapedText, from, to int, height float32) []Re
 				g := &seg.Glyphs[gi]
 				c := int(g.Cluster)
 				if c >= from && c < to {
-					rects = append(rects, Rect{
-						Origin: Vec2{x, y},
-						Size:   Vec2{g.XAdvance, h},
+					rects = append(rects, native.Rect{
+						Origin: native.Vec2{x, y},
+						Size:   native.Vec2{g.XAdvance, h},
 					})
 				}
 				x += g.XAdvance
@@ -593,7 +591,7 @@ func glyphBoxesForClusters(shaped ShapedText, from, to int, height float32) []Re
 	return rects
 }
 
-func lineGlyphBoxes(shaped ShapedText, line *ShapedTextLine, lineY, height float32) []glyphBoxDir {
+func lineGlyphBoxes(shaped native.ShapedText, line *native.ShapedTextLine, lineY, height float32) []glyphBoxDir {
 	h := height
 	if h <= 0 {
 		h = line.Height
@@ -605,7 +603,7 @@ func lineGlyphBoxes(shaped ShapedText, line *ShapedTextLine, lineY, height float
 		for gi := range seg.Glyphs {
 			g := &seg.Glyphs[gi]
 			boxes = append(boxes, glyphBoxDir{
-				Rect:    Rect{Origin: Vec2{x, lineY}, Size: Vec2{g.XAdvance, h}},
+				Rect:    native.Rect{Origin: native.Vec2{x, lineY}, Size: native.Vec2{g.XAdvance, h}},
 				Dir:     seg.Dir,
 				Cluster: int(g.Cluster),
 			})
@@ -615,7 +613,7 @@ func lineGlyphBoxes(shaped ShapedText, line *ShapedTextLine, lineY, height float
 	return boxes
 }
 
-func isSpaceCluster(shaped ShapedText, cluster int) bool {
+func isSpaceCluster(shaped native.ShapedText, cluster int) bool {
 	if cluster < 0 || cluster >= len(shaped.Runes) {
 		return true
 	}
@@ -626,7 +624,7 @@ func isSpaceCluster(shaped ShapedText, cluster int) bool {
 // visualStrongNeighborsAtCaret finds the nearest non-space glyphs left
 // and right of the caret (by glyph center), so a space between "hey" and
 // Arabic still counts as an LTR↔RTL boundary. ok is false at line ends.
-func visualStrongNeighborsAtCaret(shaped ShapedText, caret Vec2, lineHeight float32) (left, right glyphBoxDir, ok bool) {
+func visualStrongNeighborsAtCaret(shaped native.ShapedText, caret native.Vec2, lineHeight float32) (left, right glyphBoxDir, ok bool) {
 	if len(shaped.Lines) == 0 {
 		return glyphBoxDir{}, glyphBoxDir{}, false
 	}
@@ -673,7 +671,7 @@ func visualStrongNeighborsAtCaret(shaped ShapedText, caret Vec2, lineHeight floa
 
 // caretAtDirBoundary is true when the nearest non-space glyphs flanking
 // the caret belong to different segment directions (LTR vs RTL).
-func caretAtDirBoundary(shaped ShapedText, caret Vec2, lineHeight float32) bool {
+func caretAtDirBoundary(shaped native.ShapedText, caret native.Vec2, lineHeight float32) bool {
 	left, right, ok := visualStrongNeighborsAtCaret(shaped, caret, lineHeight)
 	if !ok {
 		return false
@@ -681,16 +679,16 @@ func caretAtDirBoundary(shaped ShapedText, caret Vec2, lineHeight float32) bool 
 	return left.Dir != right.Dir
 }
 
-func drawTextInputGlyphHighlight(shaped ShapedText, scroll Vec2, from, to int, height float32, color Vec4) {
+func drawTextInputGlyphHighlight(shaped native.ShapedText, scroll native.Vec2, from, to int, height float32, color native.Vec4) {
 	for _, r := range glyphBoxesForClusters(shaped, from, to, height) {
-		pos := Vec2{r.Origin[0] - scroll[0], r.Origin[1] - scroll[1]}
-		Element(Attrs(NoAnimate, FloatVec(pos), FixSize(r.Size[0], r.Size[1]), BackgroundVec(color)))
+		pos := native.Vec2{r.Origin[0] - scroll[0], r.Origin[1] - scroll[1]}
+		native.Element(native.Attrs(native.NoAnimate, native.FloatVec(pos), native.FixSize(r.Size[0], r.Size[1]), native.BackgroundVec(color)))
 	}
 }
 
-func drawGhostCaret(pos Vec2, scroll Vec2, height float32, color Vec4) {
-	p := Vec2{pos[0] - scroll[0], pos[1] - scroll[1]}
-	Element(Attrs(NoAnimate, FloatVec(p), FixSize(1, height), BackgroundVec(color)))
+func drawGhostCaret(pos native.Vec2, scroll native.Vec2, height float32, color native.Vec4) {
+	p := native.Vec2{pos[0] - scroll[0], pos[1] - scroll[1]}
+	native.Element(native.Attrs(native.NoAnimate, native.FloatVec(p), native.FixSize(1, height), native.BackgroundVec(color)))
 }
 
 // drawCaretMotionPreview shows where the arrival-side arrow would go
@@ -701,7 +699,7 @@ func drawGhostCaret(pos Vec2, scroll Vec2, height float32, color Vec4) {
 // Show when the caret is already on a dir boundary OR the next stop in
 // the arrival direction would land on one — otherwise the Right that
 // exits an RTL run (from one stop inside) never gets a warning.
-func drawCaretMotionPreview(tl textLayout, cursor int, scroll Vec2, lineHeight float32, caretHeight float32, affinity caretAffinity, side caretMotionSide, caretAlpha float32, caretColor, selectionColor Vec4) {
+func drawCaretMotionPreview(tl textLayout, cursor int, scroll native.Vec2, lineHeight float32, caretHeight float32, affinity caretAffinity, side caretMotionSide, caretAlpha float32, caretColor, selectionColor native.Vec4) {
 	if side == caretMotionNone || caretAlpha <= 0 {
 		return
 	}
@@ -744,9 +742,9 @@ func drawCaretMotionPreview(tl textLayout, cursor int, scroll Vec2, lineHeight f
 
 // EditorSetCursor moves the caret to cursor (collapsing any selection) in the
 // text input identified by editorId, but only while that input has focus.
-func EditorSetCursor(editorId ContainerId, cursor int) {
+func EditorSetCursor(editorId native.ContainerId, cursor int) {
 	activeInput := activeTextInput()
-	if IdHasFocus(editorId) {
+	if native.IdHasFocus(editorId) {
 		activeInput.cursor = cursor
 		activeInput.anchor = cursor
 		activeInput.preferPrevLineCaret = false
@@ -758,9 +756,9 @@ func EditorSetCursor(editorId ContainerId, cursor int) {
 // EditorSetSelection selects the rune range from anchor to cursor in the text
 // input identified by editorId, but only while that input has focus. Both
 // positions must be valid rune offsets in the input's current buffer.
-func EditorSetSelection(editorId ContainerId, anchor, cursor int) {
+func EditorSetSelection(editorId native.ContainerId, anchor, cursor int) {
 	activeInput := activeTextInput()
-	if IdHasFocus(editorId) {
+	if native.IdHasFocus(editorId) {
 		activeInput.anchor = anchor
 		activeInput.cursor = cursor
 		activeInput.preferPrevLineCaret = false
@@ -798,9 +796,9 @@ func CtrlTextInput(buf *string) {
 // TextInputAttrs configures TextInputExt default chrome + editing. For custom
 // field chrome use ProcessTextInput + DrawTextInputPlain with TextInputConfig.
 type TextInputAttrs struct {
-	FontSize float32 // text size; also drives default padding and row height
-	Padding  Vec4    // inner padding around the text
-	MinWidth float32 // minimum box width; 0 uses a default (about 10em)
+	FontSize float32     // text size; also drives default padding and row height
+	Padding  native.Vec4 // inner padding around the text
+	MinWidth float32     // minimum box width; 0 uses a default (about 10em)
 	// MaxWidth caps the box width; 0 means unconstrained (subject to Fill).
 	MaxWidth float32
 
@@ -845,7 +843,7 @@ type TextInputAttrs struct {
 
 	// Accent overrides the focused border color. Zero uses the scheme focus color.
 	// ProcessTextInput does not use it.
-	Accent Vec4
+	Accent native.Vec4
 }
 
 // TextInputConfig is the edit/layout/paint configuration for ProcessTextInput
@@ -854,7 +852,7 @@ type TextInputAttrs struct {
 // (v1 contract: field padding = text geometry padding).
 type TextInputConfig struct {
 	FontSize   float32
-	Padding    Vec4
+	Padding    native.Vec4
 	MinWidth   float32
 	MaxWidth   float32
 	FixedWidth bool
@@ -876,13 +874,13 @@ type TextInputConfig struct {
 	// dark caret).
 	// LiteralColors makes all supplied colors literal, including transparent zeros.
 	LiteralColors  bool
-	TextColor      Vec4
-	SelectionColor Vec4
-	CaretColor     Vec4
+	TextColor      native.Vec4
+	SelectionColor native.Vec4
+	CaretColor     native.Vec4
 
 	// PlaceholderColor tints the placeholder; zero derives it from TextColor
 	// at a reduced alpha.
-	PlaceholderColor Vec4
+	PlaceholderColor native.Vec4
 }
 
 // TextInputConfigFromAttrs maps default attrs to a config (drops Accent).
@@ -905,19 +903,19 @@ func TextInputConfigFromAttrs(attrs TextInputAttrs) TextInputConfig {
 
 func (c TextInputConfig) withDefaults() TextInputConfig {
 	if c.FontSize == 0 {
-		c.FontSize = DefaultTextSize
+		c.FontSize = native.DefaultTextSize
 	}
-	if c.Padding == (Vec4{}) {
-		c.Padding = N4(c.FontSize / 2)
+	if c.Padding == (native.Vec4{}) {
+		c.Padding = native.N4(c.FontSize / 2)
 	}
-	if !c.LiteralColors && c.TextColor == (Vec4{}) {
-		c.TextColor = Vec4{0, 0, 0, 1}
+	if !c.LiteralColors && c.TextColor == (native.Vec4{}) {
+		c.TextColor = native.Vec4{0, 0, 0, 1}
 	}
-	if !c.LiteralColors && c.CaretColor == (Vec4{}) {
-		c.CaretColor = Vec4{0, 0, 30, 1}
+	if !c.LiteralColors && c.CaretColor == (native.Vec4{}) {
+		c.CaretColor = native.Vec4{0, 0, 30, 1}
 	}
-	if !c.LiteralColors && c.SelectionColor == (Vec4{}) {
-		c.SelectionColor = SelectionColor
+	if !c.LiteralColors && c.SelectionColor == (native.Vec4{}) {
+		c.SelectionColor = native.SelectionColor
 	}
 	return c
 }
@@ -927,7 +925,7 @@ func (c TextInputConfig) withDefaults() TextInputConfig {
 // (always start from unscaled attrs; do not feed the result back into this).
 func (c TextInputConfig) withComfort() TextInputConfig {
 	c = c.withDefaults()
-	s := ComfortScale()
+	s := native.ComfortScale()
 	c.FontSize *= s
 	c.Padding[0] *= s
 	c.Padding[1] *= s
@@ -939,8 +937,8 @@ func (c TextInputConfig) withComfort() TextInputConfig {
 // textInputPlaceholderColor resolves the placeholder ink: explicit
 // PlaceholderColor when set, else TextColor at a dimmed alpha (the
 // ::placeholder convention of a faded text color).
-func textInputPlaceholderColor(cfg TextInputConfig) Vec4 {
-	if cfg.LiteralColors || cfg.PlaceholderColor != (Vec4{}) {
+func textInputPlaceholderColor(cfg TextInputConfig) native.Vec4 {
+	if cfg.LiteralColors || cfg.PlaceholderColor != (native.Vec4{}) {
 		return cfg.PlaceholderColor
 	}
 	c := cfg.TextColor
@@ -955,17 +953,17 @@ type TextInputState struct {
 	HasFocus, ReceivedFocus bool
 	Hovered, Active         bool
 	Composing               bool
-	Local                   Vec2
+	Local                   native.Vec2
 
 	Cursor, Anchor int
 	SelFrom, SelTo int
 
-	Scroll     Vec2
+	Scroll     native.Vec2
 	BlinkAlpha float32
 	FocusedAt  time.Time
 
-	ContentSize Vec2
-	CaretPos    Vec2 // text-space caret (before outer pad / scroll)
+	ContentSize native.Vec2
+	CaretPos    native.Vec2 // text-space caret (before outer pad / scroll)
 
 	CompositionFrom, CompositionTo       int
 	CompositionSelFrom, CompositionSelTo int
@@ -975,21 +973,21 @@ type TextInputState struct {
 	availW      float32
 	availH      float32
 	lineHeight  float32
-	textAttrs   TextStyleAttrs
+	textAttrs   native.TextStyleAttrs
 	dragging    bool
 	wrap        bool
 	cfg         TextInputConfig
-	contentRect Rect
+	contentRect native.Rect
 	// FieldSize is the outer field's resolved size (for chrome floats).
-	FieldSize Vec2
+	FieldSize native.Vec2
 }
 
 // DefaultTextInputAttrs returns the attributes for a standard single-line text
 // field: one line, default font size and padding. The field fills leftover
 // parent space unless FixedWidth is set later.
 func DefaultTextInputAttrs() (out TextInputAttrs) {
-	out.FontSize = DefaultTextSize
-	out.Padding = N4(out.FontSize / 2)
+	out.FontSize = native.DefaultTextSize
+	out.Padding = native.N4(out.FontSize / 2)
 	out.MaxLines = 1
 	out.Depth = 1
 	return out
@@ -1001,7 +999,7 @@ func DefaultTextInputAttrs() (out TextInputAttrs) {
 func CtrlTextInputAttrs() (out TextInputAttrs) {
 	out = DefaultTextInputAttrs()
 	out.FontSize = ButtonCtrlSize
-	out.Padding = N4(out.FontSize / 2 * 0.8)
+	out.Padding = native.N4(out.FontSize / 2 * 0.8)
 	out.Depth = 0.5
 	return out
 }
@@ -1075,7 +1073,7 @@ func enforceMaxLines(e _EditState, text string, maxLines int) string {
 // ProcessTextInput + DrawTextInputPlain.
 func TextInputExt(buf *string, attrs TextInputAttrs) {
 	focus := CurrentColorScheme.FocusRing
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		focus = attrs.Accent
 	}
 	TextInputStyled(buf, attrs, CurrentColorScheme.TextInput, focus)
@@ -1091,23 +1089,23 @@ func TextInputConfigWithStyle(cfg TextInputConfig, style TextInputStyle) TextInp
 
 // TextInputStyled renders a field with explicit colors. Accent is ignored.
 // TextArea, PasswordInput, and CtrlTextInput use the same renderer through their attrs.
-func TextInputStyled(buf *string, attrs TextInputAttrs, style TextInputStyle, focusRing Vec4) {
+func TextInputStyled(buf *string, attrs TextInputAttrs, style TextInputStyle, focusRing native.Vec4) {
 	// Unscaled attrs for ProcessTextInput (withComfort inside once).
 	// Sized chrome uses a comfort copy so the outer box matches the field.
 	raw := TextInputConfigWithStyle(TextInputConfigFromAttrs(attrs), style)
 	cfg := raw.withComfort()
 
 	// Default field chrome: sizing, fill, border, and background.
-	padSize := PadSize(cfg.Padding)
+	padSize := native.PadSize(cfg.Padding)
 	lineHeight := cfg.FontSize
 	displayText := *buf
 	if displayText == "" {
 		displayText = cfg.Placeholder
 	}
-	if (!cfg.Masked || *buf == "") && strings.ContainsRune(displayText, RubyAnchor) {
-		textStyle := DefaultTextStyle()
+	if (!cfg.Masked || *buf == "") && strings.ContainsRune(displayText, native.RubyAnchor) {
+		textStyle := native.DefaultTextStyle()
 		textStyle.FontSize = cfg.FontSize
-		lineHeight += ShapeText(displayText, textStyle).RubyHeight()
+		lineHeight += native.ShapeText(displayText, textStyle).RubyHeight()
 	}
 	rows := textInputConfigRows(cfg)
 	minW := padSize[0] + cfg.FontSize*10
@@ -1119,45 +1117,45 @@ func TextInputStyled(buf *string, attrs TextInputAttrs, style TextInputStyle, fo
 	if cfg.FixedWidth {
 		maxW = minW
 	}
-	minSize := Vec2{minW, boxH}
-	parent := GetAttrs()
+	minSize := native.Vec2{minW, boxH}
+	parent := native.GetAttrs()
 	// The field has a one-pixel state border and an optional inset scaled by Depth.
-	Container(Attrs(
-		Focusable,
-		Corners(4),
-		BackgroundVec(style.Background),
-		PadVec(cfg.Padding),
-		MinSizeVec(minSize),
-		MaxSizeVec(Vec2{maxW, boxH}),
-		Clip,
-		BorderWidth(1),
-		BorderColorVec(style.Border),
+	native.Container(native.Attrs(
+		native.Focusable,
+		native.Corners(4),
+		native.BackgroundVec(style.Background),
+		native.PadVec(cfg.Padding),
+		native.MinSizeVec(minSize),
+		native.MaxSizeVec(native.Vec2{maxW, boxH}),
+		native.Clip,
+		native.BorderWidth(1),
+		native.BorderColorVec(style.Border),
 	), func() {
 		if !cfg.FixedWidth && cfg.MaxWidth == 0 {
-			ModAttrs(Expand)
+			native.ModAttrs(native.Expand)
 			if parent.Row {
-				ModAttrs(Grow(1))
+				native.ModAttrs(native.Grow(1))
 			}
 		}
 		st := ProcessTextInput(buf, raw)
-		NextAccessRole("text")
-		NextAccessEditable(true, cfg.Wrap || cfg.MaxLines != 1)
-		NextAccessProtected(attrs.Masked)
+		native.NextAccessRole("text")
+		native.NextAccessEditable(true, cfg.Wrap || cfg.MaxLines != 1)
+		native.NextAccessProtected(attrs.Masked)
 		if !attrs.Masked {
-			NextAccessValue(*buf)
+			native.NextAccessValue(*buf)
 		} else {
-			NextAccessValue("")
+			native.NextAccessValue("")
 		}
-		AssignAccess()
+		native.AssignAccess()
 		if st.HasFocus {
-			ModAttrs(BorderColorVec(focusRing))
+			native.ModAttrs(native.BorderColorVec(focusRing))
 		} else if st.Hovered {
-			ModAttrs(BorderColorVec(style.HoveredBorder))
+			native.ModAttrs(native.BorderColorVec(style.HoveredBorder))
 		} else {
-			ModAttrs(BorderColorVec(style.Border))
+			native.ModAttrs(native.BorderColorVec(style.Border))
 		}
 		size := st.FieldSize
-		if size == (Vec2{}) {
+		if size == (native.Vec2{}) {
 			size = minSize
 		}
 		// Soft top inset (floats don't scroll with text content).
@@ -1172,8 +1170,8 @@ func TextInputStyled(buf *string, attrs TextInputAttrs, style TextInputStyle, fo
 			if topA > 1 {
 				topA = 1
 			}
-			Element(Attrs(NoAnimate, ClickThrough, Float(0, 0), FixSize(size[0], topH),
-				Background(inset[0], inset[1], inset[2], topA), Grad(0, 0, 0, -topA)))
+			native.Element(native.Attrs(native.NoAnimate, native.ClickThrough, native.Float(0, 0), native.FixSize(size[0], topH),
+				native.Background(inset[0], inset[1], inset[2], topA), native.Grad(0, 0, 0, -topA)))
 		}
 		DrawTextInputPlain(st, cfg)
 	})
@@ -1193,15 +1191,15 @@ func ProcessTextInput(buf *string, cfg TextInputConfig) TextInputState {
 	st.cfg = cfg
 	st.lineHeight = cfg.FontSize
 
-	padSize := PadSize(cfg.Padding)
-	size := GetResolvedSize()
-	if size == (Vec2{}) {
+	padSize := native.PadSize(cfg.Padding)
+	size := native.GetResolvedSize()
+	if size == (native.Vec2{}) {
 		rows := textInputConfigRows(cfg)
 		minW := padSize[0] + cfg.FontSize*10
 		if cfg.MinWidth > 0 {
 			minW = cfg.MinWidth
 		}
-		size = Vec2{minW, float32(rows)*cfg.FontSize + padSize[1]}
+		size = native.Vec2{minW, float32(rows)*cfg.FontSize + padSize[1]}
 	}
 	st.FieldSize = size
 	st.availW = max(float32(0), size[0]-padSize[0])
@@ -1212,50 +1210,50 @@ func ProcessTextInput(buf *string, cfg TextInputConfig) TextInputState {
 		shapeMaxW = st.availW
 	}
 
-	st.textAttrs = DefaultTextStyle()
+	st.textAttrs = native.DefaultTextStyle()
 	st.textAttrs.FontSize = cfg.FontSize
 	st.textAttrs.TextColor = cfg.TextColor
 
 	var bufferEditedThisFrame bool
 
 	if !cfg.NoAutoFocus {
-		AutoFocus()
+		native.AutoFocus()
 	}
-	FocusOnClick()
+	native.FocusOnClick()
 
 	// Capture for drag-select; PressAction sets active on this container.
-	st.Hovered = IsHovered()
-	origin := GetScreenRect().Origin
-	st.Local = Vec2Sub(GetInputState().MousePoint, origin)
-	PressAction()
-	st.Active = IsActive()
+	st.Hovered = native.IsHovered()
+	origin := native.GetScreenRect().Origin
+	st.Local = native.Vec2Sub(native.GetInputState().MousePoint, origin)
+	native.PressAction()
+	st.Active = native.IsActive()
 
-	st.ReceivedFocus = ReceivedFocusNow()
+	st.ReceivedFocus = native.ReceivedFocusNow()
 	if st.ReceivedFocus {
 		g.Reset(activeInput)
 		activeInput.start = time.Now()
 		activeInput.revealCaret = true
 	}
 
-	var mouseShift = slices.Contains(GetInputState().DownKeys, KeyShift)
-	contentRect := GetContentRect()
+	var mouseShift = slices.Contains(native.GetInputState().DownKeys, native.KeyShift)
+	contentRect := native.GetContentRect()
 	st.contentRect = contentRect
 
-	scroll := Use[Vec2]("ti-scroll")
-	hist := Use[_EditHistory]("ti-history")
+	scroll := native.Use[native.Vec2]("ti-scroll")
+	hist := native.Use[_EditHistory]("ti-history")
 
-	st.HasFocus = HasFocus()
-	st.Composing = st.HasFocus && GetInputState().Composition != ""
+	st.HasFocus = native.HasFocus()
+	st.Composing = st.HasFocus && native.GetInputState().Composition != ""
 	wasComposing := activeInput.composition != ""
 	compositionChanged := st.HasFocus &&
-		(GetInputState().Composition != activeInput.composition ||
-			GetInputState().CompositionSel != activeInput.compositionSel)
+		(native.GetInputState().Composition != activeInput.composition ||
+			native.GetInputState().CompositionSel != activeInput.compositionSel)
 
 	composition := ""
 	var compositionSel [2]int
 	if st.Composing {
-		composition = GetInputState().Composition
-		compositionSel = GetInputState().CompositionSel
+		composition = native.GetInputState().Composition
+		compositionSel = native.GetInputState().CompositionSel
 	}
 
 	rebuildLayout := func() textLayout {
@@ -1293,35 +1291,35 @@ func ProcessTextInput(buf *string, cfg TextInputConfig) TextInputState {
 
 	var cmds []_EditCommand
 	var dragging bool
-	if IsClicked() {
-		pos := tl.DisplayToDoc(tl.IndexAt(contentRect, GetInputState().MousePoint, *scroll))
+	if native.IsClicked() {
+		pos := tl.DisplayToDoc(tl.IndexAt(contentRect, native.GetInputState().MousePoint, *scroll))
 		switch {
-		case GetFrameInput().ClickCount >= 3:
+		case native.GetFrameInput().ClickCount >= 3:
 			cmds = append(cmds, _EditCommand{Op: _EditSelectAll})
-		case GetFrameInput().ClickCount == 2:
+		case native.GetFrameInput().ClickCount == 2:
 			cmds = append(cmds, _EditCommand{Op: _EditSelectWord, Pos: pos})
 		default:
-			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: pos, Extend: mouseShift && !ReceivedFocusNow()})
+			cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: pos, Extend: mouseShift && !native.ReceivedFocusNow()})
 		}
-		activeInput.clickStreak = GetFrameInput().ClickCount
+		activeInput.clickStreak = native.GetFrameInput().ClickCount
 		activeInput.motionArrivalSide = caretMotionNone
-	} else if IsActive() && activeInput.clickStreak <= 1 {
+	} else if native.IsActive() && activeInput.clickStreak <= 1 {
 		dragging = true
-		pos := tl.DisplayToDoc(tl.IndexAt(contentRect, GetInputState().MousePoint, *scroll))
+		pos := tl.DisplayToDoc(tl.IndexAt(contentRect, native.GetInputState().MousePoint, *scroll))
 		cmds = append(cmds, _EditCommand{Op: _EditMoveTo, Pos: pos, Extend: true})
 		activeInput.motionArrivalSide = caretMotionNone
 	}
 
 	if st.HasFocus {
-		WantKeyboard()
+		native.WantKeyboard()
 
-		if GetFrameInput().Key != KeyCodeNone || GetFrameInput().Text != "" {
+		if native.GetFrameInput().Key != native.KeyCodeNone || native.GetFrameInput().Text != "" {
 			opts := editKeyOpts{
 				UpDownLineEdges: cfg.MaxLines == 1 && !cfg.NoUpDownLineEdges,
 				VerticalMotion:  cfg.MaxLines != 1,
 				Newlines:        cfg.MaxLines != 1,
 			}
-			cmds = append(cmds, decodeEditKeys(GetFrameInput().Key, GetInputState().Modifiers, GetFrameInput().Text, editPrimaryMod(), opts)...)
+			cmds = append(cmds, decodeEditKeys(native.GetFrameInput().Key, native.GetInputState().Modifiers, native.GetFrameInput().Text, editPrimaryMod(), opts)...)
 		}
 
 		if len(cmds) > 0 {
@@ -1433,7 +1431,7 @@ func ProcessTextInput(buf *string, cfg TextInputConfig) TextInputState {
 		}
 	}
 
-	lastBuf := Use[string]("ti-last-buf")
+	lastBuf := native.Use[string]("ti-last-buf")
 	if *buf != *lastBuf {
 		if !bufferEditedThisFrame && *lastBuf != "" {
 			n := utf8.RuneCountInString(*buf)
@@ -1475,8 +1473,8 @@ func ProcessTextInput(buf *string, cfg TextInputConfig) TextInputState {
 	}
 
 	if st.HasFocus {
-		activeInput.composition = GetInputState().Composition
-		activeInput.compositionSel = GetInputState().CompositionSel
+		activeInput.composition = native.GetInputState().Composition
+		activeInput.compositionSel = native.GetInputState().CompositionSel
 	}
 	return st
 }
@@ -1499,7 +1497,7 @@ func DrawTextInputContent(st TextInputState, cfg TextInputConfig) {
 	lineHeight := st.lineHeight
 	inputTextAttrs := st.textAttrs
 	if inputTextAttrs.FontSize == 0 {
-		inputTextAttrs = DefaultTextStyle()
+		inputTextAttrs = native.DefaultTextStyle()
 		inputTextAttrs.FontSize = cfg.FontSize
 		inputTextAttrs.TextColor = cfg.TextColor
 	}
@@ -1509,33 +1507,33 @@ func DrawTextInputContent(st TextInputState, cfg TextInputConfig) {
 	dragging := st.dragging
 	selectionFrom, selectionTo := st.SelFrom, st.SelTo
 
-	scroll := Use[Vec2]("ti-scroll")
+	scroll := native.Use[native.Vec2]("ti-scroll")
 
 	// NoClip: the field outer already clips. This content box is only the
 	// em-tall scroll viewport; glyph descenders intentionally paint into the
 	// outer's bottom padding and must not be shaved here.
-	Container(Attrs(FixSize(availW, availH), NoClip), func() {
+	native.Container(native.Attrs(native.FixSize(availW, availH), native.NoClip), func() {
 		contentSize := tl.ContentSize(inputTextAttrs.FontSize)
 		clampScroll := func() {
 			g.Clamp(0, &scroll[0], max(0, contentSize[0]-availW))
 			g.Clamp(0, &scroll[1], max(0, contentSize[1]-availH))
 		}
-		SetScrollOffset(*scroll)
-		ScrollOnInput()
-		*scroll = GetScrollOffset()
+		native.SetScrollOffset(*scroll)
+		native.ScrollOnInput()
+		*scroll = native.GetScrollOffset()
 		clampScroll()
 		if hasFocus {
 			if dragging {
-				if over := GetInputState().MousePoint[0] - (contentRect.Origin[0] + contentRect.Size[0]); over > 0 {
+				if over := native.GetInputState().MousePoint[0] - (contentRect.Origin[0] + contentRect.Size[0]); over > 0 {
 					scroll[0] += min(over, 24)
 				}
-				if over := contentRect.Origin[0] - GetInputState().MousePoint[0]; over > 0 {
+				if over := contentRect.Origin[0] - native.GetInputState().MousePoint[0]; over > 0 {
 					scroll[0] -= min(over, 24)
 				}
-				if over := GetInputState().MousePoint[1] - (contentRect.Origin[1] + contentRect.Size[1]); over > 0 {
+				if over := native.GetInputState().MousePoint[1] - (contentRect.Origin[1] + contentRect.Size[1]); over > 0 {
 					scroll[1] += min(over, 24)
 				}
-				if over := contentRect.Origin[1] - GetInputState().MousePoint[1]; over > 0 {
+				if over := contentRect.Origin[1] - native.GetInputState().MousePoint[1]; over > 0 {
 					scroll[1] -= min(over, 24)
 				}
 			}
@@ -1560,11 +1558,11 @@ func DrawTextInputContent(st TextInputState, cfg TextInputConfig) {
 				}
 			}
 		} else {
-			*scroll = Vec2{}
+			*scroll = native.Vec2{}
 		}
 		clampScroll()
-		SetScrollOffset(*scroll)
-		*scroll = GetScrollOffset()
+		native.SetScrollOffset(*scroll)
+		*scroll = native.GetScrollOffset()
 		if hasFocus && activeInput.revealCaret {
 			affinity := caretAffinityDefault
 			if !composing {
@@ -1595,16 +1593,16 @@ func DrawTextInputContent(st TextInputState, cfg TextInputConfig) {
 					caretAlpha = 0
 				}
 			}
-			caretH := CaretHeightForStyle(inputTextAttrs) + tl.displayShaped.RubyHeight()
+			caretH := native.CaretHeightForStyle(inputTextAttrs) + tl.displayShaped.RubyHeight()
 			if caretH <= 0 {
 				caretH = lineHeight
 			}
 			drawCaretMotionPreview(tl, activeInput.cursor, *scroll, lineHeight, caretH, aff,
 				activeInput.motionArrivalSide, caretAlpha, cfg.CaretColor, cfg.SelectionColor)
 		}
-		Container(AttrSet{}, func() {
+		native.Container(native.AttrSet{}, func() {
 			if !st.wrap {
-				ModAttrs(UnsetMaxCross)
+				native.ModAttrs(native.UnsetMaxCross)
 			}
 			if cfg.Placeholder != "" && len(tl.displayShaped.Runes) == 0 {
 				// empty buffer (and no composition — it splices into the
@@ -1616,9 +1614,9 @@ func DrawTextInputContent(st TextInputState, cfg TextInputConfig) {
 				if st.wrap {
 					phMaxW = availW
 				}
-				ShapedTextLayout(ShapeTextMax(cfg.Placeholder, phAttrs, phMaxW), phAttrs, 0, 0)
+				native.ShapedTextLayout(native.ShapeTextMax(cfg.Placeholder, phAttrs, phMaxW), phAttrs, 0, 0)
 			} else {
-				ShapedTextLayoutStyled(tl.displayShaped, inputTextAttrs, selectionFrom, selectionTo, cfg.SelectionColor)
+				native.ShapedTextLayoutStyled(tl.displayShaped, inputTextAttrs, selectionFrom, selectionTo, cfg.SelectionColor)
 			}
 		})
 	})
@@ -1630,50 +1628,50 @@ func DrawTextInputCaret(st TextInputState, cfg TextInputConfig) {
 	activeInput := activeTextInput()
 	cfg = cfg.withDefaults()
 	tl := st.tl
-	scroll := Use[Vec2]("ti-scroll")
+	scroll := native.Use[native.Vec2]("ti-scroll")
 	lineHeight := st.lineHeight
 	if lineHeight == 0 {
 		lineHeight = cfg.FontSize
 	}
-	caretHeight := CaretHeightForStyle(st.textAttrs) + tl.displayShaped.RubyHeight()
+	caretHeight := native.CaretHeightForStyle(st.textAttrs) + tl.displayShaped.RubyHeight()
 	if caretHeight <= 0 {
 		caretHeight = lineHeight
 	}
 	caretColor := cfg.CaretColor
 
-	if !(st.HasFocus && native.GetHost().WindowFocused) {
+	if !st.HasFocus || !native.GetHost().WindowFocused {
 		return
 	}
 	const caretBlinkTimeout = 5 * time.Second
 	var alpha float32 = 1
 	if !native.GetHost().HeadlessRender && time.Since(activeInput.start) < caretBlinkTimeout {
-		RequestNextFrame()
+		native.RequestNextFrame()
 		if int(time.Since(activeInput.start)/(time.Millisecond*600))%2 == 1 {
 			alpha = 0
 		}
 	}
-	var rd = GetRenderData()
+	var rd = native.GetRenderData()
 	affinity := caretAffinityDefault
 	composing := st.Composing
 	if composing {
 		compositionPos := tl.CaretPos(tl.compositionFrom, caretAffinityDefault)
-		compositionPos[0] += rd.Padding[PAD_LEFT] - scroll[0]
-		compositionPos[1] += rd.Padding[PAD_TOP] - scroll[1]
-		Container(Attrs(MinSize(1, caretHeight), FloatVec(compositionPos)), func() {
-			r := GetScreenRect()
-			native.GetHost().CompositionPos = Vec2Add(r.Origin, Vec2{0, r.Size[1]})
+		compositionPos[0] += rd.Padding[native.PAD_LEFT] - scroll[0]
+		compositionPos[1] += rd.Padding[native.PAD_TOP] - scroll[1]
+		native.Container(native.Attrs(native.MinSize(1, caretHeight), native.FloatVec(compositionPos)), func() {
+			r := native.GetScreenRect()
+			native.GetHost().CompositionPos = native.Vec2Add(r.Origin, native.Vec2{0, r.Size[1]})
 		})
 	} else {
 		affinity = tl.drawCaretAffinity(activeInput.cursor, activeInput.preferPrevLineCaret)
 	}
 	var pos = tl.CaretPos(tl.displayCursor, affinity)
-	pos[0] += rd.Padding[PAD_LEFT] - scroll[0]
-	pos[1] += rd.Padding[PAD_TOP] - scroll[1]
+	pos[0] += rd.Padding[native.PAD_LEFT] - scroll[0]
+	pos[1] += rd.Padding[native.PAD_TOP] - scroll[1]
 	cc := caretColor
 	cc[3] *= alpha
-	Container(Attrs(MinSize(1, caretHeight), BackgroundVec(cc), FloatVec(pos)), func() {
-		r := GetScreenRect()
-		native.GetHost().CaretPos = Vec2Add(r.Origin, Vec2{0, r.Size[1]})
+	native.Container(native.Attrs(native.MinSize(1, caretHeight), native.BackgroundVec(cc), native.FloatVec(pos)), func() {
+		r := native.GetScreenRect()
+		native.GetHost().CaretPos = native.Vec2Add(r.Origin, native.Vec2{0, r.Size[1]})
 		native.GetHost().CaretHeight = r.Size[1]
 	})
 }

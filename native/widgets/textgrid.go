@@ -7,7 +7,7 @@ package widgets
 import (
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // A TextGridCell is one character and how it is painted.
@@ -22,8 +22,8 @@ import (
 // out wrong.
 type TextGridCell struct {
 	Rune       rune
-	Foreground Vec4
-	Background Vec4
+	Foreground native.Vec4
+	Background native.Vec4
 	Bold       bool
 }
 
@@ -34,7 +34,7 @@ type TextGridAttrs struct {
 
 	// Foreground and Background are the defaults for cells that name none.
 	// Zero values take the scheme's panel colours.
-	Foreground, Background Vec4
+	Foreground, Background native.Vec4
 
 	// ShowLineNumbers puts a gutter down the left.
 	ShowLineNumbers bool
@@ -61,10 +61,10 @@ func TextGrid(rows [][]TextGridCell, attrs TextGridAttrs) {
 	if attrs.FontSize == 0 {
 		attrs.FontSize = 12
 	}
-	if attrs.Foreground == (Vec4{}) {
+	if attrs.Foreground == (native.Vec4{}) {
 		attrs.Foreground = scheme.Surfaces.Panel.Text
 	}
-	if attrs.Background == (Vec4{}) {
+	if attrs.Background == (native.Vec4{}) {
 		attrs.Background = scheme.Surfaces.Panel.Background
 	}
 	first := attrs.FirstLineNumber
@@ -80,13 +80,13 @@ func TextGrid(rows [][]TextGridCell, attrs TextGridAttrs) {
 		gutter = len(itoaWide(first + len(rows) - 1))
 	}
 
-	Container(Attrs(Expand, BackgroundVec(attrs.Background), Pad(comfort(6))), func() {
+	native.Container(native.Attrs(native.Expand, native.BackgroundVec(attrs.Background), native.Pad(comfort(6))), func() {
 		for y, row := range rows {
-			Container(Attrs(Row, Expand), func() {
+			native.Container(native.Attrs(native.Row, native.Expand), func() {
 				if attrs.ShowLineNumbers {
-					Container(Attrs(Pad4(0, comfort(8), 0, 0)), func() {
-						Label(padLeft(itoaWide(first+y), gutter), FontSize(size),
-							Fonts(Monospace...), TextColorVec(scheme.List.Muted))
+					native.Container(native.Attrs(native.Pad4(0, comfort(8), 0, 0)), func() {
+						native.Label(padLeft(itoaWide(first+y), gutter), native.FontSize(size),
+							native.Fonts(native.Monospace...), native.TextColorVec(scheme.List.Muted))
 					})
 				}
 				for _, run := range textGridRuns(row, attrs) {
@@ -127,8 +127,8 @@ func TextGridFromString(s string, tabWidth int) [][]TextGridCell {
 // a run of adjacent cells sharing a style, which is what actually gets drawn.
 type textGridRunSpan struct {
 	text       string
-	foreground Vec4
-	background Vec4
+	foreground native.Vec4
+	background native.Vec4
 	bold       bool
 }
 
@@ -149,10 +149,10 @@ func textGridRuns(row []TextGridCell, attrs TextGridAttrs) []textGridRunSpan {
 
 	for _, cell := range row {
 		fg, bg := cell.Foreground, cell.Background
-		if fg == (Vec4{}) {
+		if fg == (native.Vec4{}) {
 			fg = attrs.Foreground
 		}
-		if bg == (Vec4{}) {
+		if bg == (native.Vec4{}) {
 			bg = attrs.Background
 		}
 		next := textGridRunSpan{foreground: fg, background: bg, bold: cell.Bold}
@@ -171,13 +171,13 @@ func textGridRuns(row []TextGridCell, attrs TextGridAttrs) []textGridRunSpan {
 }
 
 func textGridRun(run textGridRunSpan, size float32) {
-	fns := []TextStyleFn{FontSize(size), Fonts(Monospace...), TextColorVec(run.foreground)}
+	fns := []native.TextStyleFn{native.FontSize(size), native.Fonts(native.Monospace...), native.TextColorVec(run.foreground)}
 	if run.bold {
-		fns = append(fns, FontWeight(WeightBold))
+		fns = append(fns, native.FontWeight(native.WeightBold))
 	}
 	// A run whose background matches the grid's needs no box of its own.
-	Container(Attrs(BackgroundVec(run.background)), func() {
-		Label(run.text, fns...)
+	native.Container(native.Attrs(native.BackgroundVec(run.background)), func() {
+		native.Label(run.text, fns...)
 	})
 }
 

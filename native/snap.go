@@ -227,7 +227,9 @@ func writeSnapPNG(path string, img *image.RGBA) error {
 	if err != nil {
 		return fmt.Errorf("create %s: %w", path, err)
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	if err := png.Encode(f, img); err != nil {
 		return fmt.Errorf("encode %s: %w", path, err)
 	}

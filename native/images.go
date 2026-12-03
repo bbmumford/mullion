@@ -233,7 +233,9 @@ func LoadImageConfig(fpath string) image.Config {
 		return cfg
 	}
 	f, _ := os.Open(fpath)
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	cfg, _, _ = image.DecodeConfig(f)
 	_setFileCacheContent(fpath, key, cfg)
 	return cfg
@@ -366,7 +368,7 @@ func ImageView(id ImageId, maxSize Vec2) {
 		return
 	}
 	touchImage(id)
-	size := Vec2{f32(img.Config.Width), f32(img.Config.Height)}
+	size := Vec2{f32(img.Width), f32(img.Height)}
 	size = RestrictedSize(size, maxSize)
 	Container(AttrSet{MaxSize: size, MinSize: size, Clip: true, Animations: 0}, func() {
 		ui.current.imageId = id
@@ -402,7 +404,7 @@ func Image(fpath string, maxSize Vec2) {
 		// missing image: skip for now (could draw a placeholder later)
 		return
 	}
-	size := Vec2{f32(img.Config.Width), f32(img.Config.Height)}
+	size := Vec2{f32(img.Width), f32(img.Height)}
 	size = RestrictedSize(size, maxSize)
 	Container(AttrSet{MaxSize: size, MinSize: size, Clip: true}, func() {
 		ui.current.imageId = GetImageId(fpath)

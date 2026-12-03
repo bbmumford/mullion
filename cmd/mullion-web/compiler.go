@@ -103,7 +103,9 @@ func buildTinyGoWasm(pkg, out string) ([]byte, error) {
 	fmt.Fprintf(os.Stderr, brand.LogPrefix("web")+"compiler=tinygo building %s → %s\n", pkg, out)
 	tmp := out + ".tmp"
 	_ = os.Remove(tmp)
-	defer os.Remove(tmp)
+	defer func() {
+		_ = os.Remove(tmp)
+	}()
 	cmd := exec.Command(tinygoPath, "build", "-target=wasm", "-no-debug", "-o", tmp, pkg)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

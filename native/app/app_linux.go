@@ -86,8 +86,8 @@ func SetupIconImage(img image.Image) {
 	}
 }
 
-// SetupIconBytes is SetupIcon from encoded image bytes (PNG etc.), e.g. a
-// go:embed-ed asset. It takes precedence over SetupIcon; bytes that fail to
+// SetupIconBytes is SetupIcon from encoded image bytes (PNG etc.), e.g. an
+// asset embedded with go:embed. It takes precedence over SetupIcon; bytes that fail to
 // decode leave the default icon. Optional; call it before Run.
 func SetupIconBytes(data []byte) {
 	if img := iconimg.DecodeBytes(data); img != nil {

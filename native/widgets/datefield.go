@@ -5,10 +5,9 @@ package widgets
 // local.
 
 import (
-	"fmt"
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // DateFieldAttrs tunes a date field. The zero value is the ordinary one.
@@ -76,8 +75,8 @@ func DateField(value *time.Time, state *DateFieldState, attrs DateFieldAttrs) bo
 	st.seed(value)
 	before := *value
 
-	Container(Attrs(Row, CrossMid, Gap(comfort(4))), func() {
-		Container(Attrs(FixWidth(comfort(attrs.Width))), func() {
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(comfort(4))), func() {
+		native.Container(native.Attrs(native.FixWidth(comfort(attrs.Width))), func() {
 			TextInputExt(&st.text, TextInputAttrs{
 				Placeholder: attrs.Placeholder,
 				FixedWidth:  true,
@@ -87,7 +86,7 @@ func DateField(value *time.Time, state *DateFieldState, attrs DateFieldAttrs) bo
 		// The validity mark sits beside the field rather than recolouring it,
 		// so the text stays as readable while it is wrong as when it is right.
 		if st.text != "" && !st.valid {
-			Icon(SymICross, FontSize(comfort(11)), TextColorVec(CurrentColorScheme.List.Error))
+			Icon(SymICross, native.FontSize(comfort(11)), native.TextColorVec(CurrentColorScheme.List.Error))
 		}
 	})
 
@@ -174,5 +173,5 @@ func DateString(t time.Time) string {
 	if t.IsZero() {
 		return "no date"
 	}
-	return fmt.Sprintf("%s", t.Format(dateLayout))
+	return t.Format(dateLayout)
 }

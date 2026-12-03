@@ -11,8 +11,6 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListShrinkNoPanic(t *testing.T) {
@@ -24,16 +22,16 @@ func TestVirtualListShrinkNoPanic(t *testing.T) {
 	maxIdx := -1
 
 	frame := func(scroll f32) {
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{200, 100} // over the list
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{200, 100} // over the list
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{0, scroll}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{0, scroll}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				see := func(i int) {
 					if i > maxIdx {
 						maxIdx = i

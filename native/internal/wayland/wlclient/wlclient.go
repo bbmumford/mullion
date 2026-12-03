@@ -354,5 +354,5 @@ func DisplayRoundtrip(d *wl.Display) error {
 	return err
 }
 func DisplayDisconnect(display *wl.Display) {
-	display.Context().Close()
+	_ = display.Context().Close()
 }

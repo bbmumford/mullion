@@ -24,24 +24,24 @@ func controlWire(t *testing.T) (*wl.Context, *net.UnixConn) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: filepath.Join(dir, "test")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { listener.Close() })
+	t.Cleanup(func() { _ = listener.Close() })
 	t.Setenv("XDG_RUNTIME_DIR", dir)
 	t.Setenv("WAYLAND_DISPLAY", "test")
 	display, err := wl.Connect("test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { display.Context().Close() })
+	t.Cleanup(func() { _ = display.Context().Close() })
 	peer, err := listener.AcceptUnix()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { peer.Close() })
+	t.Cleanup(func() { _ = peer.Close() })
 	return display.Context(), peer
 }
 

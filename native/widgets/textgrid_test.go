@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 func TestTextGridFromStringMakesOneRowPerLine(t *testing.T) {
@@ -127,5 +127,5 @@ func rowRunes(row []TextGridCell) []rune {
 }
 
 // HSLA, as every colour here is: hue, saturation, lightness, alpha.
-func red() Vec4  { return Vec4{0, 70, 50, 1} }
-func blue() Vec4 { return Vec4{220, 70, 50, 1} }
+func red() native.Vec4  { return native.Vec4{0, 70, 50, 1} }
+func blue() native.Vec4 { return native.Vec4{220, 70, 50, 1} }

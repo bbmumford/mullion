@@ -151,7 +151,7 @@ func (t *Theme) Destroy() (err error) {
 
 	err = t.Pool.Destroy()
 	if err != nil {
-		t.File.Close()
+		_ = t.File.Close()
 		return fmt.Errorf("error when destroying theme: %w", err)
 	}
 	err = t.File.Close()

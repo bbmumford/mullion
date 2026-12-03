@@ -44,7 +44,7 @@ func _IMBlurShadow(size Vec2, corners Vec4, radius float32, alpha float32) Image
 	// Roundf32(size+blur pad) as generate.
 	wantW, wantH := shadowStampPx(size, radius)
 	if img := LookupImage(id); img != nil {
-		b := img.RGBA.Bounds()
+		b := img.Bounds()
 		if b.Dx() == wantW && b.Dy() == wantH {
 			return id
 		}
@@ -115,8 +115,8 @@ func _GenerateBlurShadow(size Vec2, corners Vec4, radius float32, alpha float32)
 
 	var image = new(ImageData)
 	image.Config.ColorModel = rect.ColorModel()
-	image.Config.Width = rect.Rect.Dx()
-	image.Config.Height = rect.Rect.Dy()
+	image.Width = rect.Rect.Dx()
+	image.Height = rect.Rect.Dy()
 
 	if radius <= 0 {
 		image.RGBA = *rect

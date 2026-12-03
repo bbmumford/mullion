@@ -142,12 +142,14 @@ func decodeProvisioningProfile(path string) (ProvisioningProfile, error) {
 		return zero, err
 	}
 	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
+	defer func() {
+		_ = os.Remove(tmpPath)
+	}()
 	if _, err := tmp.Write(cms); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return zero, err
 	}
-	tmp.Close()
+	_ = tmp.Close()
 
 	name := plistBuddy(tmpPath, ":Name")
 	platforms := plistBuddyArray(tmpPath, ":Platform")

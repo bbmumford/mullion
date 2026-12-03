@@ -46,7 +46,7 @@ func OpenPopupWindow(options native.PopupWindowOptions, root native.FrameFn) (na
 		return 0, fmt.Errorf("OpenPopupWindow position must be finite and within Wayland coordinate limits")
 	}
 	if options.Transparent && !hasARGB {
-		return 0, fmt.Errorf("Wayland ARGB8888 buffers unavailable")
+		return 0, fmt.Errorf("no Wayland ARGB8888 buffers")
 	}
 	w := newWindowState(native.NewUI())
 	w.owner, w.frameFn = owner, wrapFrame(root)
@@ -191,7 +191,7 @@ func updatePopupWindows() {
 		popupCloseQueue.Lock()
 		more := len(popupCloseQueue.ids) > 0
 		popupCloseQueue.Unlock()
-		if !more && !(mainCloseRequested && len(popupWindows) > 0) {
+		if !more && (!mainCloseRequested || len(popupWindows) == 0) {
 			break
 		}
 	}

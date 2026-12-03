@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"syscall/js"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // Client-side decorations for top-level fixed-size shells, modeled on
@@ -71,32 +71,32 @@ func useFullBleedShell() bool {
 // it narrowed permanently made the settle root too short by titlebarHeight —
 // a white strip under the body). tick sets Host.WindowSize back to content
 // after RunFrameFn so readers between frames see the client size.
-func wrapFrame(appFn FrameFn) FrameFn {
+func wrapFrame(appFn native.FrameFn) native.FrameFn {
 	return func() {
-		full := GetHost().WindowSize
+		full := native.GetHost().WindowSize
 		if csdActive() {
-			GetHost().WindowSize[1] = full[1] - titlebarHeight
+			native.GetHost().WindowSize[1] = full[1] - titlebarHeight
 			drawTitlebar()
 		}
-		ContainerWithKey("app-content", Attrs(Viewport), func() {
+		native.ContainerWithKey("app-content", native.Attrs(native.Viewport), func() {
 			appFn()
 		})
-		GetHost().WindowSize = full
+		native.GetHost().WindowSize = full
 	}
 }
 
 // drawTitlebar builds the client-side title bar (title + close) and starts a
 // page-level move when the bar is pressed (not on the close control).
 func drawTitlebar() {
-	Container(Attrs(Row, Expand, FixHeight(titlebarHeight), Background(0, 0, 88, 1),
-		Grad(0, 0, -5, 0), CrossAlign(AlignMiddle), Pad2(0, 8), Gap(8), NoAnimate), func() {
-		startDrag := IsClicked()
+	native.Container(native.Attrs(native.Row, native.Expand, native.FixHeight(titlebarHeight), native.Background(0, 0, 88, 1),
+		native.Grad(0, 0, -5, 0), native.CrossAlign(native.AlignMiddle), native.Pad2(0, 8), native.Gap(8), native.NoAnimate), func() {
+		startDrag := native.IsClicked()
 		title := winTitle
 		if title == "" {
 			title = "mullion"
 		}
-		Label(title, FontSize(14), TextColor(0, 0, 25, 1))
-		Element(Attrs(Grow(1)))
+		native.Label(title, native.FontSize(14), native.TextColor(0, 0, 25, 1))
+		native.Element(native.Attrs(native.Grow(1)))
 		if closeButton() {
 			closeShell()
 		} else if startDrag {
@@ -107,14 +107,14 @@ func drawTitlebar() {
 
 func closeButton() bool {
 	clicked := false
-	Container(Attrs(Row, Center, FixSize(26, 26), Corners(5)), func() {
-		if IsHovered() {
-			ModAttrs(Background(5, 70, 62, 1))
+	native.Container(native.Attrs(native.Row, native.Center, native.FixSize(26, 26), native.Corners(5)), func() {
+		if native.IsHovered() {
+			native.ModAttrs(native.Background(5, 70, 62, 1))
 		}
-		if IsClicked() {
+		if native.IsClicked() {
 			clicked = true
 		}
-		Label("×", FontSize(20), TextColor(0, 0, 25, 1))
+		native.Label("×", native.FontSize(20), native.TextColor(0, 0, 25, 1))
 	})
 	return clicked
 }
@@ -169,7 +169,7 @@ func startMove() {
 	chromeAction = chromeMove
 	// Seed start from current pointer so the first move is a no-op offset.
 	// client coords are filled on the next pointer event via chromePointerMove.
-	pt := GetInputState().MousePoint
+	pt := native.GetInputState().MousePoint
 	dl, dt := deskClientOrigin()
 	chromeStartX = dl + frameLeft + float64(pt[0])
 	chromeStartY = dt + frameTop + float64(pt[1])
@@ -401,7 +401,7 @@ func applyFrameGeometry() {
 		html.Call("setAttribute", "data-mullion-height", strconv.Itoa(winH))
 	}
 	notifyParentSize(winW, winH)
-	RequestNextFrame()
+	native.RequestNextFrame()
 }
 
 // cursorForEdge returns a CSS cursor for the edge under the surface point.

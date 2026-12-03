@@ -27,7 +27,9 @@ func TestFormOverDBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() {
+		_ = client.Close()
+	}()
 	signals := make(chan *dbus.Signal, 256)
 	client.Signal(signals)
 	if err = client.AddMatchSignal(dbus.WithMatchInterface(prefix + "Event.Object")); err != nil {
@@ -177,16 +179,18 @@ func TestFormOverDBus(t *testing.T) {
 	if b.HasActions() {
 		t.Fatal("invalid request queued")
 	}
-	// Restart the real bus while the window keeps publishing. The bridge must
-	// reconnect and expose the latest tree, without reusing closed signal channels.
-	client.Close()
+	_ = // Restart the real bus while the window keeps publishing. The bridge must
+		// reconnect and expose the latest tree, without reusing closed signal channels.
+		client.Close()
 	stopBus()
 	startBus(t, address)
 	client, err = dbus.Connect(address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() {
+		_ = client.Close()
+	}()
 	nodes[1].Label = "Sound after reconnect"
 	b.Publish(nodes[1:], true, native.Vec2{400, 300}, false)
 	wait(t, func() bool {
@@ -247,7 +251,9 @@ func TestBusAvailableAfterWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() {
+		_ = client.Close()
+	}()
 	wait(t, func() bool {
 		b.mu.RLock()
 		bus := b.bus

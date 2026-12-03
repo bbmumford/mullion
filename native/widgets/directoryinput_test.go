@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 func TestPathStatus(t *testing.T) {
@@ -46,7 +46,7 @@ func TestPathStatus(t *testing.T) {
 			continue
 		}
 		var exists, isDir bool
-		WithFrameLock(func() { exists, isDir = pathStatus(c.path) })
+		native.WithFrameLock(func() { exists, isDir = pathStatus(c.path) })
 		if exists != c.exists || isDir != c.isDir {
 			t.Errorf("pathStatus(%q): got (%v, %v), want (%v, %v)",
 				c.path, exists, isDir, c.exists, c.isDir)

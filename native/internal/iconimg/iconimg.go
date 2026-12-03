@@ -21,7 +21,9 @@ func LoadNRGBA(path string) *image.NRGBA {
 	if err != nil {
 		return nil
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	src, _, err := image.Decode(f)
 	if err != nil {
 		return nil

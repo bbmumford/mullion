@@ -70,7 +70,7 @@ func setClipboard(text string) {
 	}
 	clipboardText = text
 	if clipboardSource != nil {
-		clipboardSource.Destroy()
+		_ = clipboardSource.Destroy()
 		clipboardSource = nil
 	}
 	src, err := dataDevMgr.CreateDataSource()
@@ -79,9 +79,9 @@ func setClipboard(text string) {
 	}
 	wlclient.DataSourceAddListener(src, &clipboardHandler{source: src, text: text})
 	for _, m := range clipMimes {
-		src.Offer(m)
+		_ = src.Offer(m)
 	}
-	dataDevice.SetSelection(src, lastSerial)
+	_ = dataDevice.SetSelection(src, lastSerial)
 	clipboardSource = src
 }
 
@@ -100,14 +100,14 @@ func (c *clipboardHandler) HandleDataSourceSend(ev wl.DataSourceSendEvent) {
 	if f == nil {
 		return
 	}
-	f.WriteString(c.text)
-	f.Close()
+	_, _ = f.WriteString(c.text)
+	_ = f.Close()
 }
 
 // HandleDataSourceCancelled: we lost the selection (another client copied).
 func (c *clipboardHandler) HandleDataSourceCancelled(wl.DataSourceCancelledEvent) {
 	if clipboardSource == c.source {
-		clipboardSource.Destroy()
+		_ = clipboardSource.Destroy()
 		clipboardSource = nil
 		clipboardText = ""
 	}
@@ -124,7 +124,7 @@ func (*clipboardHandler) HandleDataSourceAction(wl.DataSourceActionEvent)       
 // when the selection is cleared).
 func (*handler) HandleDataDeviceSelection(ev wl.DataDeviceSelectionEvent) {
 	if currentOffer != nil && currentOffer != ev.Id {
-		currentOffer.Destroy()
+		_ = currentOffer.Destroy()
 	}
 	currentOffer = ev.Id
 }
@@ -152,13 +152,22 @@ func requestPaste() {
 	if err != nil {
 		return
 	}
-	currentOffer.Receive(clipMimes[0], w.Fd()) // request UTF-8 text (sent immediately)
-	w.Close()                                  // keep only the read end; the owner writes
+	// request UTF-8 text (sent immediately); keep only the read end, the owner writes
+	err = currentOffer.Receive(clipMimes[0], w.Fd())
+	_ = w.Close()
+	if err != nil {
+		_ = r.Close()
+		return
+	}
 	// Synchronous read is safe: the owner is a separate process dispatching on its
-	// own. The deadline guards against an owner that never writes.
-	r.SetReadDeadline(time.Now().Add(time.Second))
+	// own. The deadline guards against an owner that never writes, so without it
+	// nothing is read.
+	if err := r.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+		_ = r.Close()
+		return
+	}
 	data, _ := io.ReadAll(r)
-	r.Close()
+	_ = r.Close()
 	stashPaste(string(data))
 }
 

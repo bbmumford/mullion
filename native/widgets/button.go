@@ -5,11 +5,11 @@ import (
 	"os"
 	"slices"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // ButtonDefaultSize is the default font size for a button's label and icon.
-const ButtonDefaultSize = DefaultTextSize
+const ButtonDefaultSize = native.DefaultTextSize
 const ButtonCtrlSize = ButtonDefaultSize * 0.8
 
 type f32 = float32
@@ -31,7 +31,7 @@ type ButtonState struct {
 	// Local is the pointer position relative to the container's screen
 	// top-left. Meaningful while Hovered or Active; otherwise whatever the
 	// pointer last reported relative to this box.
-	Local Vec2
+	Local native.Vec2
 }
 
 // ProcessButtonEvents analyzes pointer and keyboard interaction with the
@@ -62,53 +62,53 @@ type ButtonState struct {
 func ProcessButtonEvents(disabled bool) ButtonState {
 	var st ButtonState
 	st.Disabled = disabled
-	action, requested := ProcessAccessAction(AccessPress|AccessFocus, disabled)
-	st.Clicked = requested && action.Kind == AccessPress
-	st.Hovered = IsHovered()
-	origin := GetScreenRect().Origin
-	st.Local = Vec2Sub(GetInputState().MousePoint, origin)
+	action, requested := native.ProcessAccessAction(native.AccessPress|native.AccessFocus, disabled)
+	st.Clicked = requested && action.Kind == native.AccessPress
+	st.Hovered = native.IsHovered()
+	origin := native.GetScreenRect().Origin
+	st.Local = native.Vec2Sub(native.GetInputState().MousePoint, origin)
 	if disabled {
 		// Still report Hovered/Local so skins can dim or show a forbid
 		// cue; never capture the pointer or report a click. Drop out of
 		// the tab ring even if the caller passed Attrs(Focusable).
-		ModAttrs(func(a *AttrSet) { a.Focusable = false })
-		st.HasFocus = HasFocus()
-		st.FocusVisible = HasVisibleFocus()
+		native.ModAttrs(func(a *native.AttrSet) { a.Focusable = false })
+		st.HasFocus = native.HasFocus()
+		st.FocusVisible = native.HasVisibleFocus()
 		return st
 	}
 
-	ModAttrs(Focusable)
-	FocusOnClick()
-	st.HasFocus = HasFocus()
-	st.FocusVisible = HasVisibleFocus()
+	native.ModAttrs(native.Focusable)
+	native.FocusOnClick()
+	st.HasFocus = native.HasFocus()
+	st.FocusVisible = native.HasVisibleFocus()
 
 	type keyPress struct {
-		key   KeyCode // 0 = none
+		key   native.KeyCode // 0 = none
 		epoch int64
 	}
-	kp := Use[keyPress]("btn-key")
+	kp := native.Use[keyPress]("btn-key")
 	if !st.HasFocus {
 		kp.key = 0
 	} else if kp.key == 0 {
-		switch GetFrameInput().Key {
-		case KeySpace, KeyEnter:
-			ShowFocusIndicator()
+		switch native.GetFrameInput().Key {
+		case native.KeySpace, native.KeyEnter:
+			native.ShowFocusIndicator()
 			st.FocusVisible = true
-			kp.key = GetFrameInput().Key
-			kp.epoch = InputEpoch()
+			kp.key = native.GetFrameInput().Key
+			kp.epoch = native.InputEpoch()
 			st.Active = true
-			RequestNextFrame()
+			native.RequestNextFrame()
 		}
 	} else {
-		held := kp.epoch == InputEpoch() ||
-			GetFrameInput().Key == kp.key ||
-			slices.Contains(GetInputState().DownKeys, kp.key)
+		held := kp.epoch == native.InputEpoch() ||
+			native.GetFrameInput().Key == kp.key ||
+			slices.Contains(native.GetInputState().DownKeys, kp.key)
 		if held {
 			st.Active = true
 		} else {
 			st.Clicked = true
 			kp.key = 0
-			RequestNextFrame()
+			native.RequestNextFrame()
 		}
 	}
 
@@ -119,14 +119,14 @@ func ProcessButtonEvents(disabled bool) ButtonState {
 		id   uint32
 		over bool
 	}
-	tp := Use[touchPress]("btn-touch")
+	tp := native.Use[touchPress]("btn-touch")
 
 	if tp.id != 0 {
-		if ti, ok := TouchById(tp.id); ok {
-			st.Local = Vec2Sub(ti.Pos, origin)
+		if ti, ok := native.TouchById(tp.id); ok {
+			st.Local = native.Vec2Sub(ti.Pos, origin)
 			st.Active = true
 			over := false
-			for _, id := range TouchingIds(nil) {
+			for _, id := range native.TouchingIds(nil) {
 				if id == tp.id {
 					over = true
 					break
@@ -137,32 +137,32 @@ func ProcessButtonEvents(disabled bool) ButtonState {
 			// Contact ended this frame.
 			if tp.over {
 				st.Clicked = true
-				RequestNextFrame()
+				native.RequestNextFrame()
 			}
 			tp.id = 0
 			tp.over = false
 		}
 	}
-	if tp.id == 0 && IsTouched() {
-		ids := TouchingIds(nil)
+	if tp.id == 0 && native.IsTouched() {
+		ids := native.TouchingIds(nil)
 		if len(ids) > 0 {
-			if ti, ok := TouchById(ids[0]); ok {
+			if ti, ok := native.TouchById(ids[0]); ok {
 				tp.id = ids[0]
 				tp.over = true
-				st.Local = Vec2Sub(ti.Pos, origin)
+				st.Local = native.Vec2Sub(ti.Pos, origin)
 				st.Active = true
 			}
 		}
 	}
 
 	// Mouse path only when not driven by a finger (and not already on a touch).
-	if tp.id == 0 && !GetInputState().MouseFromTouch {
-		if PressAction() {
+	if tp.id == 0 && !native.GetInputState().MouseFromTouch {
+		if native.PressAction() {
 			st.Clicked = true
 		}
-		if IsActive() {
+		if native.IsActive() {
 			st.Active = true
-			st.Local = Vec2Sub(GetInputState().MousePoint, origin)
+			st.Local = native.Vec2Sub(native.GetInputState().MousePoint, origin)
 		}
 	}
 
@@ -229,18 +229,18 @@ const (
 // ButtonAttrs configures content and theming through NextButtonAttrs or ButtonExt. Look (push,
 // elevation, pad scale) is a separate ButtonLook argument — not a flag here.
 type ButtonAttrs struct {
-	Disabled  bool       // draw greyed-out and ignore clicks
-	Type      ButtonType // zero value: ordinary button
-	Accent    Vec4       // zero value: use the theme color for Type
-	TextSize  f32        // label and icon size; zero uses the look's TextSize
-	TextStyle Style      // label font style (e.g. italic)
-	Icon      IconGlyph  // optional leading icon (Sym*, Typ*, or custom); zero = none
+	Disabled  bool         // draw greyed-out and ignore clicks
+	Type      ButtonType   // zero value: ordinary button
+	Accent    native.Vec4  // zero value: use the theme color for Type
+	TextSize  f32          // label and icon size; zero uses the look's TextSize
+	TextStyle native.Style // label font style (e.g. italic)
+	Icon      IconGlyph    // optional leading icon (Sym*, Typ*, or custom); zero = none
 }
 
 var nextButtonAttrs ButtonAttrs
 
 func init() {
-	RegisterFrameCleanup(func() {
+	native.RegisterFrameCleanup(func() {
 		if nextButtonAttrs != (ButtonAttrs{}) {
 			fmt.Fprintln(os.Stderr, "mullion/widgets: leftover NextButton properties without a button")
 			nextButtonAttrs = ButtonAttrs{}
@@ -261,13 +261,13 @@ func NextButtonType(kind ButtonType) { nextButtonAttrs.Type = kind }
 func NextButtonDisabled(disabled bool) { nextButtonAttrs.Disabled = disabled }
 
 // NextButtonAccent overrides the next button's role color. Zero uses the role.
-func NextButtonAccent(accent Vec4) { nextButtonAttrs.Accent = accent }
+func NextButtonAccent(accent native.Vec4) { nextButtonAttrs.Accent = accent }
 
 // NextButtonTextSize sets the next button's text size. Zero uses its look's size.
 func NextButtonTextSize(size float32) { nextButtonAttrs.TextSize = size }
 
 // NextButtonTextStyle sets the next button's label font style.
-func NextButtonTextStyle(style Style) { nextButtonAttrs.TextStyle = style }
+func NextButtonTextStyle(style native.Style) { nextButtonAttrs.TextStyle = style }
 
 func takeButtonAttrs() ButtonAttrs {
 	attrs := nextButtonAttrs
@@ -285,7 +285,7 @@ func Button(icon IconGlyph, label string) bool {
 }
 
 // ButtonWithAccent consumes NextButton properties, with accent taking precedence.
-func ButtonWithAccent(icon IconGlyph, label string, accent Vec4) bool {
+func ButtonWithAccent(icon IconGlyph, label string, accent native.Vec4) bool {
 	attrs := takeButtonAttrs()
 	attrs.Icon, attrs.Accent = icon, accent
 	return buttonExt(label, attrs, DefaultButtonLook())
@@ -303,7 +303,7 @@ func CtrlButton(icon IconGlyph, label string, enabled bool) bool {
 }
 
 // CtrlButtonWithAccent is CtrlButton with an explicit accent color.
-func CtrlButtonWithAccent(icon IconGlyph, label string, accent Vec4, enabled bool) bool {
+func CtrlButtonWithAccent(icon IconGlyph, label string, accent native.Vec4, enabled bool) bool {
 	attrs := takeButtonAttrs()
 	attrs.Icon, attrs.Accent = icon, accent
 	attrs.Disabled = attrs.Disabled || !enabled
@@ -332,7 +332,7 @@ func resolveButtonStyle(attrs ButtonAttrs) ButtonStyle {
 	case ButtonDestructive:
 		style = CurrentColorScheme.Buttons.Destructive
 	}
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style = ButtonStyleWithAccent(style, attrs.Accent)
 	}
 	return style
@@ -343,7 +343,7 @@ func resolveButtonStyle(attrs ButtonAttrs) ButtonStyle {
 // are literal. Type and Accent are scheme-resolution hints and are ignored here.
 // attrs replaces and clears pending NextButton properties in full.
 // Use DefaultCtrlButtonLook for a compact button.
-func ButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style ButtonStyle, focusRing Vec4) bool {
+func ButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style ButtonStyle, focusRing native.Vec4) bool {
 	nextButtonAttrs = ButtonAttrs{}
 	if attrs.TextSize == 0 {
 		attrs.TextSize = look.TextSize
@@ -368,11 +368,11 @@ func ButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Button
 	var br = attrs.TextSize * 0.3
 
 	var action bool
-	Container(Attrs(), func() {
+	native.Container(native.Attrs(), func() {
 		st := ProcessButtonEvents(attrs.Disabled)
-		NextAccessRole("button")
-		NextAccessDisabled(attrs.Disabled)
-		AssignAccess()
+		native.NextAccessRole("button")
+		native.NextAccessDisabled(attrs.Disabled)
+		native.AssignAccess()
 		action = st.Clicked
 
 		paint := style.Normal
@@ -388,28 +388,28 @@ func ButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Button
 		if st.FocusVisible && !st.Disabled {
 			borderWidth = 0
 		}
-		shadowPadding := Vec4{0}
+		shadowPadding := native.Vec4{0}
 
 		if st.Active {
-			ModAttrs(func(a *AttrSet) {
-				a.Padding[PAD_TOP] = pushDown
+			native.ModAttrs(func(a *native.AttrSet) {
+				a.Padding[native.PAD_TOP] = pushDown
 			})
 		} else {
-			shadowPadding[PAD_BOTTOM] = pushDown
+			shadowPadding[native.PAD_BOTTOM] = pushDown
 		}
 
-		Container(Attrs(BackgroundVec(paint.Elevation), PadVec(shadowPadding), Corners(br+1)), func() {
-			var face = Attrs(Row, CrossMid, Corners(br), Pad2(padv, padh), Gap(padh/2), BackgroundVec(paint.Background), GradVec(paint.Gradient),
-				BorderColorVec(paint.Border), BorderWidth(borderWidth))
-			Container(face, func() {
+		native.Container(native.Attrs(native.BackgroundVec(paint.Elevation), native.PadVec(shadowPadding), native.Corners(br+1)), func() {
+			var face = native.Attrs(native.Row, native.CrossMid, native.Corners(br), native.Pad2(padv, padh), native.Gap(padh/2), native.BackgroundVec(paint.Background), native.GradVec(paint.Gradient),
+				native.BorderColorVec(paint.Border), native.BorderWidth(borderWidth))
+			native.Container(face, func() {
 				if attrs.Icon.Rune != 0 {
-					Icon(attrs.Icon, FontSize(attrs.TextSize), TextColorVec(paint.Text))
+					Icon(attrs.Icon, native.FontSize(attrs.TextSize), native.TextColorVec(paint.Text))
 				}
 				if label != "" {
-					Label(label, FontSize(attrs.TextSize), FontStyle(attrs.TextStyle), TextColorVec(paint.Text))
+					native.Label(label, native.FontSize(attrs.TextSize), native.FontStyle(attrs.TextStyle), native.TextColorVec(paint.Text))
 				}
 				if st.FocusVisible && !st.Disabled {
-					widgetFocusBorder(GetResolvedSize(), br, focusRing)
+					widgetFocusBorder(native.GetResolvedSize(), br, focusRing)
 				}
 			})
 		})
@@ -420,19 +420,19 @@ func ButtonStyled(label string, attrs ButtonAttrs, look ButtonLook, style Button
 // Link renders text that opens url in the system browser when clicked. Extra
 // text attributes style the label. Queues via OpenURL → RequestOpenURL; the
 // backend opens after the frame (desktop / Safari / Android ACTION_VIEW).
-func Link(label string, url string, fns ...TextStyleFn) {
-	Container(Attrs(Row), func() {
-		if IsClicked() {
+func Link(label string, url string, fns ...native.TextStyleFn) {
+	native.Container(native.Attrs(native.Row), func() {
+		if native.IsClicked() {
 			OpenURL(url)
 		}
-		Label(label, fns...)
+		native.Label(label, fns...)
 	})
 }
 
 // Filler adds a flexible empty element with grow factor g, pushing the
 // surrounding content apart — e.g. to right-align a toolbar item.
 func Filler(g f32) {
-	Element(Attrs(Grow(g)))
+	native.Element(native.Attrs(native.Grow(g)))
 }
 
 // Spacer adds a fixed empty element of s pixels along the current container's
@@ -441,12 +441,12 @@ func Spacer(s f32) {
 	var width f32
 	var height f32
 
-	var a = GetAttrs()
+	var a = native.GetAttrs()
 	if a.Row {
 		width = s
 	} else {
 		height = s
 	}
 
-	Element(Attrs(FixWidth(width), FixHeight(height)))
+	native.Element(native.Attrs(native.FixWidth(width), native.FixHeight(height)))
 }

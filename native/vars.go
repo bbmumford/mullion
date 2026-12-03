@@ -1,7 +1,6 @@
 package native
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -76,8 +75,9 @@ func DebugVar(name string, value any) {
 }
 
 func compactJson(value any) string {
-	var buf0, _ = json.MarshalIndent(value, "", "")
-	var buf bytes.Buffer
-	json.Compact(&buf, buf0)
-	return buf.String()
+	b, err := json.Marshal(value)
+	if err != nil {
+		return "json: " + err.Error()
+	}
+	return string(b)
 }

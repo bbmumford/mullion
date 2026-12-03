@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // pathStatus reports whether path exists and whether it is a directory,
@@ -26,7 +26,7 @@ func pathStatus(path string) (exists, isDir bool) {
 	}
 	base := filepath.Base(clean)
 	var found os.DirEntry
-	for _, entry := range DirListing(parent) {
+	for _, entry := range native.DirListing(parent) {
 		if entry.Name() == base {
 			found = entry
 			break

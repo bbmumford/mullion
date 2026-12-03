@@ -3,7 +3,7 @@ package widgets
 import (
 	"slices"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // TableColumn describes one column of a Table: how wide it is, how to
@@ -11,10 +11,10 @@ import (
 // this column. A nil Less means the column can't be clicked to sort.
 type TableColumn[T any] struct {
 	Label       string
-	AccessName  string      // header query name (lowercase); empty means the header is not assigned
-	Alignment   Alignment   // horizontal alignment of header and cell content; zero starts left
-	Width       f32         // 0 = flexible (Grow(1)); otherwise a fixed pixel width
-	Cell        func(row T) // body cell; runs inside the cell container
+	AccessName  string           // header query name (lowercase); empty means the header is not assigned
+	Alignment   native.Alignment // horizontal alignment of header and cell content; zero starts left
+	Width       f32              // 0 = flexible (Grow(1)); otherwise a fixed pixel width
+	Cell        func(row T)      // body cell; runs inside the cell container
 	Less        func(a, b T) bool
 	DefaultDesc bool // sort direction the first time this column is clicked
 }
@@ -84,15 +84,15 @@ func TableExt[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], row
 }
 
 // TableStyled supplies literal table and scrollbar colors. Cell builders own their paint.
-func TableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], rows []T, rowKey func(T) any, style TableStyle, focusRing Vec4) {
+func TableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], rows []T, rowKey func(T) any, style TableStyle, focusRing native.Vec4) {
 	tableStyled(key, attrs, columns, rows, rowKey, style, focusRing, scrollBarWithStyle(style.ScrollBar))
 }
 
-func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], rows []T, rowKey func(T) any, style TableStyle, focusRing Vec4, scrollBar ScrollBarFn) {
-	ContainerWithKey(key, Attrs(Viewport, BackgroundVec(style.Body.Background), AmendTextStyle(TextColorVec(style.Body.Text))), func() {
+func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], rows []T, rowKey func(T) any, style TableStyle, focusRing native.Vec4, scrollBar ScrollBarFn) {
+	native.ContainerWithKey(key, native.Attrs(native.Viewport, native.BackgroundVec(style.Body.Background), native.AmendTextStyle(native.TextColorVec(style.Body.Text))), func() {
 		state := attrs.SortState
 		if state == nil {
-			state = UseWithInit[TableSortState]("table-sort", func() *TableSortState {
+			state = native.UseWithInit[TableSortState]("table-sort", func() *TableSortState {
 				s := &TableSortState{Column: attrs.DefaultSortColumn}
 				if s.Column >= 0 && s.Column < len(columns) {
 					s.Desc = columns[s.Column].DefaultDesc
@@ -124,14 +124,14 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 		// Viewport) instead of vanishing.
 		const columnMinWidth = 120
 
-		columnAttrs := func(col TableColumn[T]) AttrSet {
+		columnAttrs := func(col TableColumn[T]) native.AttrSet {
 			if col.Width > 0 {
 				// Clip: FixWidth pins the cell's box but not its painting —
 				// content wider than the column (a long version string, say)
 				// would otherwise bleed into the next column.
-				return Attrs(FixWidth(col.Width), Clip, CrossAlign(col.Alignment), Pad4(0, 6, 0, 6))
+				return native.Attrs(native.FixWidth(col.Width), native.Clip, native.CrossAlign(col.Alignment), native.Pad4(0, 6, 0, 6))
 			}
-			return Attrs(Viewport, MinWidth(columnMinWidth), MainAlign(AlignMiddle), CrossAlign(col.Alignment), Pad4(0, 6, 0, 6))
+			return native.Attrs(native.Viewport, native.MinWidth(columnMinWidth), native.MainAlign(native.AlignMiddle), native.CrossAlign(col.Alignment), native.Pad4(0, 6, 0, 6))
 		}
 
 		// Header cells additionally Expand (fill the header row's full
@@ -151,8 +151,8 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 		// CrossMid centers them directly; an Expanded cell fully occupies that
 		// space itself, so it must center its own child (the flexible body
 		// cell is Expanded too, and carries its own MA — see columnAttrs).
-		headerCellAttrs := func(col TableColumn[T]) AttrSet {
-			return AttrsWith(columnAttrs(col), Expand, Pad4(4, 6, 4, 6), MainAlign(AlignMiddle))
+		headerCellAttrs := func(col TableColumn[T]) native.AttrSet {
+			return native.AttrsWith(columnAttrs(col), native.Expand, native.Pad4(4, 6, 4, 6), native.MainAlign(native.AlignMiddle))
 		}
 
 		// forEachColumn is shared by the header row and every body row so
@@ -164,17 +164,17 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 		// the header's visible separators consumed 4px the body's loop
 		// didn't account for, so the one flexible (Grow) column resolved to
 		// a different width in each, shifting every fixed column after it.
-		forEachColumn := func(separatorAttrs AttrSet, cellFn func(i int, col TableColumn[T])) {
+		forEachColumn := func(separatorAttrs native.AttrSet, cellFn func(i int, col TableColumn[T])) {
 			for i := range columns {
 				if i > 0 {
-					Element(separatorAttrs)
+					native.Element(separatorAttrs)
 				}
 				cellFn(i, columns[i])
 			}
 		}
 
-		headerSeparator := Attrs(FixWidth(1), Expand, BackgroundVec(style.Separator))
-		bodySeparator := Attrs(FixWidth(1), Expand) // same width, no background: invisible
+		headerSeparator := native.Attrs(native.FixWidth(1), native.Expand, native.BackgroundVec(style.Separator))
+		bodySeparator := native.Attrs(native.FixWidth(1), native.Expand) // same width, no background: invisible
 
 		// The header must reserve the same right-hand gutter the body rows do.
 		// VirtualListView unconditionally lays its rows out in
@@ -185,18 +185,18 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 		// to the header. Matching the header's right padding (8 + SCROLLBAR_WIDTH)
 		// to the body's usable width lines the two back up; the scrollbar then
 		// floats over the reserved gutter rather than over the last column.
-		Container(Attrs(Row, Expand, CrossMid, Pad4(0, 8+SCROLLBAR_WIDTH, 0, 8), FixHeight(tableHeaderHeight), BackgroundVec(style.Header.Background), AmendTextStyle(TextColorVec(style.Header.Text))), func() {
+		native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.Pad4(0, 8+SCROLLBAR_WIDTH, 0, 8), native.FixHeight(tableHeaderHeight), native.BackgroundVec(style.Header.Background), native.AmendTextStyle(native.TextColorVec(style.Header.Text))), func() {
 			forEachColumn(headerSeparator, func(colIndex int, col TableColumn[T]) {
 				sortable := col.Less != nil
 
-				Container(headerCellAttrs(col), func() {
+				native.Container(headerCellAttrs(col), func() {
 					if sortable {
 						st := ProcessButtonEvents(false)
 						if st.Hovered {
-							ModAttrs(BackgroundVec(style.Hovered))
+							native.ModAttrs(native.BackgroundVec(style.Hovered))
 						}
 						if st.FocusVisible {
-							ModAttrs(BorderWidth(2), BorderColorVec(focusRing))
+							native.ModAttrs(native.BorderWidth(2), native.BorderColorVec(focusRing))
 						}
 						if st.Clicked {
 							if state.Column == colIndex {
@@ -208,30 +208,30 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 						}
 					}
 					if col.AccessName != "" {
-						NextAccessName(col.AccessName)
+						native.NextAccessName(col.AccessName)
 						if sortable {
-							NextAccessRole("button")
+							native.NextAccessRole("button")
 						}
-						AssignAccess()
+						native.AssignAccess()
 					}
 
 					// The label sits inside a small chip that lights up on
 					// the active sort column, with the direction arrow
 					// beside it — so the sorted column reads as a "pressed"
 					// tag rather than a far-away chevron.
-					Container(Attrs(Row, Expand, CrossMid, MainAlign(col.Alignment)), func() {
+					native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.MainAlign(col.Alignment)), func() {
 						active := sortable && state.Column == colIndex
-						Container(Attrs(Row, CrossMid, Gap(4), Pad2(2, 5), Corners(4)), func() {
+						native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(4), native.Pad2(2, 5), native.Corners(4)), func() {
 							if active {
-								ModAttrs(BackgroundVec(style.Sorted))
+								native.ModAttrs(native.BackgroundVec(style.Sorted))
 							}
-							Label(col.Label, FontWeight(WeightBold), FontSize(11))
+							native.Label(col.Label, native.FontWeight(native.WeightBold), native.FontSize(11))
 							if active {
 								arrow := "↑"
 								if state.Desc {
 									arrow = "↓"
 								}
-								Label(arrow, FontWeight(WeightBold), FontSize(11))
+								native.Label(arrow, native.FontWeight(native.WeightBold), native.FontSize(11))
 							}
 						})
 					})
@@ -275,12 +275,12 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 			// FixHeight matches VirtualList's slot so zebra/selection backgrounds
 			// abut with no parent-colored gap. Horizontal Pad4(0, 8) lines up with
 			// the header; column cells add their own left/right pad (6).
-			Container(Attrs(Row, Expand, CrossMid, FixHeight(rowH), Pad4(0, 8, 0, 8)), func() {
+			native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.FixHeight(rowH), native.Pad4(0, 8, 0, 8)), func() {
 				if attrs.OnRow != nil {
 					attrs.OnRow(i, row)
 				}
 				forEachColumn(bodySeparator, func(_ int, col TableColumn[T]) {
-					Container(columnAttrs(col), func() {
+					native.Container(columnAttrs(col), func() {
 						col.Cell(row)
 					})
 				})
@@ -288,7 +288,7 @@ func tableStyled[T any](key any, attrs TableAttrs[T], columns []TableColumn[T], 
 		}
 		const tableListKey = "body"
 		if attrs.ScrollOffset != nil {
-			owner := Use[*f32]("table-scroll-owner")
+			owner := native.Use[*f32]("table-scroll-owner")
 			if *owner != attrs.ScrollOffset {
 				*owner = attrs.ScrollOffset
 				VirtualListView_ScrollTo(tableListKey, *attrs.ScrollOffset)

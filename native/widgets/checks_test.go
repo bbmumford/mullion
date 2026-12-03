@@ -10,8 +10,6 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestCheckBoxToggles(t *testing.T) {
@@ -21,28 +19,28 @@ func TestCheckBoxToggles(t *testing.T) {
 	on := false
 	view := func() { CheckBox(&on, "toggle me") }
 
-	frame := func(mouse Vec2, action MouseAction) {
-		native.GetHost().WindowSize = Vec2{600, 400}
+	frame := func(mouse native.Vec2, action native.MouseAction) {
+		native.GetHost().WindowSize = native.Vec2{600, 400}
 		native.GetInputState().MousePoint = mouse
 		native.GetFrameInput().Mouse = action
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), view)
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), view)
 		})
 	}
 
-	at := Vec2{6, 9}          // inside the checkbox row at top-left
-	off := Vec2{-1000, -1000} // parked, no hover
-	frame(off, 0)             // settle: establish the widget's rect
+	at := native.Vec2{6, 9}          // inside the checkbox row at top-left
+	off := native.Vec2{-1000, -1000} // parked, no hover
+	frame(off, 0)                    // settle: establish the widget's rect
 
 	// a full press gesture: down then up, both over the widget
 	press := func() {
-		frame(at, MouseClick)
-		frame(at, MouseRelease)
+		frame(at, native.MouseClick)
+		frame(at, native.MouseRelease)
 	}
 
 	press()

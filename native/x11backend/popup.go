@@ -149,7 +149,7 @@ func updatePopupWindows() {
 		closeQueue.Lock()
 		more := len(closeQueue.ids) > 0
 		closeQueue.Unlock()
-		if !more && !(mainCloseRequested && len(popupWindows) > 0) {
+		if !more && (!mainCloseRequested || len(popupWindows) == 0) {
 			break
 		}
 	}

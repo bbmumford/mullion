@@ -89,7 +89,7 @@ func SetupIcon(imagePath string) {
 }
 
 // SetupIconImage is SetupIcon from an in-memory image (e.g. decoded from
-// go:embed-ed bytes) instead of a file. It takes precedence over SetupIcon.
+// bytes embedded with go:embed) instead of a file. It takes precedence over SetupIcon.
 func SetupIconImage(img image.Image) {
 	winIconImg = iconimg.FromImage(img)
 }

@@ -8,13 +8,11 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListRestoreFirstFrame(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -26,12 +24,12 @@ func TestVirtualListRestoreFirstFrame(t *testing.T) {
 	var firstVis int
 	rendered := map[int]bool{}
 
-	frame := func() FrameOutputData {
+	frame := func() native.FrameOutputData {
 		rendered = map[int]bool{}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		return RunFrameFn(func() {
-			ModAttrs(func(a *AttrSet) { a.Animations = 0 })
-			ContainerWithKey(scope, Attrs(Viewport), func() {
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		return native.RunFrameFn(func() {
+			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				if showList {
 					VirtualListViewExt(listKey, VirtualListAttrs{
 						ItemCount:  itemCount,
@@ -50,15 +48,12 @@ func TestVirtualListRestoreFirstFrame(t *testing.T) {
 	frame() // the list's tab is not active; nothing to restore onto yet
 
 	// activate the tab: post the restore and build the list, as activateTab does
-	WithFrameLock(func() {
+	native.WithFrameLock(func() {
 		VirtualListView_ScrollToIndex(listKey, restoreIndex)
 	})
 	showList = true
 
-	out := frame()
-	if !out.NextFrameRequested {
-		// May settle immediately when width is known; not required.
-	}
+	frame() // may settle at once when the width is known; the frames below settle it either way
 
 	// Settle height/width
 	for range 6 {
@@ -77,7 +72,7 @@ func TestVirtualListRestoreFirstFrame(t *testing.T) {
 
 func TestVirtualListScrollTo(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -90,10 +85,10 @@ func TestVirtualListScrollTo(t *testing.T) {
 
 	frame := func() {
 		rendered = map[int]bool{}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		RunFrameFn(func() {
-			ModAttrs(func(a *AttrSet) { a.Animations = 0 })
-			ContainerWithKey(scope, Attrs(Viewport), func() {
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.RunFrameFn(func() {
+			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: itemCount,
 					ItemKey:   func(i int) any { return i },
@@ -111,7 +106,7 @@ func TestVirtualListScrollTo(t *testing.T) {
 	}
 
 	frame()
-	WithFrameLock(func() {
+	native.WithFrameLock(func() {
 		VirtualListView_ScrollTo(listKey, restoreY)
 	})
 	for range 6 {
@@ -121,7 +116,7 @@ func TestVirtualListScrollTo(t *testing.T) {
 		t.Fatalf("ScrollTo(%.0f): firstVis=%d want 25 (scrollY=%.1f rendered=%v)",
 			restoreY, firstVis, scrollY, rendered)
 	}
-	if Absf32(scrollY-restoreY) > 1 {
+	if native.Absf32(scrollY-restoreY) > 1 {
 		t.Fatalf("ScrollTo(%.0f): scrollY=%.1f", restoreY, scrollY)
 	}
 }

@@ -38,25 +38,25 @@ func ensureShm(w, h int) []byte {
 	}
 	data, err := unix.SysvShmAttach(id, 0, 0)
 	if err != nil {
-		unix.SysvShmCtl(id, unix.IPC_RMID, nil)
+		_, _ = unix.SysvShmCtl(id, unix.IPC_RMID, nil)
 		return nil
 	}
 	seg, err := shm.NewSegId(X)
 	if err != nil {
-		unix.SysvShmDetach(data)
-		unix.SysvShmCtl(id, unix.IPC_RMID, nil)
+		_ = unix.SysvShmDetach(data)
+		_, _ = unix.SysvShmCtl(id, unix.IPC_RMID, nil)
 		return nil
 	}
 	// Checked so we learn synchronously whether the server accepted the segment
 	// (an unchecked failure would only surface as an async error event).
 	if err := shm.AttachChecked(X, seg, uint32(id), false).Check(); err != nil {
-		unix.SysvShmDetach(data)
-		unix.SysvShmCtl(id, unix.IPC_RMID, nil)
+		_ = unix.SysvShmDetach(data)
+		_, _ = unix.SysvShmCtl(id, unix.IPC_RMID, nil)
 		return nil
 	}
-	// Mark the segment for removal now: it is freed once both this process and
-	// the server detach, so it can't leak even if we exit abnormally.
-	unix.SysvShmCtl(id, unix.IPC_RMID, nil)
+	_, _ = // Mark the segment for removal now: it is freed once both this process and
+		// the server detach, so it can't leak even if we exit abnormally.
+		unix.SysvShmCtl(id, unix.IPC_RMID, nil)
 
 	currentWindow.shmAttached = true
 	currentWindow.shmSeg = seg
@@ -70,7 +70,7 @@ func releaseShm() {
 		return
 	}
 	shm.Detach(X, currentWindow.shmSeg)
-	unix.SysvShmDetach(currentWindow.shmData)
+	_ = unix.SysvShmDetach(currentWindow.shmData)
 	currentWindow.shmAttached = false
 	currentWindow.shmData = nil
 }

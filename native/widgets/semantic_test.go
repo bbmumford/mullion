@@ -9,34 +9,32 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 type semFrameInput struct {
-	mouse  Vec2
-	action MouseAction
-	scroll Vec2
+	mouse  native.Vec2
+	action native.MouseAction
+	scroll native.Vec2
 	text   string
 }
 
 // runSemFrame runs one frame with the given input. Every GetFrameInput() field
 // is assigned every frame (they're globals — stale values would leak).
 func runSemFrame(scope any, in semFrameInput, fn func()) {
-	native.GetHost().WindowSize = Vec2{600, 400}
+	native.GetHost().WindowSize = native.Vec2{600, 400}
 	native.GetInputState().MousePoint = in.mouse
 	native.GetFrameInput().Mouse = in.action
 	native.GetFrameInput().Scroll = in.scroll
-	native.GetFrameInput().Motion = Vec2{}
+	native.GetFrameInput().Motion = native.Vec2{}
 	native.GetFrameInput().Key = 0
 	native.GetFrameInput().Text = in.text
 	native.RunFrameFn(func() {
 		native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-		native.ContainerWithKey(scope, Attrs(Viewport), fn)
+		native.ContainerWithKey(scope, native.Attrs(native.Viewport), fn)
 	})
 }
 
-var offscreen = Vec2{-1000, -1000}
+var offscreen = native.Vec2{-1000, -1000}
 
 // TestScrollOffsetPersists: scrolling a container moves its content, and
 // the offset must hold on subsequent frames with no input — previous-frame
@@ -52,10 +50,10 @@ func TestScrollOffsetPersists(t *testing.T) {
 	probe := items[10]
 	var probeId native.ContainerId
 	view := func() {
-		Container(Attrs(Viewport), func() {
-			ScrollOnInput()
+		native.Container(native.Attrs(native.Viewport), func() {
+			native.ScrollOnInput()
 			for _, it := range items {
-				id := native.ContainerWithKey(it, Attrs(FixHeight(20), Expand), func() {})
+				id := native.ContainerWithKey(it, native.Attrs(native.FixHeight(20), native.Expand), func() {})
 				if it == probe {
 					probeId = id
 				}
@@ -68,13 +66,13 @@ func TestScrollOffsetPersists(t *testing.T) {
 	// compared. Watch a mid-list row that stays visible either way.
 	rowY := func() float32 { return native.GetResolvedRectOf(probeId).Origin[1] }
 
-	inside := Vec2{300, 200}
+	inside := native.Vec2{300, 200}
 	for range 3 {
 		runSemFrame(scope, semFrameInput{mouse: offscreen}, view)
 	}
 	y0 := rowY()
 
-	runSemFrame(scope, semFrameInput{mouse: inside, scroll: Vec2{0, 100}}, view)
+	runSemFrame(scope, semFrameInput{mouse: inside, scroll: native.Vec2{0, 100}}, view)
 	runSemFrame(scope, semFrameInput{mouse: offscreen}, view)
 	y1 := rowY()
 	if y1 != y0-100 {
@@ -116,12 +114,12 @@ func TestViewToggleResetsTableSort(t *testing.T) {
 	cols := []TableColumn[*semRow]{
 		{
 			Label: "Name",
-			Cell:  func(r *semRow) { rowIds[r] = native.CurrentId(); Label(r.Name) },
+			Cell:  func(r *semRow) { rowIds[r] = native.CurrentId(); native.Label(r.Name) },
 			Less:  func(a, b *semRow) bool { return a.Name < b.Name },
 		},
 		{
 			Label: "Val", Width: 80, DefaultDesc: true,
-			Cell: func(r *semRow) { Label("v") },
+			Cell: func(r *semRow) { native.Label("v") },
 			Less: func(a, b *semRow) bool { return a.Val < b.Val },
 		},
 	}
@@ -131,8 +129,8 @@ func TestViewToggleResetsTableSort(t *testing.T) {
 		if showTable {
 			Table(nil, 24, cols, rows, func(r *semRow) any { return r }, 1)
 		} else {
-			Container(Attrs(Viewport), func() {
-				Label("other view")
+			native.Container(native.Attrs(native.Viewport), func() {
+				native.Label("other view")
 			})
 		}
 	}
@@ -149,9 +147,9 @@ func TestViewToggleResetsTableSort(t *testing.T) {
 	}
 
 	// click the Name header -> ascending by name -> alpha on top
-	header := Vec2{60, 15}
-	runSemFrame(scope, semFrameInput{mouse: header, action: MouseClick}, view)
-	runSemFrame(scope, semFrameInput{mouse: header, action: MouseRelease}, view)
+	header := native.Vec2{60, 15}
+	runSemFrame(scope, semFrameInput{mouse: header, action: native.MouseClick}, view)
+	runSemFrame(scope, semFrameInput{mouse: header, action: native.MouseRelease}, view)
 	runSemFrame(scope, semFrameInput{mouse: offscreen}, view)
 	if !(rowY(rows[1]) < rowY(rows[0])) {
 		t.Fatalf("clicking Name header did not re-sort (alpha=%v zeta=%v)",
@@ -183,7 +181,7 @@ func TestTypingAccumulates(t *testing.T) {
 	scope := new(int)
 	buf := ""
 	view := func() {
-		Container(Attrs(Pad(20)), func() {
+		native.Container(native.Attrs(native.Pad(20)), func() {
 			TextInput(&buf)
 		})
 	}
@@ -191,9 +189,9 @@ func TestTypingAccumulates(t *testing.T) {
 	for range 3 {
 		runSemFrame(scope, semFrameInput{mouse: offscreen}, view)
 	}
-	inside := Vec2{80, 40}
-	runSemFrame(scope, semFrameInput{mouse: inside, action: MouseClick}, view)
-	runSemFrame(scope, semFrameInput{mouse: inside, action: MouseRelease}, view)
+	inside := native.Vec2{80, 40}
+	runSemFrame(scope, semFrameInput{mouse: inside, action: native.MouseClick}, view)
+	runSemFrame(scope, semFrameInput{mouse: inside, action: native.MouseRelease}, view)
 
 	runSemFrame(scope, semFrameInput{mouse: offscreen, text: "ab"}, view)
 	runSemFrame(scope, semFrameInput{mouse: offscreen, text: "c"}, view)
@@ -215,10 +213,10 @@ func TestTypeScopedOrdinalIdentity(t *testing.T) {
 	view := func(withDivider bool) func() {
 		return func() {
 			if withDivider {
-				Container(Attrs(FixHeight(10), Expand), func() {})
+				native.Container(native.Attrs(native.FixHeight(10), native.Expand), func() {})
 			}
 			for i := 0; i < 4; i++ {
-				Container(Attrs(FixHeight(20), Expand), func() {
+				native.Container(native.Attrs(native.FixHeight(20), native.Expand), func() {
 					slot := native.Use[int]("slot")
 					if native.FirstRender() {
 						*slot = i + 100

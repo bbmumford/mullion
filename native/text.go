@@ -432,13 +432,13 @@ func writeLowerFamilyName(h *xxhash.Digest, s string) {
 		lower := strings.ToLower(s)
 		ln := len(lower)
 		Hash(h, &ln)
-		h.WriteString(lower)
+		_, _ = h.WriteString(lower)
 		return
 	}
 	ln := len(s)
 	Hash(h, &ln)
 	if !hasUpper {
-		h.WriteString(s)
+		_, _ = h.WriteString(s)
 		return
 	}
 	var buf [128]byte
@@ -453,7 +453,7 @@ func writeLowerFamilyName(h *xxhash.Digest, s string) {
 		}
 		b[i] = c
 	}
-	h.Write(b[:ln])
+	_, _ = h.Write(b[:ln])
 }
 
 func (f *internedFamilies) resolve(aspect FontAspect) (ids []FontId, primary FontId) {
@@ -1517,7 +1517,7 @@ func wrapUnwrapped(u unwrappedShaped, style TextStyleAttrs, maxWidth float32) Sh
 func hashUnwrappedShapeKey(text string, style TextStyleAttrs, flat []StyleSpan) uint64 {
 	var d xxhash.Digest
 	d.Reset()
-	d.WriteString(text)
+	_, _ = d.WriteString(text)
 	Hash(&d, &style.FontSize)
 	Hash(&d, &style.FontAspect)
 	hashFontFamilies(&d, style.fontFamilies)
@@ -1598,7 +1598,9 @@ func ParagraphBidi(txt string) []Direction {
 
 	for line := range strings.SplitSeq(txt, "\n") {
 		var paragraph bidi.Paragraph
-		paragraph.SetString(line)
+		if _, err := paragraph.SetString(line); err != nil {
+			panic(err)
+		}
 		ordering, err := paragraph.Order()
 		if err != nil {
 			panic(err)

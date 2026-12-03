@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 const fileBrowserRowH f32 = 28
@@ -71,11 +71,11 @@ func DirectoryBrowseStyled(text *string, attrs FileBrowserAttrs, scheme ColorSch
 func directoryBrowse(text *string, attrs FileBrowserAttrs, scheme ColorScheme, scrollBar ScrollBarFn) {
 	normalizeFileBrowserAttrs(&attrs)
 
-	st := Use[directoryBrowseState]("directory-browse")
+	st := native.Use[directoryBrowseState]("directory-browse")
 
-	Container(Attrs(Row, CrossMid, Gap(8), Expand), func() {
-		NextAccessRole("group")
-		AssignAccess()
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(8), native.Expand), func() {
+		native.NextAccessRole("group")
+		native.AssignAccess()
 		input := DefaultTextInputAttrs()
 		input.NoAutoFocus = attrs.NoAutoFocus
 		if attrs.MinWidth > 0 {
@@ -87,7 +87,7 @@ func directoryBrowse(text *string, attrs FileBrowserAttrs, scheme ColorScheme, s
 		if text != nil && *text != "" && attrs.Dirs && !attrs.Files && !pathIsDir(*text) {
 			focus = scheme.List.Error
 		}
-		Container(Attrs(Expand), func() {
+		native.Container(native.Attrs(native.Expand), func() {
 			TextInputStyled(text, input, scheme.TextInput, focus)
 		})
 		if ButtonStyled("Browse…", ButtonAttrs{}, DefaultButtonLook(), scheme.Buttons.Default, scheme.FocusRing) {
@@ -110,8 +110,8 @@ func directoryBrowse(text *string, attrs FileBrowserAttrs, scheme ColorScheme, s
 		*st = directoryBrowseState{}
 	}
 
-	ModalStyled(attrs.Width, closeDialog, ModalStyleForScheme(scheme), func() {
-		Label(attrs.Title, FontSize(13), FontWeight(WeightBold), TextColorVec(scheme.List.Surface.Text))
+	native.ModalStyled(attrs.Width, closeDialog, ModalStyleForScheme(scheme), func() {
+		native.Label(attrs.Title, native.FontSize(13), native.FontWeight(native.WeightBold), native.TextColorVec(scheme.List.Surface.Text))
 
 		if fileBrowserPanel(&st.cwd, &st.filter, &st.selected, text, attrs, scheme, scrollBar) {
 			closeDialog()
@@ -163,7 +163,7 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 		selected = &none
 	}
 
-	st := Use[fileBrowserPanelState]("file-browser-panel")
+	st := native.Use[fileBrowserPanelState]("file-browser-panel")
 
 	accepted := false
 	acceptCwd := func() {
@@ -184,18 +184,18 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 	// Path is the value Choose / ⌘⏎ will accept. Choose is pinned to the
 	// right via Grow on the path cell; long paths wrap inside the leftover
 	// width instead of shoving the button.
-	Container(Attrs(Row, CrossMid, Gap(12), Expand), func() {
-		Container(Attrs(Grow(1), Expand, Clip, Extrinsic), func() {
-			w := GetResolvedWidth()
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(12), native.Expand), func() {
+		native.Container(native.Attrs(native.Grow(1), native.Expand, native.Clip, native.Extrinsic), func() {
+			w := native.GetResolvedWidth()
 			if w < 1 {
 				w = attrs.Width - 100
 			}
-			Container(Attrs(MaxWidth(w)), func() {
-				Label(fileSelectorDisplay("", *cwd), FontSize(13), FontWeight(WeightBold), TextColorVec(scheme.List.Surface.Text))
+			native.Container(native.Attrs(native.MaxWidth(w)), func() {
+				native.Label(fileSelectorDisplay("", *cwd), native.FontSize(13), native.FontWeight(native.WeightBold), native.TextColorVec(scheme.List.Surface.Text))
 			})
 		})
 		if attrs.Dirs {
-			Container(Attrs(CrossAlign(AlignEnd), Gap(2)), func() {
+			native.Container(native.Attrs(native.CrossAlign(native.AlignEnd), native.Gap(2)), func() {
 				if ButtonStyled("Choose", ButtonAttrs{Disabled: !canChoose}, DefaultButtonLook(), scheme.Buttons.Primary, scheme.FocusRing) && canChoose {
 					acceptCwd()
 				}
@@ -203,7 +203,7 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 				if !cmdEnterActive {
 					hintClr = scheme.List.Disabled
 				}
-				Label(primaryEnterHint()+" accept", FontSize(10), TextColorVec(hintClr))
+				native.Label(primaryEnterHint()+" accept", native.FontSize(10), native.TextColorVec(hintClr))
 			})
 		}
 	})
@@ -216,7 +216,7 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 	}
 	fAttrs.NoUpDownLineEdges = true
 	TextInputStyled(filter, fAttrs, scheme.TextInput, scheme.FocusRing)
-	filterId := GetLastId()
+	filterId := native.GetLastId()
 
 	entries := browserListing(*cwd, attrs)
 	entries = filterBrowserListing(entries, *filter)
@@ -259,8 +259,8 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 		}
 	}
 
-	switch GetFrameInput().Key {
-	case KeyDown:
+	switch native.GetFrameInput().Key {
+	case native.KeyDown:
 		if len(entries) == 0 {
 			break
 		}
@@ -270,8 +270,8 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 			*selected++
 		}
 		VirtualListScrollIntoView(st, entries[*selected].key)
-	case KeyUp:
-		if GetInputState().Modifiers&editPrimaryMod() != 0 {
+	case native.KeyUp:
+		if native.GetInputState().Modifiers&editPrimaryMod() != 0 {
 			parent := filepath.Dir(*cwd)
 			if parent != *cwd {
 				navigate(parent)
@@ -287,8 +287,8 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 			*selected--
 		}
 		VirtualListScrollIntoView(st, entries[*selected].key)
-	case KeyEnter:
-		primary := GetInputState().Modifiers&editPrimaryMod() != 0
+	case native.KeyEnter:
+		primary := native.GetInputState().Modifiers&editPrimaryMod() != 0
 		if primary {
 			if *selected < 0 {
 				acceptCwd()
@@ -299,44 +299,44 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 				activate(e)
 			}
 		}
-	case KeyEscape:
+	case native.KeyEscape:
 		switch {
 		case *selected >= 0:
 			*selected = -1
-			GetFrameInput().Key = 0
+			native.GetFrameInput().Key = 0
 		case strings.TrimSpace(*filter) != "":
 			*filter = ""
 			*selected = -1
 			st.lastFilter = ""
-			GetFrameInput().Key = 0
-		case IdHasFocus(filterId):
-			ClearFocus()
-			GetFrameInput().Key = 0
+			native.GetFrameInput().Key = 0
+		case native.IdHasFocus(filterId):
+			native.ClearFocus()
+			native.GetFrameInput().Key = 0
 		}
 	}
 
 	// Keep the hint row's height stable when focus changes, so controls stay
 	// under the pointer throughout a click in a centered dialog.
-	escHint := fileBrowserEscHint(*selected, *filter, IdHasFocus(filterId))
+	escHint := fileBrowserEscHint(*selected, *filter, native.IdHasFocus(filterId))
 	if escHint == "" {
 		escHint = " "
 	}
-	Container(Attrs(Row, Expand, CrossMid), func() {
-		Element(Attrs(Grow(1)))
-		Label(escHint, FontSize(10), TextColorVec(scheme.List.Muted))
+	native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid), func() {
+		native.Element(native.Attrs(native.Grow(1)))
+		native.Label(escHint, native.FontSize(10), native.TextColorVec(scheme.List.Muted))
 	})
 
 	const maxRows = 14
-	Container(Attrs(Expand, FixHeight(f32(maxRows)*fileBrowserRowH), Clip, BackgroundVec(scheme.List.Surface.Background), Corners(4)), func() {
+	native.Container(native.Attrs(native.Expand, native.FixHeight(f32(maxRows)*fileBrowserRowH), native.Clip, native.BackgroundVec(scheme.List.Surface.Background), native.Corners(4)), func() {
 		virtualListView(st, VirtualListAttrs{ItemCount: len(entries), ItemKey: func(i int) any { return entries[i].key }, ItemHeight: func(i int, _ f32) f32 { return fileBrowserRowH }, ItemView: func(i int, _ f32) {
 			e := entries[i]
-			Container(Attrs(Row, Expand, CrossMid, Gap(8), Pad2(5, 10), FixHeight(fileBrowserRowH), NoAnimate), func() {
+			native.Container(native.Attrs(native.Row, native.Expand, native.CrossMid, native.Gap(8), native.Pad2(5, 10), native.FixHeight(fileBrowserRowH), native.NoAnimate), func() {
 				if *selected >= 0 && i == *selected {
-					ModAttrs(BackgroundVec(scheme.List.Selected.Background))
-				} else if IsHovered() {
-					ModAttrs(BackgroundVec(scheme.List.Hovered.Background))
+					native.ModAttrs(native.BackgroundVec(scheme.List.Selected.Background))
+				} else if native.IsHovered() {
+					native.ModAttrs(native.BackgroundVec(scheme.List.Hovered.Background))
 				}
-				if IsClicked() {
+				if native.IsClicked() {
 					activate(e)
 				}
 				// Glyph from bundled Microns (folder vs file) so dirs read at a glance.
@@ -356,7 +356,7 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 				if i == *selected {
 					iconClr = scheme.List.Selected.Text
 				}
-				Icon(icon, FontSize(14), TextColorVec(iconClr))
+				Icon(icon, native.FontSize(14), native.TextColorVec(iconClr))
 				name := e.name
 				if e.dir && !e.up {
 					name += string(os.PathSeparator)
@@ -367,10 +367,10 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 				}
 				if i == *selected {
 					clr = scheme.List.Selected.Text
-				} else if IsHovered() {
+				} else if native.IsHovered() {
 					clr = scheme.List.Hovered.Text
 				}
-				Label(name, FontSize(12), TextColorVec(clr))
+				native.Label(name, native.FontSize(12), native.TextColorVec(clr))
 			})
 		},
 		}, scrollBar)
@@ -380,7 +380,7 @@ func fileBrowserPanel(cwd *string, filter *string, selected *int, selection *str
 }
 
 func primaryEnterHint() string {
-	if editPrimaryMod() == ModCmd {
+	if editPrimaryMod() == native.ModCmd {
 		return "⌘⏎"
 	}
 	return "Ctrl+Enter"
@@ -414,7 +414,7 @@ func browserListing(cwd string, attrs FileBrowserAttrs) []browserEntry {
 	if parent != cwd {
 		out = append(out, browserEntry{key: "..", name: "..", path: parent, dir: true, up: true})
 	}
-	for _, e := range DirListing(cwd) {
+	for _, e := range native.DirListing(cwd) {
 		name := e.Name()
 		if name == "." || name == ".." {
 			continue

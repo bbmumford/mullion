@@ -7,7 +7,7 @@ import (
 	"github.com/bbmumford/mullion/native/internal/wayland/wl"
 	zxdg "github.com/bbmumford/mullion/native/internal/wayland/xdg"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 	"github.com/bbmumford/mullion/native/widgets"
 )
 
@@ -99,17 +99,17 @@ func setupDecoration() error {
 // the content viewport. Menu Float coords are root-absolute
 // (GetResolvedRectOf); parenting them under content, which is already
 // origin-y = titlebarHeight, dropped every panel by that height.
-func wrapFrame(appFn FrameFn) FrameFn {
+func wrapFrame(appFn native.FrameFn) native.FrameFn {
 	return func() {
-		full := GetHost().WindowSize
+		full := native.GetHost().WindowSize
 		if currentWindow.csdEnabled {
-			GetHost().WindowSize[1] = full[1] - titlebarHeight
+			native.GetHost().WindowSize[1] = full[1] - titlebarHeight
 			drawTitlebar()
 		}
-		ContainerWithKey("app-content", Attrs(Viewport), func() {
+		native.ContainerWithKey("app-content", native.Attrs(native.Viewport), func() {
 			appFn()
 		})
-		GetHost().WindowSize = full
+		native.GetHost().WindowSize = full
 	}
 }
 
@@ -118,10 +118,10 @@ func wrapFrame(appFn FrameFn) FrameFn {
 // app's content transparently — the app does nothing. Runs only while CSD is
 // active.
 func drawTitlebar() {
-	Container(Attrs(Row, Expand, FixHeight(titlebarHeight), Background(0, 0, 88, 1),
-		Grad(0, 0, -5, 0), CrossAlign(AlignMiddle), Pad2(0, 8), Gap(8)), func() {
-		startDrag := IsClicked() // mouse pressed somewhere on the bar this frame
-		Label(currentWindow.winTitle, FontSize(14), TextColor(0, 0, 25, 1))
+	native.Container(native.Attrs(native.Row, native.Expand, native.FixHeight(titlebarHeight), native.Background(0, 0, 88, 1),
+		native.Grad(0, 0, -5, 0), native.CrossAlign(native.AlignMiddle), native.Pad2(0, 8), native.Gap(8)), func() {
+		startDrag := native.IsClicked() // mouse pressed somewhere on the bar this frame
+		native.Label(currentWindow.winTitle, native.FontSize(14), native.TextColor(0, 0, 25, 1))
 		widgets.Filler(1)
 		if closeButton() {
 			requestWindowClose(currentWindow)
@@ -134,25 +134,25 @@ func drawTitlebar() {
 // closeButton is a small flat "×" that highlights red on hover.
 func closeButton() bool {
 	clicked := false
-	Container(Attrs(Row, Center, FixSize(26, 26), Corners(5)), func() {
-		NextAccessRole("button")
-		NextAccessLabel("Close window")
-		AssignAccess()
-		action, requested := ProcessAccessAction(AccessPress, false)
-		if IsHovered() {
-			ModAttrs(Background(5, 70, 62, 1))
+	native.Container(native.Attrs(native.Row, native.Center, native.FixSize(26, 26), native.Corners(5)), func() {
+		native.NextAccessRole("button")
+		native.NextAccessLabel("Close window")
+		native.AssignAccess()
+		action, requested := native.ProcessAccessAction(native.AccessPress, false)
+		if native.IsHovered() {
+			native.ModAttrs(native.Background(5, 70, 62, 1))
 		}
-		if IsClicked() || (requested && action.Kind == AccessPress) {
+		if native.IsClicked() || (requested && action.Kind == native.AccessPress) {
 			clicked = true
 		}
-		Label("×", FontSize(20), TextColor(0, 0, 25, 1))
+		native.Label("×", native.FontSize(20), native.TextColor(0, 0, 25, 1))
 	})
 	return clicked
 }
 
 func startMove() {
 	if currentWindow.xdgToplevel != nil && seat != nil {
-		currentWindow.xdgToplevel.Move(seat, pointerSerial)
+		_ = currentWindow.xdgToplevel.Move(seat, pointerSerial)
 	}
 }
 
@@ -166,14 +166,14 @@ func tryStartResize(serial uint32) bool {
 	if (!currentWindow.csdEnabled && !currentWindow.undecorated) || currentWindow.xdgToplevel == nil || seat == nil {
 		return false
 	}
-	p := GetInputState().MousePoint
+	p := native.GetInputState().MousePoint
 	// Use the full window size: pointer coords are full-window, but WindowSize is
 	// the content area (it excludes the titlebar).
 	edge := resizeEdgeAt(p[0], p[1], float32(currentWindow.logicalW), float32(currentWindow.logicalH))
 	if edge == zxdg.ToplevelResizeEdgeNone {
 		return false
 	}
-	currentWindow.xdgToplevel.Resize(seat, serial, edge)
+	_ = currentWindow.xdgToplevel.Resize(seat, serial, edge)
 	return true
 }
 

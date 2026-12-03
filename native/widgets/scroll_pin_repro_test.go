@@ -12,13 +12,11 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListPinBottomMutations(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -52,16 +50,16 @@ func TestVirtualListPinBottomMutations(t *testing.T) {
 
 	frame := func() {
 		lastIdx = -1
-		native.GetHost().WindowSize = Vec2{400, 300}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 300}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
-			ModAttrs(func(a *AttrSet) { a.Animations = 0 })
-			ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListView_ScrollToEnd(listKey, pinMargin)
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: len(items),

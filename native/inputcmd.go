@@ -453,7 +453,9 @@ func inputCmdScreenshot(path string) string {
 	if err != nil {
 		return "error: " + err.Error()
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	if err := png.Encode(f, fb.ToRGBA()); err != nil {
 		return "error: " + err.Error()
 	}

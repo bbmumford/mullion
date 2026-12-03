@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 	"go.hasen.dev/generic"
 )
 
@@ -40,7 +40,7 @@ type SliderState struct {
 	T float32
 
 	// Local is the pointer position relative to the control's top-left.
-	Local Vec2
+	Local native.Vec2
 
 	// TrackLen is the handle travel distance (Width - 2*HandleInset).
 	TrackLen    float32
@@ -79,26 +79,26 @@ type SliderState struct {
 func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 	var st SliderState
 	st.Disabled = cfg.Disabled
-	action, requested := ProcessAccessAction(AccessFocus|AccessIncrement|AccessDecrement|AccessSetValue, cfg.Disabled || value == nil)
+	action, requested := native.ProcessAccessAction(native.AccessFocus|native.AccessIncrement|native.AccessDecrement|native.AccessSetValue, cfg.Disabled || value == nil)
 	st.Min = cfg.Min
 	st.Max = cfg.Max
-	st.Hovered = IsHovered()
-	origin := GetScreenRect().Origin
-	st.Local = Vec2Sub(GetInputState().MousePoint, origin)
+	st.Hovered = native.IsHovered()
+	origin := native.GetScreenRect().Origin
+	st.Local = native.Vec2Sub(native.GetInputState().MousePoint, origin)
 	if cfg.Disabled {
-		ModAttrs(func(a *AttrSet) { a.Focusable = false })
+		native.ModAttrs(func(a *native.AttrSet) { a.Focusable = false })
 	} else {
-		ModAttrs(Focusable)
-		FocusOnClick()
+		native.ModAttrs(native.Focusable)
+		native.FocusOnClick()
 	}
-	st.HasFocus = HasFocus()
-	st.FocusVisible = HasVisibleFocus()
+	st.HasFocus = native.HasFocus()
+	st.FocusVisible = native.HasVisibleFocus()
 
 	width := cfg.Width
 	if width <= 0 {
-		if w := GetResolvedWidth(); w > 1 {
+		if w := native.GetResolvedWidth(); w > 1 {
 			width = w
-		} else if sz := GetScreenRect().Size; sz[0] > 1 {
+		} else if sz := native.GetScreenRect().Size; sz[0] > 1 {
 			width = sz[0]
 		} else {
 			width = 200
@@ -128,35 +128,35 @@ func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 	type dragHook struct {
 		touchId uint32
 	}
-	drag := Use[dragHook](0)
+	drag := native.Use[dragHook](0)
 
 	if !cfg.Disabled {
 		// Prefer raw touch (multi-touch / mobile). Latch the first contact
 		// that hits this control and track it until lift — no focus steal.
 		if drag.touchId != 0 {
-			if ti, ok := TouchById(drag.touchId); ok {
-				st.Local = Vec2Sub(ti.Pos, origin)
+			if ti, ok := native.TouchById(drag.touchId); ok {
+				st.Local = native.Vec2Sub(ti.Pos, origin)
 				st.Active = true
 			} else {
 				drag.touchId = 0
 			}
 		}
-		if drag.touchId == 0 && IsTouched() {
-			ids := TouchingIds(nil)
+		if drag.touchId == 0 && native.IsTouched() {
+			ids := native.TouchingIds(nil)
 			if len(ids) > 0 {
-				if ti, ok := TouchById(ids[0]); ok {
+				if ti, ok := native.TouchById(ids[0]); ok {
 					drag.touchId = ids[0]
-					st.Local = Vec2Sub(ti.Pos, origin)
+					st.Local = native.Vec2Sub(ti.Pos, origin)
 					st.Active = true
 				}
 			}
 		}
 
 		// Mouse path only when a real mouse (or not currently from a finger).
-		if drag.touchId == 0 && !GetInputState().MouseFromTouch {
-			PressAction()
-			if IsActive() {
-				st.Local = Vec2Sub(GetInputState().MousePoint, origin)
+		if drag.touchId == 0 && !native.GetInputState().MouseFromTouch {
+			native.PressAction()
+			if native.IsActive() {
+				st.Local = native.Vec2Sub(native.GetInputState().MousePoint, origin)
 				st.Active = true
 			}
 		}
@@ -171,19 +171,19 @@ func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 			if step <= 0 {
 				step = span / 10
 			}
-			switch GetFrameInput().Key {
-			case KeyLeft, KeyRight, KeyUp, KeyDown, KeyHome, KeyEnd:
-				ShowFocusIndicator()
+			switch native.GetFrameInput().Key {
+			case native.KeyLeft, native.KeyRight, native.KeyUp, native.KeyDown, native.KeyHome, native.KeyEnd:
+				native.ShowFocusIndicator()
 				st.FocusVisible = true
 			}
-			switch GetFrameInput().Key {
-			case KeyLeft, KeyDown:
+			switch native.GetFrameInput().Key {
+			case native.KeyLeft, native.KeyDown:
 				*value -= step
-			case KeyRight, KeyUp:
+			case native.KeyRight, native.KeyUp:
 				*value += step
-			case KeyHome:
+			case native.KeyHome:
 				*value = cfg.Min
-			case KeyEnd:
+			case native.KeyEnd:
 				*value = cfg.Max
 			}
 		}
@@ -195,11 +195,11 @@ func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 			step = span / 10
 		}
 		switch action.Kind {
-		case AccessIncrement:
+		case native.AccessIncrement:
 			*value += step
-		case AccessDecrement:
+		case native.AccessDecrement:
 			*value -= step
-		case AccessSetValue:
+		case native.AccessSetValue:
 			if !math.IsNaN(float64(action.Value)) && !math.IsInf(float64(action.Value), 0) {
 				*value = action.Value
 			}
@@ -207,7 +207,7 @@ func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 	}
 
 	if cfg.Step > 0 {
-		*value = Roundf32(*value/cfg.Step) * cfg.Step
+		*value = native.Roundf32(*value/cfg.Step) * cfg.Step
 	}
 	if span <= 0 {
 		*value = cfg.Min
@@ -229,11 +229,11 @@ func ProcessSlider(value *float32, cfg SliderConfig) SliderState {
 
 // SliderAttrs configures the default Slider chrome.
 type SliderAttrs struct {
-	Min    f32  // value at the left end of the track
-	Max    f32  // value at the right end of the track
-	Step   f32  // snap increment; 0 means continuous
-	Width  f32  // control width in pixels; 0 uses a default
-	Accent Vec4 // zero value: use the scheme track color
+	Min    f32         // value at the left end of the track
+	Max    f32         // value at the right end of the track
+	Step   f32         // snap increment; 0 means continuous
+	Width  f32         // control width in pixels; 0 uses a default
+	Accent native.Vec4 // zero value: use the scheme track color
 }
 
 // Slider renders a draggable horizontal slider that reads and writes *value,
@@ -245,14 +245,14 @@ func Slider(value *float32, attrs SliderAttrs) { SliderExt(value, attrs) }
 // SliderExt resolves the scheme and an optional track accent.
 func SliderExt(value *float32, attrs SliderAttrs) {
 	style := CurrentColorScheme.Slider
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style.Track = attrs.Accent
 	}
 	SliderStyled(value, attrs, style, CurrentColorScheme.FocusRing)
 }
 
 // SliderStyled uses literal track, handle, and focus colors. Accent is ignored.
-func SliderStyled(value *float32, attrs SliderAttrs, style SliderStyle, focusRing Vec4) {
+func SliderStyled(value *float32, attrs SliderAttrs, style SliderStyle, focusRing native.Vec4) {
 	if attrs.Width == 0 {
 		attrs.Width = 200
 	}
@@ -261,24 +261,24 @@ func SliderStyled(value *float32, attrs SliderAttrs, style SliderStyle, focusRin
 	r := comfort(8) // handle radius
 	const focusPad f32 = 3
 	height := (r + focusPad) * 2
-	Container(Attrs(Row, CrossMid, FixWidth(attrs.Width), FixHeight(height)), func() {
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.FixWidth(attrs.Width), native.FixHeight(height)), func() {
 		st := ProcessSlider(value, SliderConfig{
 			Min: attrs.Min, Max: attrs.Max, Step: attrs.Step,
 			Width: attrs.Width, HandleInset: r + focusPad,
 		})
-		NextAccessRole("slider")
+		native.NextAccessRole("slider")
 		if value != nil {
-			NextAccessValue(fmt.Sprintf("%g", *value))
-			NextAccessRange(*value, attrs.Min, attrs.Max, attrs.Step)
+			native.NextAccessValue(fmt.Sprintf("%g", *value))
+			native.NextAccessRange(*value, attrs.Min, attrs.Max, attrs.Step)
 		}
-		AssignAccess()
+		native.AssignAccess()
 		// Both tracks meet at the handle center, including at the endpoints.
-		Element(Attrs(CrossMid, FixSize(attrs.Width, barHeight), BackgroundVec(style.Remainder), Corners(barHeight/2)))
-		Element(Attrs(Float(0, (height-barHeight)/2), FixSize(st.HandleX+r+focusPad, barHeight), BackgroundVec(style.Track), Corners(barHeight/2), ClickThrough))
-		Container(Attrs(Float(st.HandleX+focusPad, focusPad), FixSize(r*2, r*2), NoClip, ClickThrough), func() {
-			Element(Attrs(FixSize(r*2, r*2), Corners(r), BackgroundVec(style.Handle), GradVec(style.HandleGradient), BorderWidth(1), BorderColorVec(style.HandleBorder), ClickThrough))
+		native.Element(native.Attrs(native.CrossMid, native.FixSize(attrs.Width, barHeight), native.BackgroundVec(style.Remainder), native.Corners(barHeight/2)))
+		native.Element(native.Attrs(native.Float(0, (height-barHeight)/2), native.FixSize(st.HandleX+r+focusPad, barHeight), native.BackgroundVec(style.Track), native.Corners(barHeight/2), native.ClickThrough))
+		native.Container(native.Attrs(native.Float(st.HandleX+focusPad, focusPad), native.FixSize(r*2, r*2), native.NoClip, native.ClickThrough), func() {
+			native.Element(native.Attrs(native.FixSize(r*2, r*2), native.Corners(r), native.BackgroundVec(style.Handle), native.GradVec(style.HandleGradient), native.BorderWidth(1), native.BorderColorVec(style.HandleBorder), native.ClickThrough))
 			if st.FocusVisible {
-				widgetFocusOutline(Vec2{r * 2, r * 2}, r, focusRing)
+				widgetFocusOutline(native.Vec2{r * 2, r * 2}, r, focusRing)
 			}
 		})
 	})

@@ -7,13 +7,11 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListScrollToEndFlush(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -24,16 +22,16 @@ func TestVirtualListScrollToEndFlush(t *testing.T) {
 
 	frame := func() {
 		rendered = map[int]bool{}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: itemCount,
 					ItemKey:   func(i int) any { return i },
@@ -71,7 +69,7 @@ func TestVirtualListScrollToEndFlush(t *testing.T) {
 
 func TestVirtualListScrollToEndMargin(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -81,16 +79,16 @@ func TestVirtualListScrollToEndMargin(t *testing.T) {
 	var scrollY, maxScroll f32
 
 	frame := func() {
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount:          itemCount,
 					ItemKey:            func(i int) any { return i },
@@ -120,7 +118,7 @@ func TestVirtualListScrollToEndVariableHeights(t *testing.T) {
 	// Tail rows taller than the head average: average-height TotalHeight alone
 	// would undershoot the real end; ScrollToEnd must still reach the last row.
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -137,16 +135,16 @@ func TestVirtualListScrollToEndVariableHeights(t *testing.T) {
 
 	frame := func() {
 		rendered = map[int]bool{}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: itemCount,
 					ItemKey:   func(i int) any { return i },
@@ -178,7 +176,7 @@ func TestVirtualListScrollToEndVariableHeights(t *testing.T) {
 func TestVirtualListScrollToEndLargeListNoFullWalk(t *testing.T) {
 	// Pin-end on 10k+ items must not measure every row from the top.
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -191,16 +189,16 @@ func TestVirtualListScrollToEndLargeListNoFullWalk(t *testing.T) {
 		for i := range heightCalls {
 			heightCalls[i] = 0
 		}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount: itemCount,
 					ItemKey:   func(i int) any { return i },
@@ -243,7 +241,7 @@ func TestVirtualListScrollToEndLargeListNoFullWalk(t *testing.T) {
 func TestVirtualListScrollToEndThenScrollToIndex(t *testing.T) {
 	// ScrollToIndex after ScrollToEnd must win (top restore for pin-to-top).
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
+	native.ResetInputSession()
 
 	scope := new(int)
 	listKey := new(int)
@@ -254,16 +252,16 @@ func TestVirtualListScrollToEndThenScrollToIndex(t *testing.T) {
 
 	frame := func() {
 		rendered = map[int]bool{}
-		native.GetHost().WindowSize = Vec2{400, 200}
-		native.GetInputState().MousePoint = Vec2{-1000, -1000}
+		native.GetHost().WindowSize = native.Vec2{400, 200}
+		native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 		native.GetFrameInput().Mouse = 0
-		native.GetFrameInput().Scroll = Vec2{}
-		native.GetFrameInput().Motion = Vec2{}
+		native.GetFrameInput().Scroll = native.Vec2{}
+		native.GetFrameInput().Motion = native.Vec2{}
 		native.GetFrameInput().Key = 0
 		native.GetFrameInput().Text = ""
 		native.RunFrameFn(func() {
 			native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-			native.ContainerWithKey(scope, Attrs(Viewport), func() {
+			native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 				VirtualListViewExt(listKey, VirtualListAttrs{
 					ItemCount:          itemCount,
 					ItemKey:            func(i int) any { return i },

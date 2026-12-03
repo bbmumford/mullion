@@ -7,26 +7,24 @@ import (
 
 	"github.com/bbmumford/mullion/native"
 	"github.com/bbmumford/mullion/native/drive"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestDriveClickCheckbox(t *testing.T) {
 	initFontsOnce.Do(native.InitFontSubsystem)
-	ResetInputSession()
-	GetHost().WindowSize = Vec2{600, 400}
+	native.ResetInputSession()
+	native.GetHost().WindowSize = native.Vec2{600, 400}
 
 	port, err := drive.FreePort()
 	if err != nil {
 		t.Fatal(err)
 	}
-	AcceptInputCommands(port)
+	native.AcceptInputCommands(port)
 
 	on := false
 	scope := new(int)
 	view := func() {
-		ContainerWithKey(scope, Attrs(Pad(8)), func() {
-			NextAccessName("ts")
+		native.ContainerWithKey(scope, native.Attrs(native.Pad(8)), func() {
+			native.NextAccessName("ts")
 			CheckBox(&on, "Show")
 		})
 	}
@@ -41,7 +39,7 @@ func TestDriveClickCheckbox(t *testing.T) {
 			case <-stop:
 				return
 			default:
-				RunFrameFn(view)
+				native.RunFrameFn(view)
 				time.Sleep(8 * time.Millisecond)
 			}
 		}

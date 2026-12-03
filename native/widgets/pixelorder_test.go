@@ -4,30 +4,30 @@ import (
 	"image"
 	"testing"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // SoftRenderer BGRA vs RGBA paths must agree after ToRGBA (PixelOrder design).
 func TestPixelOrderToRGBAParity(t *testing.T) {
 	scene := func() {
-		ModAttrs(Background(220, 80, 50, 1), Pad(20), Gap(8))
-		Element(Attrs(MinSize(80, 40), Background(140, 70, 45, 1), Corners(8)))
-		Element(Attrs(MinSize(60, 20), Background(30, 90, 55, 0.7)))
+		native.ModAttrs(native.Background(220, 80, 50, 1), native.Pad(20), native.Gap(8))
+		native.Element(native.Attrs(native.MinSize(80, 40), native.Background(140, 70, 45, 1), native.Corners(8)))
+		native.Element(native.Attrs(native.MinSize(60, 20), native.Background(30, 90, 55, 0.7)))
 	}
 
 	render := func(order [4]uint8) *image.RGBA {
 		// Headless via public RenderToImage mutates host; set order around it.
-		h := GetHost()
+		h := native.GetHost()
 		prev := h.PixelOrder
 		h.PixelOrder = order
 		defer func() { h.PixelOrder = prev }()
-		return RenderToImage(200, 120, func() {
+		return native.RenderToImage(200, 120, func() {
 			scene()
 		})
 	}
 
-	a := render(PixelOrderBGRA)
-	b := render(PixelOrderRGBA)
+	a := render(native.PixelOrderBGRA)
+	b := render(native.PixelOrderRGBA)
 	if a.Bounds() != b.Bounds() {
 		t.Fatalf("bounds %v vs %v", a.Bounds(), b.Bounds())
 	}

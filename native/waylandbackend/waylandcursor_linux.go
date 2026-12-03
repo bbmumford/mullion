@@ -67,11 +67,11 @@ func buildCursor(cs int) {
 	}
 	// Release a previously-built cursor buffer.
 	if cursorBuf != nil {
-		cursorBuf.Destroy()
+		_ = cursorBuf.Destroy()
 		cursorBuf = nil
 	}
 	if cursorData != nil {
-		wos.Munmap(cursorData)
+		_ = wos.Munmap(cursorData)
 		cursorData = nil
 	}
 	cursorReady = false
@@ -92,7 +92,9 @@ func buildCursor(cs int) {
 		perfLog("[wl] cursor file: %v", err)
 		return
 	}
-	defer fd.Close()
+	defer func() {
+		_ = fd.Close()
+	}()
 
 	data, err := wos.Mmap(int(fd.Fd()), 0, size, wos.ProtRead|wos.ProtWrite, wos.MapShared)
 	if err != nil {
@@ -124,31 +126,32 @@ func buildCursor(cs int) {
 
 	pool, err := shm.CreatePool(fd.Fd(), int32(size))
 	if err != nil {
-		wos.Munmap(data)
+		_ = wos.Munmap(data)
 		return
 	}
 	buf, err := pool.CreateBuffer(0, int32(w), int32(hgt), int32(stride), wl.ShmFormatArgb8888)
-	pool.Destroy()
+	_ = pool.Destroy()
 	if err != nil {
-		wos.Munmap(data)
+		_ = wos.Munmap(data)
 		return
 	}
 
 	if cursorSurface == nil {
 		surf, err := compositor.CreateSurface()
 		if err != nil {
-			buf.Destroy()
-			wos.Munmap(data)
+			_ = buf.Destroy()
+			_ = wos.Munmap(data)
 			return
 		}
 		cursorSurface = surf
 	}
 	if compositorVer >= 3 {
-		cursorSurface.SetBufferScale(int32(cs)) // buffer is cs× the logical cursor size
+		_ = cursorSurface.SetBufferScale(int32(cs)) // buffer is cs× the logical cursor size
 	}
-	cursorSurface.Attach(buf, 0, 0)
-	cursorSurface.Damage(0, 0, int32(artW), int32(artH)) // surface (logical) coords
-	cursorSurface.Commit()
+	_ = cursorSurface.Attach(buf, 0, 0)
+	_ = cursorSurface.Damage(0, 0, int32(artW), int32(artH))
+	_ = // surface (logical) coords
+		cursorSurface.Commit()
 
 	cursorBuf = buf
 	cursorData = data
@@ -199,12 +202,12 @@ func themedCursorImage(cs int) *wlcursor.ImageBuffer {
 	}
 	if err != nil {
 		wlDebug("themed cursor: no arrow in theme %q: %v", name, err)
-		theme.Destroy()
+		_ = theme.Destroy()
 		return nil
 	}
 	img := cur.GetCursorImage(0)
 	if img == nil {
-		theme.Destroy()
+		_ = theme.Destroy()
 		return nil
 	}
 	themedTheme[cs] = theme
@@ -226,12 +229,12 @@ func attachThemedCursor(serial uint32, img *wlcursor.ImageBuffer, cs int) bool {
 		cursorSurface = surf
 	}
 	if compositorVer >= 3 {
-		cursorSurface.SetBufferScale(int32(cs))
+		_ = cursorSurface.SetBufferScale(int32(cs))
 	}
-	cursorSurface.Attach(img.GetBuffer(), 0, 0)
-	cursorSurface.Damage(0, 0, int32(img.GetWidth()/cs)+1, int32(img.GetHeight()/cs)+1)
-	cursorSurface.Commit()
-	pointer.SetCursor(serial, cursorSurface,
+	_ = cursorSurface.Attach(img.GetBuffer(), 0, 0)
+	_ = cursorSurface.Damage(0, 0, int32(img.GetWidth()/cs)+1, int32(img.GetHeight()/cs)+1)
+	_ = cursorSurface.Commit()
+	_ = pointer.SetCursor(serial, cursorSurface,
 		int32(img.GetHotspotX()/cs), int32(img.GetHotspotY()/cs))
 	return true
 }
@@ -246,7 +249,7 @@ func applyCursor(serial uint32) {
 	if !cursorShapeDisabled {
 		ensureCursorShapeDevice()
 		if cursorShapeDev != nil {
-			cursorShapeDev.SetShape(serial, cursorshape.ShapeDefault)
+			_ = cursorShapeDev.SetShape(serial, cursorshape.ShapeDefault)
 			return
 		}
 	}
@@ -261,6 +264,6 @@ func applyCursor(serial uint32) {
 		buildCursor(cs)
 	}
 	if cursorReady {
-		pointer.SetCursor(serial, cursorSurface, cursorHotX, cursorHotY)
+		_ = pointer.SetCursor(serial, cursorSurface, cursorHotX, cursorHotY)
 	}
 }

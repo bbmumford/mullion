@@ -5,15 +5,15 @@ import (
 
 	"go.hasen.dev/generic"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // ProgressBarAttrs configures ProgressBarExt.
 type ProgressBarAttrs struct {
-	Width  f32  // track width; zero → 140
-	Height f32  // track height; zero → 8
-	Fill   Vec4 // completed portion; zero → scheme fill
-	Track  Vec4 // remaining portion; zero → muted surface
+	Width  f32         // track width; zero → 140
+	Height f32         // track height; zero → 8
+	Fill   native.Vec4 // completed portion; zero → scheme fill
+	Track  native.Vec4 // remaining portion; zero → muted surface
 	Label  string
 }
 
@@ -26,10 +26,10 @@ func ProgressBar(frac f32) {
 // frac is clamped to [0, 1]. Pair with Busy* for indeterminate activity.
 func ProgressBarExt(frac f32, attrs ProgressBarAttrs) {
 	style := CurrentColorScheme.Progress
-	if attrs.Fill != (Vec4{}) {
+	if attrs.Fill != (native.Vec4{}) {
 		style.Fill = attrs.Fill
 	}
-	if attrs.Track != (Vec4{}) {
+	if attrs.Track != (native.Vec4{}) {
 		style.Track = attrs.Track
 	}
 	ProgressBarStyled(frac, attrs, style)
@@ -53,15 +53,15 @@ func ProgressBarStyled(frac f32, attrs ProgressBarAttrs, style ProgressStyle) {
 
 	corners := h * 0.5
 
-	Container(Attrs(Row, CrossMid, Gap(6)), func() {
-		NextAccessRole("progressbar")
-		NextAccessValue(fmt.Sprintf("%g", frac))
-		AssignAccess()
-		Container(Attrs(FixWidth(w), FixHeight(h), Corners(corners), BackgroundVec(style.Track), NoAnimate, Clip), func() {
-			Element(Attrs(FixWidth(w*frac), FixHeight(h), BackgroundVec(style.Fill), NoAnimate))
+	native.Container(native.Attrs(native.Row, native.CrossMid, native.Gap(6)), func() {
+		native.NextAccessRole("progressbar")
+		native.NextAccessValue(fmt.Sprintf("%g", frac))
+		native.AssignAccess()
+		native.Container(native.Attrs(native.FixWidth(w), native.FixHeight(h), native.Corners(corners), native.BackgroundVec(style.Track), native.NoAnimate, native.Clip), func() {
+			native.Element(native.Attrs(native.FixWidth(w*frac), native.FixHeight(h), native.BackgroundVec(style.Fill), native.NoAnimate))
 		})
 		if attrs.Label != "" {
-			Label(attrs.Label, FontSize(9))
+			native.Label(attrs.Label, native.FontSize(9))
 		}
 	})
 }

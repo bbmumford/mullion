@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 func TestVirtualListScrollIntoView(t *testing.T) {
@@ -36,16 +34,16 @@ func TestVirtualListScrollIntoView(t *testing.T) {
 	settle := func() {
 		for range 6 {
 			rendered = map[int]bool{}
-			native.GetHost().WindowSize = Vec2{400, 200}
-			native.GetInputState().MousePoint = Vec2{-1000, -1000}
+			native.GetHost().WindowSize = native.Vec2{400, 200}
+			native.GetInputState().MousePoint = native.Vec2{-1000, -1000}
 			native.GetFrameInput().Mouse = 0
-			native.GetFrameInput().Scroll = Vec2{}
-			native.GetFrameInput().Motion = Vec2{}
+			native.GetFrameInput().Scroll = native.Vec2{}
+			native.GetFrameInput().Motion = native.Vec2{}
 			native.GetFrameInput().Key = 0
 			native.GetFrameInput().Text = ""
 			native.RunFrameFn(func() {
 				native.ModAttrs(func(a *native.AttrSet) { a.Animations = 0 })
-				native.ContainerWithKey(scope, Attrs(Viewport), func() {
+				native.ContainerWithKey(scope, native.Attrs(native.Viewport), func() {
 					VirtualListView(listKey,
 						itemCount,
 						func(i int) any { return ids[i] },

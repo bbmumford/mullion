@@ -30,7 +30,7 @@ import (
 var winIconImg *image.NRGBA
 
 // SetupIconImage is SetupIcon from an in-memory image (e.g. decoded from
-// go:embed-ed bytes) instead of a file. It takes precedence over SetupIcon.
+// bytes embedded with go:embed) instead of a file. It takes precedence over SetupIcon.
 func SetupIconImage(img image.Image) {
 	winIconImg = iconimg.FromImage(img)
 }
@@ -104,7 +104,9 @@ func setToplevelIcon() {
 		perfLog("[wl] icon file: %v", err)
 		return
 	}
-	defer fd.Close()
+	defer func() {
+		_ = fd.Close()
+	}()
 	data, err := wos.Mmap(int(fd.Fd()), 0, size, wos.ProtRead|wos.ProtWrite, wos.MapShared)
 	if err != nil {
 		return
@@ -126,13 +128,13 @@ func setToplevelIcon() {
 
 	pool, err := shm.CreatePool(fd.Fd(), int32(size))
 	if err != nil {
-		wos.Munmap(data)
+		_ = wos.Munmap(data)
 		return
 	}
 	buf, err := pool.CreateBuffer(0, int32(side), int32(side), int32(stride), wl.ShmFormatArgb8888)
-	pool.Destroy()
+	_ = pool.Destroy()
 	if err != nil {
-		wos.Munmap(data)
+		_ = wos.Munmap(data)
 		return
 	}
 
@@ -144,7 +146,8 @@ func setToplevelIcon() {
 	if err := ctx.SendRequest(iconMgr, 1, icon); err != nil { // create_icon
 		return
 	}
-	ctx.SendRequest(icon, 2, buf, int32(1))                      // add_buffer(buffer, scale 1)
-	ctx.SendRequest(iconMgr, 2, currentWindow.xdgToplevel, icon) // set_icon(toplevel, icon)
+	_ = ctx.SendRequest(icon, 2, buf, int32(1))
+	_ = // add_buffer(buffer, scale 1)
+		ctx.SendRequest(iconMgr, 2, currentWindow.xdgToplevel, icon) // set_icon(toplevel, icon)
 	perfLog("[wl] icon: set via xdg-toplevel-icon-v1 (%dpx)", side)
 }

@@ -7,13 +7,13 @@ package widgets
 // ProcessButtonEvents and assigns a discrete value. Default chrome is separate.
 
 import (
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 // CheckBoxAttrs configures CheckBoxExt.
 type CheckBoxAttrs struct {
-	Accent Vec4 // zero value: use CurrentColorScheme.CheckBox
-	Size   f32  // box side length; zero value: 12
+	Accent native.Vec4 // zero value: use CurrentColorScheme.CheckBox
+	Size   f32         // box side length; zero value: 12
 }
 
 // CheckBox is an independent on/off toggle: a completed click flips *target.
@@ -25,7 +25,7 @@ func CheckBox(target *bool, label string) {
 // *target on click. See CheckBox for the plain form.
 func CheckBoxExt(target *bool, label string, attrs CheckBoxAttrs) {
 	style := CurrentColorScheme.CheckBox
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style = SelectionStyleWithAccent(style, attrs.Accent)
 	}
 	CheckBoxStyled(target, label, attrs, style, CurrentColorScheme.FocusRing)
@@ -35,7 +35,7 @@ func CheckBoxExt(target *bool, label string, attrs CheckBoxAttrs) {
 // colors. Colors are literal, including transparent zeros; Accent is ignored.
 // The label inherits the surrounding text style. Size and interaction match
 // CheckBoxExt. This renderer does not consult the active color scheme.
-func CheckBoxStyled(target *bool, label string, attrs CheckBoxAttrs, style SelectionStyle, focusRing Vec4) {
+func CheckBoxStyled(target *bool, label string, attrs CheckBoxAttrs, style SelectionStyle, focusRing native.Vec4) {
 	if attrs.Size == 0 {
 		attrs.Size = 12
 	}
@@ -45,11 +45,11 @@ func CheckBoxStyled(target *bool, label string, attrs CheckBoxAttrs, style Selec
 	gap := comfort(3)
 	labelSize := comfort(12)
 
-	Container(Attrs(Row, Gap(gap), CrossMid), func() {
+	native.Container(native.Attrs(native.Row, native.Gap(gap), native.CrossMid), func() {
 		st := ProcessToggleEvents(target, false)
-		NextAccessRole("checkbox")
-		NextAccessChecked(*target)
-		AssignAccess()
+		native.NextAccessRole("checkbox")
+		native.NextAccessChecked(*target)
+		native.AssignAccess()
 
 		stateStyle := style.Unselected
 		if *target {
@@ -65,29 +65,29 @@ func CheckBoxStyled(target *bool, label string, attrs CheckBoxAttrs, style Selec
 		// FixSize, not MinSize: the oversized tick glyph's own layout box
 		// (see below) is bigger than the box and must not grow it — Clip
 		// then hides the glyph's overflow instead of letting it expand.
-		Container(Attrs(Pad(3)), func() {
-			Container(Attrs(FixSize(attrs.Size, attrs.Size), NoClip), func() {
-				Container(Attrs(FixSize(attrs.Size, attrs.Size), Pad4(padTop, 0, 0, 0), Corners(corners), BackgroundVec(paint.Background), GradVec(paint.Gradient), BorderColorVec(paint.Border), BorderWidth(1), Clip, Center), func() {
+		native.Container(native.Attrs(native.Pad(3)), func() {
+			native.Container(native.Attrs(native.FixSize(attrs.Size, attrs.Size), native.NoClip), func() {
+				native.Container(native.Attrs(native.FixSize(attrs.Size, attrs.Size), native.Pad4(padTop, 0, 0, 0), native.Corners(corners), native.BackgroundVec(paint.Background), native.GradVec(paint.Gradient), native.BorderColorVec(paint.Border), native.BorderWidth(1), native.Clip, native.Center), func() {
 					if *target {
-						Icon(SymITick, FontSize(attrs.Size*1.5), TextColorVec(paint.Indicator))
+						Icon(SymITick, native.FontSize(attrs.Size*1.5), native.TextColorVec(paint.Indicator))
 					}
 				})
 				if st.FocusVisible {
-					widgetFocusOutline(Vec2{attrs.Size, attrs.Size}, corners, focusRing)
+					widgetFocusOutline(native.Vec2{attrs.Size, attrs.Size}, corners, focusRing)
 				}
 			})
 		})
 
 		if label != "" {
-			Label(label, FontSize(labelSize))
+			native.Label(label, native.FontSize(labelSize))
 		}
 	})
 }
 
 // OptionButtonAttrs configures OptionButtonExt.
 type OptionButtonAttrs struct {
-	Accent Vec4 // zero value: use the active scheme
-	Size   f32  // circle diameter; zero value: 18
+	Accent native.Vec4 // zero value: use the active scheme
+	Size   f32         // circle diameter; zero value: 18
 }
 
 var currentOptionGroup any
@@ -108,9 +108,9 @@ func OptionGroup[T comparable](target *T, body func()) {
 	prev := currentOptionGroup
 	currentOptionGroup = &optionGroupRun[T]{target: target}
 	defer func() { currentOptionGroup = prev }()
-	Container(Attrs(), func() {
-		NextAccessRole("radiogroup")
-		AssignAccess()
+	native.Container(native.Attrs(), func() {
+		native.NextAccessRole("radiogroup")
+		native.AssignAccess()
 		if body != nil {
 			body()
 		}
@@ -134,14 +134,14 @@ func OptionButton[T comparable](label string, value T) {
 // OptionButtonExt resolves radio paint with an optional accent and size override.
 func OptionButtonExt[T comparable](target *T, label string, value T, attrs OptionButtonAttrs) {
 	style := CurrentColorScheme.Radio
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style = SelectionStyleWithAccent(style, attrs.Accent)
 	}
 	OptionButtonStyled(target, label, value, attrs, style, CurrentColorScheme.FocusRing)
 }
 
 // OptionButtonStyled renders a radio with literal paint and focus colors. Accent is ignored.
-func OptionButtonStyled[T comparable](target *T, label string, value T, attrs OptionButtonAttrs, style SelectionStyle, focusRing Vec4) {
+func OptionButtonStyled[T comparable](target *T, label string, value T, attrs OptionButtonAttrs, style SelectionStyle, focusRing native.Vec4) {
 	if attrs.Size == 0 {
 		attrs.Size = 18
 	}
@@ -149,17 +149,17 @@ func OptionButtonStyled[T comparable](target *T, label string, value T, attrs Op
 	gap := comfort(6)
 	labelSize := comfort(12)
 
-	Container(Attrs(Row, Gap(gap), CrossMid), func() {
+	native.Container(native.Attrs(native.Row, native.Gap(gap), native.CrossMid), func() {
 		st := ProcessButtonEvents(false)
 		if st.Clicked {
 			*target = value
 		}
 		selected := *target == value
-		NextAccessRole("radio")
-		NextAccessChecked(selected)
-		AssignAccess()
+		native.NextAccessRole("radio")
+		native.NextAccessChecked(selected)
+		native.AssignAccess()
 		if st.FocusVisible {
-			ModAttrs(BorderWidth(2), BorderColorVec(focusRing), Corners(3))
+			native.ModAttrs(native.BorderWidth(2), native.BorderColorVec(focusRing), native.Corners(3))
 		}
 
 		stateStyle := style.Unselected
@@ -173,23 +173,23 @@ func OptionButtonStyled[T comparable](target *T, label string, value T, attrs Op
 			paint = stateStyle.Hovered
 		}
 
-		Container(Attrs(FixSize(attrs.Size, attrs.Size), Corners(attrs.Size/2), BackgroundVec(paint.Background), GradVec(paint.Gradient), BorderColorVec(paint.Border), BorderWidth(1.5), Center), func() {
+		native.Container(native.Attrs(native.FixSize(attrs.Size, attrs.Size), native.Corners(attrs.Size/2), native.BackgroundVec(paint.Background), native.GradVec(paint.Gradient), native.BorderColorVec(paint.Border), native.BorderWidth(1.5), native.Center), func() {
 			if selected {
 				dot := attrs.Size * 0.4
-				Element(Attrs(FixSize(dot, dot), Corners(dot/2), BackgroundVec(paint.Indicator)))
+				native.Element(native.Attrs(native.FixSize(dot, dot), native.Corners(dot/2), native.BackgroundVec(paint.Indicator)))
 			}
 		})
 
 		if label != "" {
-			Label(label, FontSize(labelSize))
+			native.Label(label, native.FontSize(labelSize))
 		}
 	})
 }
 
 // ToggleSwitchAttrs configures ToggleSwitchExt.
 type ToggleSwitchAttrs struct {
-	Accent Vec4 // zero value: use the active scheme
-	Height f32  // track height; zero value: 24
+	Accent native.Vec4 // zero value: use the active scheme
+	Height f32         // track height; zero value: 24
 }
 
 // ToggleSwitch draws an on/off track with a sliding knob using the active scheme.
@@ -201,14 +201,14 @@ func ToggleSwitch(on *bool) {
 // flipping *on on a completed click (ProcessToggleEvents — same model as CheckBox).
 func ToggleSwitchExt(on *bool, attrs ToggleSwitchAttrs) {
 	style := CurrentColorScheme.Switch
-	if attrs.Accent != (Vec4{}) {
+	if attrs.Accent != (native.Vec4{}) {
 		style = SelectionStyleWithAccent(style, attrs.Accent)
 	}
 	ToggleSwitchStyled(on, attrs, style, CurrentColorScheme.FocusRing)
 }
 
 // ToggleSwitchStyled renders a switch with literal track, knob, and focus paint. Accent is ignored.
-func ToggleSwitchStyled(on *bool, attrs ToggleSwitchAttrs, style SelectionStyle, focusRing Vec4) {
+func ToggleSwitchStyled(on *bool, attrs ToggleSwitchAttrs, style SelectionStyle, focusRing native.Vec4) {
 	if attrs.Height == 0 {
 		attrs.Height = 24
 	}
@@ -217,11 +217,11 @@ func ToggleSwitchStyled(on *bool, attrs ToggleSwitchAttrs, style SelectionStyle,
 	margin := attrs.Height * 0.1
 	knobSize := attrs.Height - margin*2
 
-	Container(Attrs(Row, FixSize(width, attrs.Height), Corners(attrs.Height/2), Pad(margin), CrossAlign(AlignMiddle)), func() {
+	native.Container(native.Attrs(native.Row, native.FixSize(width, attrs.Height), native.Corners(attrs.Height/2), native.Pad(margin), native.CrossAlign(native.AlignMiddle)), func() {
 		st := ProcessToggleEvents(on, false)
-		NextAccessRole("switch")
-		NextAccessChecked(*on)
-		AssignAccess()
+		native.NextAccessRole("switch")
+		native.NextAccessChecked(*on)
+		native.AssignAccess()
 
 		stateStyle := style.Unselected
 		if *on {
@@ -237,16 +237,16 @@ func ToggleSwitchStyled(on *bool, attrs ToggleSwitchAttrs, style SelectionStyle,
 		if st.FocusVisible {
 			border, width = focusRing, 2
 		}
-		ModAttrs(BackgroundVec(paint.Background), GradVec(paint.Gradient), BorderColorVec(border), BorderWidth(width))
+		native.ModAttrs(native.BackgroundVec(paint.Background), native.GradVec(paint.Gradient), native.BorderColorVec(border), native.BorderWidth(width))
 
 		if *on {
 			// spacer to push the knob to the right
-			Element(Attrs(Grow(1)))
+			native.Element(native.Attrs(native.Grow(1)))
 		} else {
-			Nil()
+			native.Nil()
 		}
 
 		// the knob
-		Container(Attrs(FixSize(knobSize, knobSize), Corners(knobSize/2), BackgroundVec(paint.Indicator), GradVec(paint.IndicatorGradient), BoxShadow(3)), func() {})
+		native.Container(native.Attrs(native.FixSize(knobSize, knobSize), native.Corners(knobSize/2), native.BackgroundVec(paint.Indicator), native.GradVec(paint.IndicatorGradient), native.BoxShadow(3)), func() {})
 	})
 }

@@ -321,7 +321,7 @@ func (*handler) HandleShmFormat(ev wl.ShmFormatEvent) {
 
 // HandleWmBasePing: keep the compositor's liveness check happy.
 func (*handler) HandleWmBasePing(ev zxdg.WmBasePingEvent) {
-	wmBase.Pong(ev.Serial)
+	_ = wmBase.Pong(ev.Serial)
 }
 
 func createWindow() error {
@@ -368,10 +368,10 @@ func createWindow() error {
 		if currentWindow.minW > 0 || currentWindow.minH > 0 {
 			setToplevelMinimum(currentWindow)
 		}
-		currentWindow.xdgToplevel.SetTitle(currentWindow.winTitle)
-		// app_id is how compositors identify the app (window grouping, and the
-		// .desktop file lookup that supplies the icon — see waylanddesktop_linux.go).
-		currentWindow.xdgToplevel.SetAppId(appID())
+		_ = currentWindow.xdgToplevel.SetTitle(currentWindow.winTitle)
+		_ = // app_id is how compositors identify the app (window grouping, and the
+			// .desktop file lookup that supplies the icon — see waylanddesktop_linux.go).
+			currentWindow.xdgToplevel.SetAppId(appID())
 		setToplevelIcon()
 	}
 	// Commit without a buffer to trigger the initial configure handshake; the
@@ -440,7 +440,7 @@ func (h *handler) HandleSurfaceConfigure(ev zxdg.SurfaceConfigureEvent) {
 		currentWindow.dirty = true
 	}
 	if !resized && !decorationChanged && !currentWindow.waitConfigure && !currentWindow.hasAck {
-		currentWindow.xdgSurface.AckConfigure(ev.Serial)
+		_ = currentWindow.xdgSurface.AckConfigure(ev.Serial)
 		return
 	}
 	// A deferred ack may already be in flight; only the newest serial needs acking.
@@ -530,7 +530,9 @@ func (b *wlBuffer) create(w, h int) error {
 	if err != nil {
 		return err
 	}
-	defer fd.Close()
+	defer func() {
+		_ = fd.Close()
+	}()
 
 	data, err := wos.Mmap(int(fd.Fd()), 0, size, wos.ProtRead|wos.ProtWrite, wos.MapShared)
 	if err != nil {
@@ -538,7 +540,7 @@ func (b *wlBuffer) create(w, h int) error {
 	}
 	pool, err := shm.CreatePool(fd.Fd(), int32(size))
 	if err != nil {
-		wos.Munmap(data)
+		_ = wos.Munmap(data)
 		return err
 	}
 	format := uint32(wl.ShmFormatXrgb8888)
@@ -547,11 +549,11 @@ func (b *wlBuffer) create(w, h int) error {
 	}
 	buf, err := pool.CreateBuffer(0, int32(w), int32(h), int32(stride), format)
 	if err != nil {
-		pool.Destroy()
-		wos.Munmap(data)
+		_ = pool.Destroy()
+		_ = wos.Munmap(data)
 		return err
 	}
-	pool.Destroy() // the buffer keeps the fd alive; the pool isn't needed anymore
+	_ = pool.Destroy() // the buffer keeps the fd alive; the pool isn't needed anymore
 	wlclient.BufferAddListener(buf, b)
 
 	b.buf, b.data, b.w, b.h = buf, data, w, h
@@ -564,7 +566,7 @@ func (b *wlBuffer) destroy() {
 		b.buf = nil
 	}
 	if b.data != nil {
-		wos.Munmap(b.data)
+		_ = wos.Munmap(b.data)
 		b.data = nil
 	}
 	b.busy = false
@@ -652,7 +654,7 @@ func drawFrame() {
 					wlclient.CallbackAddListener(currentWindow.frameCb, currentWindow.handler)
 				}
 			}
-			commitWindowSurface()
+			_ = commitWindowSurface()
 		}
 		return
 	}
@@ -692,14 +694,14 @@ func drawFrame() {
 	// and skips it for a new size committed under an older ack.
 	if currentWindow.hasAck {
 		if currentWindow.layerSurface != nil {
-			currentWindow.layerSurface.AckConfigure(currentWindow.ackSerial)
+			_ = currentWindow.layerSurface.AckConfigure(currentWindow.ackSerial)
 		} else {
-			currentWindow.xdgSurface.AckConfigure(currentWindow.ackSerial)
+			_ = currentWindow.xdgSurface.AckConfigure(currentWindow.ackSerial)
 		}
 		currentWindow.hasAck = false
 	}
-	currentWindow.surface.Attach(presentBuf, 0, 0)
-	currentWindow.surface.Damage(0, 0, int32(currentWindow.logicalW), int32(currentWindow.logicalH)) // damage is in surface (logical) coords
+	_ = currentWindow.surface.Attach(presentBuf, 0, 0)
+	_ = currentWindow.surface.Damage(0, 0, int32(currentWindow.logicalW), int32(currentWindow.logicalH)) // damage is in surface (logical) coords
 
 	currentWindow.wantsFrame = out.NextFrameRequested
 	if currentWindow.wantsFrame && currentWindow.frameCb == nil {
@@ -708,7 +710,7 @@ func drawFrame() {
 			wlclient.CallbackAddListener(currentWindow.frameCb, currentWindow.handler)
 		}
 	}
-	commitWindowSurface()
+	_ = commitWindowSurface()
 	if currentWindow.activateAfterPresent {
 		requestActivation(currentWindow)
 	}

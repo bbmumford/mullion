@@ -6,7 +6,7 @@ import (
 	"runtime/pprof"
 	"time"
 
-	. "github.com/bbmumford/mullion/native"
+	"github.com/bbmumford/mullion/native"
 )
 
 var profilingActive bool
@@ -15,7 +15,7 @@ var profilingFile *os.File
 func toggleCPUProfile(prefix string) {
 	if profilingActive {
 		pprof.StopCPUProfile()
-		profilingFile.Close()
+		_ = profilingFile.Close()
 		if prefix != "" {
 			prefix += "-"
 		}
@@ -42,8 +42,8 @@ func toggleCPUProfile(prefix string) {
 	}
 	if err := pprof.StartCPUProfile(f); err != nil {
 		fmt.Println("profile: failed to start:", err)
-		f.Close()
-		os.Remove(f.Name())
+		_ = f.Close()
+		_ = os.Remove(f.Name())
 		return
 	}
 	profilingFile = f
@@ -51,10 +51,10 @@ func toggleCPUProfile(prefix string) {
 }
 
 type profilePanelState struct {
-	position Vec2
+	position native.Vec2
 }
 
-var profilePanel = profilePanelState{position: Vec2{10, 10}}
+var profilePanel = profilePanelState{position: native.Vec2{10, 10}}
 
 // ProfileButton is a floating, draggable record toggle for a runtime/pprof
 // CPU profile, writing to a timestamped <prefix->cpu-<ts>.pprof file in the
@@ -69,7 +69,7 @@ func ProfileButton(prefix ...string) {
 
 // ProfileButtonStyled supplies explicit colors for the panel and its button.
 func ProfileButtonStyled(scheme ColorScheme, prefix ...string) {
-	if !PROFILE_ENV {
+	if !native.PROFILE_ENV {
 		return
 	}
 
@@ -83,23 +83,23 @@ func ProfileButtonStyled(scheme ColorScheme, prefix ...string) {
 		label = "■ stop profiler"
 	}
 
-	ContainerWithKey(&profilePanel, Attrs(FloatVec(profilePanel.position), InFront, BackgroundVec(scheme.Overlay.Background), Corners(4), Pad(4), Gap(4), NoAnimate), func() {
+	native.ContainerWithKey(&profilePanel, native.Attrs(native.FloatVec(profilePanel.position), native.InFront, native.BackgroundVec(scheme.Overlay.Background), native.Corners(4), native.Pad(4), native.Gap(4), native.NoAnimate), func() {
 		// Capture on the panel chrome so the inner button keeps the click.
-		if IsHoveredDirectly() || IsActive() {
-			PressAction()
+		if native.IsHoveredDirectly() || native.IsActive() {
+			native.PressAction()
 		}
-		if IsActive() {
-			profilePanel.position = Vec2Add(profilePanel.position, GetFrameInput().Motion)
+		if native.IsActive() {
+			profilePanel.position = native.Vec2Add(profilePanel.position, native.GetFrameInput().Motion)
 		}
-		var sz = GetResolvedSize()
-		var br = Vec2Add(profilePanel.position, sz)
-		if br[0] > GetHost().WindowSize[0] {
-			profilePanel.position[0] = GetHost().WindowSize[0] - sz[0]
+		var sz = native.GetResolvedSize()
+		var br = native.Vec2Add(profilePanel.position, sz)
+		if br[0] > native.GetHost().WindowSize[0] {
+			profilePanel.position[0] = native.GetHost().WindowSize[0] - sz[0]
 		}
-		if br[1] > GetHost().WindowSize[1] {
-			profilePanel.position[1] = GetHost().WindowSize[1] - sz[1]
+		if br[1] > native.GetHost().WindowSize[1] {
+			profilePanel.position[1] = native.GetHost().WindowSize[1] - sz[1]
 		}
-		Label("CPU profiler", FontSize(10), TextColorVec(scheme.Overlay.Text), Fonts(Monospace...))
+		native.Label("CPU profiler", native.FontSize(10), native.TextColorVec(scheme.Overlay.Text), native.Fonts(native.Monospace...))
 		if ButtonStyled(label, ButtonAttrs{}, DefaultCtrlButtonLook(), scheme.Buttons.Default, scheme.FocusRing) {
 			toggleCPUProfile(name)
 		}

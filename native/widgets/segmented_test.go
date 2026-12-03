@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/bbmumford/mullion/native"
-
-	. "github.com/bbmumford/mullion/native"
 )
 
 // TestSegmentedControlClick drives a full press on another segment and
@@ -29,13 +27,13 @@ func TestSegmentedControlClick(t *testing.T) {
 
 	// segments are 56 wide minimum inside a 1px frame pad: segment i spans
 	// roughly x ∈ [1+57i, 57+57i]; click mid-height at the segment center
-	segCenter := func(i int) Vec2 { return Vec2{1 + 57*f32(i) + 28, 13} }
+	segCenter := func(i int) native.Vec2 { return native.Vec2{1 + 57*f32(i) + 28, 13} }
 
 	runSemFrame(scope, semFrameInput{mouse: offscreen}, view) // settle geometry
 
 	// full press on segment B: down inside, up inside
-	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: MouseClick}, view)
-	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: MouseRelease}, view)
+	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: native.MouseClick}, view)
+	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: native.MouseRelease}, view)
 	if mode != "b" {
 		t.Fatalf("mode = %q after clicking B, want b", mode)
 	}
@@ -44,8 +42,8 @@ func TestSegmentedControlClick(t *testing.T) {
 	}
 
 	// clicking the segment that's already selected reports no change
-	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: MouseClick}, view)
-	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: MouseRelease}, view)
+	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: native.MouseClick}, view)
+	runSemFrame(scope, semFrameInput{mouse: segCenter(1), action: native.MouseRelease}, view)
 	if mode != "b" || changes != 1 {
 		t.Fatalf("re-click changed state: mode=%q changes=%d", mode, changes)
 	}
