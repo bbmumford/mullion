@@ -85,7 +85,9 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    (`disableTextInput`), and the AudioQueue layout fields nothing reads are
    blank. A Wayland text-input done event whose serial is not the current commit
    count applies its committed text but does not show its preedit
-   (`waylandbackend/waylandime_linux.go`).
+   (`waylandbackend/waylandime_linux.go`). The linux audio backend restarts a
+   stream whose device stopped taking samples, through the watchdog the other
+   backends run (`app/audio_linux.go`).
 
 ### Reading the text in this directory
 
@@ -107,7 +109,7 @@ and 2 are applied to the upstream text:
 |---|---:|---:|---:|---:|---:|
 | (top level) | 87 | 0 | 60 | 24 | 3 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
-| `app/` | 36 | 13 | 20 | 3 | 0 |
+| `app/` | 37 | 11 | 20 | 5 | 1 |
 | `audio/` | 6 | 3 | 0 | 3 | 0 |
 | `cocoabackend/` | 9 | 0 | 5 | 4 | 0 |
 | `docs/` | 20 | 0 | 18 | 2 | 0 |
@@ -125,7 +127,7 @@ and 2 are applied to the upstream text:
 | `widgets/` | 104 | 17 | 4 | 62 | 21 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **496** | **107** | **210** | **154** | **25** |
+| **total** | **497** | **105** | **210** | **156** | **26** |
 
 The counts leave out this file and `COPYING`.
 
@@ -160,7 +162,8 @@ Changed further since the merge (item 8):
   `layout_diagnostics_test.go`, `mullion.go`, `noescape.go`, `perf.go`,
   `regioncache.go`, `renderpng.go`, `scaledimage.go`, `shadow.go`, `snap.go`,
   `softrender_test.go`, `text.go`, `vars.go`
-- `app/app_darwin.go`, `app/app_linux.go`, `app/audio_darwin.go`
+- `app/app_darwin.go`, `app/app_linux.go`, `app/audio.go`,
+  `app/audio_darwin.go`, `app/audio_linux.go`
 - `audio/audio_test.go`, `audio/stream_test.go`, `audio/wav.go`
 - `cocoabackend/cocoa_appkit_darwin.go`, `cocoabackend/cocoa_darwin.go`,
   `cocoabackend/context_darwin.go`, `cocoabackend/example/main.go`
@@ -228,8 +231,8 @@ Changed further since the merge (item 8):
 
 Added for mullion since the merge (item 8):
 
-- `gpurender/cpointer.go`, `noescape_test.go`, `vars_test.go`,
-  `widgets/norace_test.go`, `widgets/race_test.go`
+- `app/audio_linux_test.go`, `gpurender/cpointer.go`, `noescape_test.go`,
+  `vars_test.go`, `widgets/norace_test.go`, `widgets/race_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
 native-app glue, the Wayland bindings, three fonts) keep their own licences;

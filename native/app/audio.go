@@ -31,10 +31,11 @@ var audioFill AudioFillFn
 // Buffering targets interactive use: ~17ms on darwin, ~30ms on linux,
 // ~46ms on windows (see the per-platform audio_*.go for the choices).
 //
-// The darwin and windows backends self-heal: if the device path silently
-// dies (waking from a long sleep can restart the audio server and orphan
-// the stream), a watchdog rebuilds it within a few seconds. On linux, ALSA
-// suspend/resume recovery is handled in the feeder loop via snd_pcm_recover.
+// The darwin, windows, linux, android and ios backends self-heal: if the
+// device path silently dies (waking from a long sleep can restart the audio
+// server and orphan the stream), a watchdog rebuilds it within a few seconds.
+// On linux the feeder loop also recovers ALSA underruns and suspends in place
+// with snd_pcm_recover.
 func StartAudio(sampleRate int, fill AudioFillFn) error {
 	if fill == nil {
 		return errors.New("StartAudio: nil fill function")
@@ -64,8 +65,8 @@ func audioNoteFill() {
 // audioWatchdog revives audio when the platform stream silently dies. When
 // nothing has pulled samples for a while, restart rebuilds the stream from
 // scratch; a failed rebuild (e.g. mid-wake, device not back yet) simply
-// retries on the next tick. Started by backends that need it (darwin,
-// windows) after a successful audioStart.
+// retries on the next tick. Started by every backend whose stream can die
+// (darwin, windows, linux, android, ios) after a successful audioStart.
 func audioWatchdog(restart func() error) {
 	const checkEvery = 1 * time.Second
 	const deadAfter = 2500 * time.Millisecond
