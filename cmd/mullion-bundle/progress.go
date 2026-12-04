@@ -34,19 +34,6 @@ func newProgress() *Progress {
 	return &Progress{ring: widgets.NewTextRing(2 << 20)}
 }
 
-func (p *Progress) reset(steps []string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.steps = append([]string(nil), steps...)
-	p.status = make([]int, len(steps))
-	p.result = ""
-	p.err = ""
-	p.busy = true
-	p.cancelRequested = false
-	p.runningCmd = nil
-	p.ring = widgets.NewTextRing(2 << 20)
-}
-
 // RequestCancel marks the job cancelled and kills the current subprocess if any.
 // Safe to call from a button handler (does not take the frame lock).
 func (p *Progress) RequestCancel() {
@@ -135,17 +122,6 @@ func (p *Progress) beginStep(i int) {
 			if j == i {
 				p.status[j] = stepActive
 			}
-		}
-	})
-	native.RequestNextFrame()
-}
-
-func (p *Progress) succeedStep(i int) {
-	native.WithFrameLock(func() {
-		p.mu.Lock()
-		defer p.mu.Unlock()
-		if i >= 0 && i < len(p.status) {
-			p.status[i] = stepDone
 		}
 	})
 	native.RequestNextFrame()
@@ -272,39 +248,6 @@ func (h *JobHub) anyBusy() bool {
 		}
 	}
 	return false
-}
-
-// list returns platforms with a job that is busy or still showing a result/error.
-func (h *JobHub) listActiveChrome() []string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var out []string
-	for plat, p := range h.jobs {
-		p.mu.Lock()
-		show := p.busy || p.result != "" || p.err != ""
-		p.mu.Unlock()
-		if show {
-			out = append(out, plat)
-		}
-	}
-	// Stable order for UI.
-	order := []string{platformIOS, platformAndroid, platformMacOS, "macos-notarize", platformLinux, platformWindows}
-	var ordered []string
-	seen := map[string]bool{}
-	for _, o := range order {
-		for _, plat := range out {
-			if plat == o && !seen[plat] {
-				ordered = append(ordered, plat)
-				seen[plat] = true
-			}
-		}
-	}
-	for _, plat := range out {
-		if !seen[plat] {
-			ordered = append(ordered, plat)
-		}
-	}
-	return ordered
 }
 
 // activeFailIndex is the step index to mark failed for this progress snapshot.

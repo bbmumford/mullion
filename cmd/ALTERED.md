@@ -51,7 +51,12 @@ tools are now; who wrote them is go-shirei's authors.
    `MullionPkg`, `MainPkg.ImportPath` and `-name`. golangci-lint's findings are
    fixed: unchecked errors are handled or discarded explicitly, the tools name
    the widgets package instead of dot-importing it, and error strings start in
-   lower case.
+   lower case. Code nothing used is removed where other code does its work: the
+   bundler's per-platform checks without the working-directory identity checks,
+   its readiness booleans, the old screen aliases and the full-screen progress
+   screen, the old edit entry, the per-version card and its reveal label, the
+   progress reset and single-step success, the global job list and the
+   last-build lookup; mobilerun's relative icon path and runtime shortening.
 
 ## The files
 
@@ -60,10 +65,10 @@ the name replacement are applied to the upstream text:
 
 | directory | files | unchanged | rewrite only | changed further |
 |---|---:|---:|---:|---:|
-| `mullion-bundle/` | 29 | 8 | 6 | 15 |
+| `mullion-bundle/` | 29 | 7 | 4 | 18 |
 | `mullion-mobilerun/` | 25 | 5 | 8 | 12 |
 | `mullion-web/` | 7 | 2 | 2 | 3 |
-| **total** | **61** | **15** | **16** | **30** |
+| **total** | **61** | **14** | **14** | **33** |
 
 No file here was added for mullion, and the counts leave out this file and
 `COPYING`.
@@ -83,11 +88,13 @@ Changed further since the merge (item 7):
 - `mullion-bundle/android.go`, `mullion-bundle/config.go`,
   `mullion-bundle/desktop.go`, `mullion-bundle/desktop_test.go`,
   `mullion-bundle/gui.go`, `mullion-bundle/ios.go`, `mullion-bundle/macos.go`,
-  `mullion-bundle/provision.go`, `mullion-bundle/releases_test.go`,
-  `mullion-bundle/resources.go`, `mullion-bundle/version.go`,
-  `mullion-bundle/version_test.go`
+  `mullion-bundle/progress.go`, `mullion-bundle/provision.go`,
+  `mullion-bundle/releases.go`, `mullion-bundle/releases_test.go`,
+  `mullion-bundle/resources.go`, `mullion-bundle/reveal.go`,
+  `mullion-bundle/version.go`, `mullion-bundle/version_test.go`
 - `mullion-mobilerun/android_build.go`, `mullion-mobilerun/capabilities.go`,
-  `mullion-mobilerun/gui.go`, `mullion-mobilerun/ios_embed.go`,
+  `mullion-mobilerun/config.go`, `mullion-mobilerun/gui.go`,
+  `mullion-mobilerun/ios_embed.go`, `mullion-mobilerun/ios_sims.go`,
   `mullion-mobilerun/main.go`, `mullion-mobilerun/packages.go`
 - `mullion-web/compiler.go`, `mullion-web/main.go`
 

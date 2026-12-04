@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"container/list"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -92,17 +91,6 @@ type glyphCacheEntry struct {
 	bm       GlyphBM
 	lastUsed uint64 // Cache-update generation; current-update entries cannot be evicted.
 }
-
-var (
-	glyphMap   = make(map[GlyphKey]*list.Element)
-	glyphList  = list.New() // front = most recently used
-	glyphBytes int
-
-	// reused per-frame delta buffers (assigned into FrameOutputData; the backend
-	// consumes them before the next frame, so no copy is needed)
-	glyphsAddedBuf   []GlyphKey
-	glyphsEvictedBuf []GlyphKey
-)
 
 // updateGlyphCache walks the frame's surfaces and glyph-run items, ensures every
 // used glyph is cached (rasterize-on-miss), evicts down to budget, and returns

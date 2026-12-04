@@ -62,21 +62,3 @@ func listSimRuntimeNames() []string {
 	sort.Strings(names)
 	return names
 }
-
-// runtimeMatchPref returns a value suitable for "+brand.EnvName("IOS_RUNTIME")+" (substring).
-// Full names like "iOS 26.0" work; "iOS 18" matches any 18.x.
-func runtimeMatchPref(name string) string {
-	// Prefer major.minor family for preference matching in ios-run.sh:
-	// "iOS 26.0" → "iOS 26" so future 26.1 still matches the pref.
-	fields := strings.Fields(name)
-	if len(fields) >= 2 && fields[0] == "iOS" {
-		ver := fields[1]
-		if i := strings.IndexByte(ver, '.'); i > 0 {
-			// keep major only for broader match? User may want exact.
-			// Keep full "iOS 26.0" as listed — ios-run greps with -i.
-			return name
-		}
-		return "iOS " + ver
-	}
-	return name
-}

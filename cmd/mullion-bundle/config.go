@@ -571,19 +571,6 @@ func validatePlatformIdentity(a App, wd, platform string) []ValidationIssue {
 	return issues
 }
 
-// validateIOS checks iOS platform readiness for Create release bundle.
-func validateIOS(a App) []ValidationIssue {
-	var issues []ValidationIssue
-	if a.IOS == nil {
-		issues = append(issues, ValidationIssue{"ios", "iOS platform is not configured"})
-		return issues
-	}
-	// wd is not always available on pure config checks; identity files use
-	// package path resolution with empty wd only when Package is absolute.
-	// Callers that need path checks pass through validateIOSWithWD.
-	return append(issues, validateIOSFields(a)...)
-}
-
 // validateIOSWithWD is validateIOS plus effective platform App ID / icon paths.
 func validateIOSWithWD(a App, wd string) []ValidationIssue {
 	if a.IOS == nil {
@@ -614,14 +601,6 @@ func validateIOSFields(a App) []ValidationIssue {
 		issues = append(issues, ValidationIssue{"method", "Unknown export method"})
 	}
 	return issues
-}
-
-// validateAndroid checks Android platform readiness (passwords not included).
-func validateAndroid(a App) []ValidationIssue {
-	if a.Android == nil {
-		return []ValidationIssue{{"android", "Android platform is not configured"}}
-	}
-	return validateAndroidFields(a)
 }
 
 // validateAndroidWithWD includes effective platform App ID / icon.
@@ -659,23 +638,6 @@ func validateAndroidFields(a App) []ValidationIssue {
 	return issues
 }
 
-// appReadyForIOS is true when shared + iOS config can produce a bundle.
-func appReadyForIOS(a App, wd string) bool {
-	return len(validateAppShared(a, wd)) == 0 && len(validateIOSWithWD(a, wd)) == 0
-}
-
-// appReadyForAndroid is true when shared + Android config can produce a bundle.
-func appReadyForAndroid(a App, wd string) bool {
-	return len(validateAppShared(a, wd)) == 0 && len(validateAndroidWithWD(a, wd)) == 0
-}
-
-func validateMacOS(a App) []ValidationIssue {
-	if a.MacOS == nil {
-		return []ValidationIssue{{"macos", "macOS platform is not configured"}}
-	}
-	return validateMacOSFields(a)
-}
-
 // validateMacOSWithWD includes effective platform App ID / icon.
 func validateMacOSWithWD(a App, wd string) []ValidationIssue {
 	if a.MacOS == nil {
@@ -705,17 +667,6 @@ func validateMacOSFields(a App) []ValidationIssue {
 	return issues
 }
 
-func appReadyForMacOS(a App, wd string) bool {
-	return len(validateAppShared(a, wd)) == 0 && len(validateMacOSWithWD(a, wd)) == 0
-}
-
-func validateLinux(a App) []ValidationIssue {
-	if a.Linux == nil {
-		return []ValidationIssue{{"linux", "Linux platform is not configured"}}
-	}
-	return validateLinuxFields(a)
-}
-
 func validateLinuxWithWD(a App, wd string) []ValidationIssue {
 	if a.Linux == nil {
 		return []ValidationIssue{{"linux", "Linux platform is not configured"}}
@@ -737,13 +688,6 @@ func validateLinuxFields(a App) []ValidationIssue {
 		issues = append(issues, ValidationIssue{"arch", "Select at least one architecture (arm64 and/or amd64)"})
 	}
 	return issues
-}
-
-func validateWindows(a App) []ValidationIssue {
-	if a.Windows == nil {
-		return []ValidationIssue{{"windows", "Windows platform is not configured"}}
-	}
-	return validateWindowsFields(a)
 }
 
 func validateWindowsWithWD(a App, wd string) []ValidationIssue {

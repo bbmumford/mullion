@@ -104,15 +104,6 @@ func packageIconPNG(pkgDir string) string {
 	return ""
 }
 
-// defaultPackageIconPath is the relative form used by older call sites; empty
-// unless icon.png is present under the package.
-func defaultPackageIconPath(pkgDir string) string {
-	if packageIconPNG(pkgDir) == "" {
-		return ""
-	}
-	return "icon.png"
-}
-
 // resolveIconPath turns a stored icon path into an absolute filesystem path.
 // Relative paths are resolved against pkgDir. When icon is empty, uses
 // <pkgDir>/icon.png only if that file exists (does not invent a path).

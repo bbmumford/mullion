@@ -53,7 +53,6 @@ func loadGLESLibs() error {
 	havePlaneCount = bindOpt(libGBM, "gbm_bo_get_plane_count", &gbmBoGetPlaneCount)
 	haveFdForPlane = bindOpt(libGBM, "gbm_bo_get_fd_for_plane", &gbmBoGetFdForPlane)
 	haveStrideForPlane = bindOpt(libGBM, "gbm_bo_get_stride_for_plane", &gbmBoGetStrideForPlane)
-	haveFramebufferParameteri = bindOpt(libGLES, "glFramebufferParameteri", &glFramebufferParameteri)
 	if err := bindSym(libGLES, "glEGLImageTargetTexture2DOES", &glEGLImageTargetTexture2DOES); err != nil {
 		return err
 	}

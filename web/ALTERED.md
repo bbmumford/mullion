@@ -48,9 +48,9 @@ responsible for them. glaze's `menu` package is
    `question_linux.go` reads GLib's strings with the WebView's own `cstr`. Tests
    no longer depend on the machine: the media-origin scenario starts its servers
    once both are set up, the local-page scenario links its other stylesheet from
-   `testdata/`, and the raise scenario waits longer for the window server and,
-   when it keeps another application active, holds Raise to putting the window
-   back on screen.
+   `testdata/`, and the raise scenario requires Raise to ask for activation and,
+   wherever the window server grants a direct activation from the background, to
+   activate the application and make the window key.
 
 ## The files
 

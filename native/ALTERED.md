@@ -61,15 +61,22 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    attribute builders at no allocation). Tests no longer depend on the machine:
    the cache and input tests hold the frame lock, snapshots compare only where
    default and Japanese text resolve to the faces their goldens were drawn with
-   (`snap.go`), the text ring's cost test compares two ring sizes, and the
-   colour-paint test follows the installed emoji font's tables. Forms kept only
-   for older callers are removed: `widgets.ScrollBarsAttrs`, `ScrollBarsExt`,
-   `DefaultAccent`, `DefaultBackground` and `Typicon`;
-   `docs/appearance-tutorial.md` no longer names the presets. golangci-lint's
-   findings are fixed: unchecked errors are handled or discarded explicitly, the
-   widgets and backends name the root package (`native.`) instead of
-   dot-importing it, and staticcheck's and ineffassign's points are taken, in
-   the vendored `internal/wayland` too.
+   (`snap.go`), the text ring's cost test compares two ring sizes and bounds
+   each append's latency (wider in race builds: `widgets/race_test.go`,
+   `widgets/norace_test.go`), and the colour-paint test follows the installed
+   emoji font's tables. Forms kept only for older callers are removed:
+   `widgets.ScrollBarsAttrs`, `ScrollBarsExt`, `DefaultAccent`,
+   `DefaultBackground` and `Typicon`; `docs/appearance-tutorial.md` no longer
+   names the presets. golangci-lint's findings are fixed: unchecked errors are
+   handled or discarded explicitly, the widgets and backends name the root
+   package (`native.`) instead of dot-importing it, and staticcheck's and
+   ineffassign's points are taken, in the vendored `internal/wayland` too. Code
+   nothing used is removed where other code does its work: the trace flag
+   (`drive/trace.go`; the trace paths read `traceDir` under `traceMu`), the
+   package-level glyph cache copies (`glyphcache.go`; the cache lives on
+   `Resources`), the GL flip-Y probe (`gpurender/gles_api.go`; the shader flips
+   with `destFlip`), the log view's row index field, the cocoa window pointer
+   helper and the Metal blit encoder's selectors.
 
 ### Reading the text in this directory
 
@@ -89,7 +96,7 @@ and 2 are applied to the upstream text:
 
 | directory | files | unchanged | items 1–2 only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| (top level) | 87 | 0 | 61 | 23 | 3 |
+| (top level) | 87 | 0 | 60 | 24 | 3 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
 | `app/` | 36 | 14 | 20 | 2 | 0 |
 | `audio/` | 6 | 3 | 0 | 3 | 0 |
@@ -98,7 +105,7 @@ and 2 are applied to the upstream text:
 | `drive/` | 4 | 0 | 3 | 1 | 0 |
 | `editorfile/` | 2 | 0 | 1 | 1 | 0 |
 | `ext/` | 35 | 12 | 23 | 0 | 0 |
-| `gpurender/` | 26 | 8 | 9 | 8 | 1 |
+| `gpurender/` | 26 | 7 | 9 | 9 | 1 |
 | `internal/` | 54 | 28 | 10 | 16 | 0 |
 | `iosbackend/` | 4 | 0 | 4 | 0 | 0 |
 | `ioshost/` | 1 | 0 | 1 | 0 | 0 |
@@ -106,10 +113,10 @@ and 2 are applied to the upstream text:
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 0 | 1 | 0 |
 | `waylandbackend/` | 34 | 0 | 24 | 10 | 0 |
-| `widgets/` | 102 | 17 | 4 | 62 | 19 |
+| `widgets/` | 104 | 17 | 4 | 62 | 21 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **494** | **113** | **220** | **138** | **23** |
+| **total** | **496** | **112** | **219** | **140** | **25** |
 
 The counts leave out this file and `COPYING`.
 
@@ -138,22 +145,23 @@ Added for mullion (item 5):
 
 Changed further since the merge (item 8):
 
-- `attrs.go`, `fonts.go`, `glyphcache_color_test.go`, `hashing.go`,
-  `im_os_test.go`, `images.go`, `images_registry_test.go`, `inputcmd.go`,
-  `inputcmd_test.go`, `inputprofile.go`, `inputprofile_test.go`,
+- `attrs.go`, `fonts.go`, `glyphcache.go`, `glyphcache_color_test.go`,
+  `hashing.go`, `im_os_test.go`, `images.go`, `images_registry_test.go`,
+  `inputcmd.go`, `inputcmd_test.go`, `inputprofile.go`, `inputprofile_test.go`,
   `layout_diagnostics_test.go`, `mullion.go`, `noescape.go`, `perf.go`,
   `regioncache.go`, `renderpng.go`, `scaledimage.go`, `shadow.go`, `snap.go`,
   `softrender_test.go`, `text.go`, `vars.go`
 - `app/app_darwin.go`, `app/app_linux.go`
 - `audio/audio_test.go`, `audio/stream_test.go`, `audio/wav.go`
-- `cocoabackend/cocoa_darwin.go`, `cocoabackend/context_darwin.go`,
-  `cocoabackend/example/main.go`
+- `cocoabackend/cocoa_appkit_darwin.go`, `cocoabackend/cocoa_darwin.go`,
+  `cocoabackend/context_darwin.go`, `cocoabackend/example/main.go`
 - `docs/appearance-tutorial.md`
 - `drive/trace.go`
 - `editorfile/file.go`
 - `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
-  `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
-  `gpurender/metal_macos.go`, `gpurender/metal_objc_darwin.go`
+  `gpurender/gles_api_linux.go`, `gpurender/gles_linux.go`,
+  `gpurender/metal_darwin_test.go`, `gpurender/metal_macos.go`,
+  `gpurender/metal_objc_darwin.go`
 - `internal/atspi/bridge.go`, `internal/atspi/bridge_test.go`,
   `internal/dragtrace/dragtrace.go`, `internal/iconimg/iconimg.go`,
   `internal/wayland/dmabuf/dmabuf.go`, `internal/wayland/wl/context.go`,
@@ -204,7 +212,8 @@ Changed further since the merge (item 8):
 
 Added for mullion since the merge (item 8):
 
-- `gpurender/cpointer.go`, `noescape_test.go`, `vars_test.go`
+- `gpurender/cpointer.go`, `noescape_test.go`, `vars_test.go`,
+  `widgets/norace_test.go`, `widgets/race_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
 native-app glue, the Wayland bindings, three fonts) keep their own licences;

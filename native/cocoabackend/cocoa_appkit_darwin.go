@@ -982,13 +982,6 @@ func backingScale() float64 {
 	return s
 }
 
-func nsWindowPtr() unsafe.Pointer {
-	if currentWindow.gWindow == 0 {
-		return nil
-	}
-	return *(*unsafe.Pointer)(unsafe.Pointer(&currentWindow.gWindow))
-}
-
 func enableZerocopy() {
 	if currentWindow.gView == 0 {
 		return

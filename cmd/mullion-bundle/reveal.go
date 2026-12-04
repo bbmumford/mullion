@@ -84,14 +84,3 @@ func artifactFolderFor(e ReleaseEntry) string {
 	}
 	return filepath.Dir(p)
 }
-
-func revealButtonLabel() string {
-	switch runtime.GOOS {
-	case "darwin":
-		return "Reveal in Finder"
-	case "windows":
-		return "Reveal in File Explorer"
-	default:
-		return "Reveal in file manager"
-	}
-}

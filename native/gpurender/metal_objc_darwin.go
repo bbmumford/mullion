@@ -126,7 +126,7 @@ var (
 	sel_setSAddr, sel_setTAddr, sel_replaceRegion                  objc.SEL
 	sel_commandBuffer, sel_commit, sel_wait, sel_status, sel_error objc.SEL
 	sel_addCompleted, sel_contents, sel_length, sel_didModify      objc.SEL
-	sel_blitEnc, sel_endEncoding, sel_copyFromBuffer               objc.SEL
+	sel_endEncoding                                                objc.SEL
 	sel_renderPass, sel_setTexture, sel_setStore, sel_setLoad      objc.SEL
 	sel_setClear, sel_renderEnc, sel_setPipeline, sel_setViewport  objc.SEL
 	sel_setVertexBytes, sel_setVertexBuf, sel_setScissor           objc.SEL
@@ -337,9 +337,7 @@ func bindMetal() error {
 		sel_contents = objc.RegisterName("contents")
 		sel_length = objc.RegisterName("length")
 		sel_didModify = objc.RegisterName("didModifyRange:")
-		sel_blitEnc = objc.RegisterName("blitCommandEncoder")
 		sel_endEncoding = objc.RegisterName("endEncoding")
-		sel_copyFromBuffer = objc.RegisterName("copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:")
 		sel_renderPass = objc.RegisterName("renderPassDescriptor")
 		sel_setTexture = objc.RegisterName("setTexture:")
 		sel_setStore = objc.RegisterName("setStoreAction:")

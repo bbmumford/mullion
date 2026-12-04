@@ -4,9 +4,6 @@ import (
 	"github.com/bbmumford/mullion/native"
 )
 
-// a LogView line index, used as the per-row container key when LineID is unavailable
-type _LogLineNo int
-
 // LogView displays an append-only TextRing, pinned to the bottom until the
 // user scrolls up; scrolling back to the bottom re-pins it. Long lines wrap.
 //

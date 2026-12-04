@@ -60,12 +60,6 @@ func endTrace() {
 	traceMu.Unlock()
 }
 
-func tracing() bool {
-	traceMu.Lock()
-	defer traceMu.Unlock()
-	return traceDir != ""
-}
-
 func recordCmd(sent, recv string) {
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(sent)), "ping") {
 		return

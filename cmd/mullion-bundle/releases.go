@@ -160,17 +160,6 @@ func (log *ReleaseLog) lastVersion(appID string) string {
 	return strings.TrimSpace(r.LastVersion)
 }
 
-func (log *ReleaseLog) lastBuild(appID string) string {
-	if log.Apps == nil {
-		return ""
-	}
-	r := log.Apps[appID]
-	if r == nil {
-		return ""
-	}
-	return strings.TrimSpace(r.LastBuild)
-}
-
 // lastForPlatform returns the newest recorded version/build for platform
 // (from history, newest-first). Falls back to app-level Last* for ios when
 // history has no platform tag (early records).

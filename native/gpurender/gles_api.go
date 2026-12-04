@@ -43,45 +43,44 @@ const (
 	eglDMABufPlane0ModLoEXT  = 0x3443
 	eglDMABufPlane0ModHiEXT  = 0x3444
 
-	glColorBufferBit       = 0x00004000
-	glBlend                = 0x0BE2
-	glOne                  = 1
-	glOneMinusSrcAlpha     = 0x0303
-	glScissorTest          = 0x0C11
-	glTexture2D            = 0x0DE1
-	glFramebuffer          = 0x8D40
-	glColorAttachment0     = 0x8CE0
-	glRGBA                 = 0x1908
-	glRGBA8                = 0x8058
-	glUnsignedByte         = 0x1401
-	glR8                   = 0x8229
-	glRed                  = 0x1903
-	glLinear               = 0x2601
-	glClampToEdge          = 0x812F
-	glTextureMinFilter     = 0x2801
-	glTextureMagFilter     = 0x2800
-	glTextureWrapS         = 0x2802
-	glTextureWrapT         = 0x2803
-	glUnpackAlignment      = 0x0CF5
-	glUnpackRowLength      = 0x0CF2
-	glTriangles            = 0x0004
-	glVertexShader         = 0x8B31
-	glFragmentShader       = 0x8B30
-	glCompileStatus        = 0x8B81
-	glLinkStatus           = 0x8B82
-	glInfoLogLength        = 0x8B84
-	glArrayBuffer          = 0x8892
-	glDynamicDraw          = 0x88E8
-	glFloat                = 0x1406
-	glFalse                = 0
-	glTrue                 = 1
-	glFramebufferComplete  = 0x8CD5
-	glNoError              = 0
-	glTexture0             = 0x84C0
-	glRenderer             = 0x1F01
-	glVendor               = 0x1F00
-	glExts                 = 0x1F03
-	glFramebufferFlipYMESA = 0x8BBB
+	glColorBufferBit      = 0x00004000
+	glBlend               = 0x0BE2
+	glOne                 = 1
+	glOneMinusSrcAlpha    = 0x0303
+	glScissorTest         = 0x0C11
+	glTexture2D           = 0x0DE1
+	glFramebuffer         = 0x8D40
+	glColorAttachment0    = 0x8CE0
+	glRGBA                = 0x1908
+	glRGBA8               = 0x8058
+	glUnsignedByte        = 0x1401
+	glR8                  = 0x8229
+	glRed                 = 0x1903
+	glLinear              = 0x2601
+	glClampToEdge         = 0x812F
+	glTextureMinFilter    = 0x2801
+	glTextureMagFilter    = 0x2800
+	glTextureWrapS        = 0x2802
+	glTextureWrapT        = 0x2803
+	glUnpackAlignment     = 0x0CF5
+	glUnpackRowLength     = 0x0CF2
+	glTriangles           = 0x0004
+	glVertexShader        = 0x8B31
+	glFragmentShader      = 0x8B30
+	glCompileStatus       = 0x8B81
+	glLinkStatus          = 0x8B82
+	glInfoLogLength       = 0x8B84
+	glArrayBuffer         = 0x8892
+	glDynamicDraw         = 0x88E8
+	glFloat               = 0x1406
+	glFalse               = 0
+	glTrue                = 1
+	glFramebufferComplete = 0x8CD5
+	glNoError             = 0
+	glTexture0            = 0x84C0
+	glRenderer            = 0x1F01
+	glVendor              = 0x1F00
+	glExts                = 0x1F03
 
 	gbmBoUseScanout   = 1 << 0
 	gbmBoUseRendering = 1 << 2
@@ -162,7 +161,6 @@ var (
 	glGenFramebuffers            func(n int32, ids *uint32)
 	glBindFramebuffer            func(target, id uint32)
 	glFramebufferTexture2D       func(target, attachment, textarget, tex uint32, level int32)
-	glFramebufferParameteri      func(target uint32, pname uint32, param int32)
 	glCheckFramebufferStatus     func(target uint32) uint32
 	glDeleteFramebuffers         func(n int32, ids *uint32)
 	glViewport                   func(x, y, w, h int32)
@@ -188,7 +186,6 @@ var (
 	glFlush                      func()
 	glActiveTexture              func(unit uint32)
 	glEGLImageTargetTexture2DOES func(target uint32, image uintptr)
-	haveFramebufferParameteri    bool
 )
 
 func cstring(p uintptr) string {
