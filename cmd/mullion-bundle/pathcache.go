@@ -52,6 +52,9 @@ func cachedPathInfo(path string) (exists, isDir bool) {
 	return exists, isDir
 }
 
+// invalidatePathCache forgets every cached answer. The tool calls it after its
+// own writes and deletes (a finished or failed job, a deleted build), whose
+// effect the views must show at once rather than when entries expire.
 func invalidatePathCache() {
 	pathCache.mu.Lock()
 	pathCache.m = nil

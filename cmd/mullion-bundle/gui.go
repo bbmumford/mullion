@@ -2082,6 +2082,9 @@ func doDeletePlatformBuild(appID, version, platform string) {
 		// Best-effort: remove files and .app bundles.
 		_ = os.RemoveAll(p)
 	}
+	// The views ask the path cache whether a build's files exist; drop it so
+	// the next frame shows the delete instead of an answer up to pathCacheTTL old.
+	invalidatePathCache()
 	if err := saveReleaseLog(releaseLog); err != nil {
 		actionErr = "save after delete: " + err.Error()
 		return

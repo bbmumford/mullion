@@ -141,6 +141,9 @@ func (p *Progress) failStep(i int, err error) {
 		p.busy = false
 		p.runningCmd = nil
 	})
+	// A job writes and removes files (artifacts, staging folders) the views
+	// check through the path cache; drop it so they see the job's result now.
+	invalidatePathCache()
 	native.RequestNextFrame()
 }
 
@@ -158,6 +161,7 @@ func (p *Progress) finishOK(result string) {
 		p.busy = false
 		p.runningCmd = nil
 	})
+	invalidatePathCache() // the job's files changed; see failStep
 	native.RequestNextFrame()
 }
 
