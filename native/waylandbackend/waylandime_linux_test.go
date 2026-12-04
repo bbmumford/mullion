@@ -114,7 +114,7 @@ func TestDoneAppliesCommitThenPreedit(t *testing.T) {
 	h.HandleTextInputPreeditString(textinput.PreeditStringEvent{
 		Text: "で", CursorBegin: 0, CursorEnd: 3,
 	})
-	h.HandleTextInputDone(textinput.DoneEvent{Serial: 1})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 
 	if got := native.GetInputState().Composition; got != "で" {
 		t.Fatalf("Composition = %q, want で", got)
@@ -134,7 +134,7 @@ func TestDoneCancelClearsComposition(t *testing.T) {
 
 	// Escape cancel: explicit empty preedit_string, then done.
 	h.HandleTextInputPreeditString(textinput.PreeditStringEvent{Text: ""})
-	h.HandleTextInputDone(textinput.DoneEvent{Serial: 2})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 
 	if native.GetInputState().Composition != "" {
 		t.Fatalf("cancel left composition %q", native.GetInputState().Composition)
@@ -150,7 +150,7 @@ func TestDoneWithoutTextEventsKeepsComposition(t *testing.T) {
 	setCompositionUTF8("にほんご", 0, 18)
 
 	// Bare done (cursor-rectangle ack) must not wipe the preedit.
-	h.HandleTextInputDone(textinput.DoneEvent{Serial: 3})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 
 	if got := native.GetInputState().Composition; got != "にほんご" {
 		t.Fatalf("cursor-ack done cleared composition to %q", got)
@@ -162,7 +162,7 @@ func TestDoneCommitOnlyClearsComposition(t *testing.T) {
 	setCompositionUTF8("にほんご", 0, 18)
 
 	h.HandleTextInputCommitString(textinput.CommitStringEvent{Text: "日本語"})
-	h.HandleTextInputDone(textinput.DoneEvent{Serial: 4})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 
 	if native.GetInputState().Composition != "" {
 		t.Fatalf("commit-only done left composition %q", native.GetInputState().Composition)
@@ -205,5 +205,29 @@ func TestPlainTypingWhileTextInputEnabledAccumulates(t *testing.T) {
 	flushPendingText()
 	if got := native.GetFrameInput().Text; got != "ab" {
 		t.Fatalf("text = %q, want ab", got)
+	}
+}
+
+// A done event whose serial is not the count of the client's commits answers
+// a state the client has since replaced: its committed text is kept, its
+// preedit is not shown; the next current done shows preedit again.
+func TestOutdatedDoneKeepsCommitAndDropsPreedit(t *testing.T) {
+	resetIMEForTest()
+	textInputSerial = 3
+
+	h.HandleTextInputPreeditString(textinput.PreeditStringEvent{Text: "かな"})
+	h.HandleTextInputCommitString(textinput.CommitStringEvent{Text: "x"})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: 2})
+	if got := native.GetInputState().Composition; got != "" {
+		t.Fatalf("an outdated done showed its preedit %q", got)
+	}
+	if currentWindow.pendingText != "x" {
+		t.Fatalf("an outdated done lost its committed text: pending %q", currentWindow.pendingText)
+	}
+
+	h.HandleTextInputPreeditString(textinput.PreeditStringEvent{Text: "かな"})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: 3})
+	if got := native.GetInputState().Composition; got != "かな" {
+		t.Fatalf("a current done did not show its preedit: %q", got)
 	}
 }

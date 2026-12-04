@@ -41,10 +41,10 @@ func TestWindowInputAndConfigureRouting(t *testing.T) {
 
 	h.HandleTextInputEnter(textinput.EnterEvent{Surface: a.surface})
 	h.HandleTextInputPreeditString(textinput.PreeditStringEvent{Text: "日本", CursorBegin: 3, CursorEnd: 6})
-	h.HandleTextInputDone(textinput.DoneEvent{})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 	h.HandleTextInputEnter(textinput.EnterEvent{Surface: b.surface})
 	h.HandleTextInputCommitString(textinput.CommitStringEvent{Text: "panel B"})
-	h.HandleTextInputDone(textinput.DoneEvent{})
+	h.HandleTextInputDone(textinput.DoneEvent{Serial: textInputSerial})
 	if a.ui.Host.Input.Composition != "日本" || a.ui.Host.Input.CompositionSel != ([2]int{1, 2}) || b.ui.Host.Input.Composition != "" || b.pendingText != "panel B" || a.pendingText != "" {
 		t.Fatal("composition and committed text cross window boundaries")
 	}

@@ -83,7 +83,9 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    in `jsbackend/jsbackend_js.go`, and the vendored xkbcommon handle types for
    linux; the Wayland text-input disable sequence has one copy
    (`disableTextInput`), and the AudioQueue layout fields nothing reads are
-   blank.
+   blank. A Wayland text-input done event whose serial is not the current commit
+   count applies its committed text but does not show its preedit
+   (`waylandbackend/waylandime_linux.go`).
 
 ### Reading the text in this directory
 
@@ -119,11 +121,11 @@ and 2 are applied to the upstream text:
 | `jsbackend/` | 9 | 1 | 5 | 3 | 0 |
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 0 | 1 | 0 |
-| `waylandbackend/` | 34 | 0 | 21 | 13 | 0 |
+| `waylandbackend/` | 34 | 0 | 19 | 15 | 0 |
 | `widgets/` | 104 | 17 | 4 | 62 | 21 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **496** | **107** | **212** | **152** | **25** |
+| **total** | **496** | **107** | **210** | **154** | **25** |
 
 The counts leave out this file and `COPYING`.
 
@@ -192,8 +194,10 @@ Changed further since the merge (item 8):
   `waylandbackend/waylandcursor_linux.go`,
   `waylandbackend/waylanddecor_linux.go`, `waylandbackend/waylandgpu_linux.go`,
   `waylandbackend/waylandicon_linux.go`, `waylandbackend/waylandime_linux.go`,
+  `waylandbackend/waylandime_linux_test.go`,
   `waylandbackend/waylandkeyboard_linux.go`,
-  `waylandbackend/window_controls_linux_test.go`
+  `waylandbackend/window_controls_linux_test.go`,
+  `waylandbackend/window_routing_linux_test.go`
 - `widgets/access_stamp_test.go`, `widgets/accessibility_test.go`,
   `widgets/bench_test.go`, `widgets/busy.go`, `widgets/button.go`,
   `widgets/checks.go`, `widgets/checks_test.go`, `widgets/comfort.go`,

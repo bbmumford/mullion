@@ -155,7 +155,13 @@ func (*handler) HandleTextInputDone(ev textinput.DoneEvent) {
 	// Apply preedit/commit only when this done batch carried those events.
 	// A bare done (typical ack of our set_cursor_rectangle commit) must not
 	// wipe the active preedit — that was the frame-storm clear bug.
-	_ = ev
+	//
+	// A done whose serial is not the count of our commits answers a state we
+	// have since replaced (a disable and re-enable, a moved caret): its
+	// committed text is still the user's and is kept, as the protocol asks,
+	// but its preedit belongs to the composition the re-enable dropped and is
+	// not shown.
+	outdated := ev.Serial != textInputSerial
 
 	commit := currentWindow.pendingCommit
 	preedit := currentWindow.pendingPreedit
@@ -177,7 +183,7 @@ func (*handler) HandleTextInputDone(ev textinput.DoneEvent) {
 			}
 		}
 	}
-	if hadPreedit {
+	if hadPreedit && !outdated {
 		prev := native.GetInputState().Composition
 		prevSel := native.GetInputState().CompositionSel
 		setCompositionUTF8(preedit, begin, end)
@@ -192,8 +198,8 @@ func (*handler) HandleTextInputDone(ev textinput.DoneEvent) {
 		// Do this once here rather than every frame (avoids the commit↔done loop).
 		currentWindow.haveLastCursor = false // force resend
 	}
-	wlDebug("text-input done serial=%d hadPreedit=%v hadCommit=%v commit=%q preedit=%q comp=%q",
-		ev.Serial, hadPreedit, hadCommit,
+	wlDebug("text-input done serial=%d (commits %d) hadPreedit=%v hadCommit=%v commit=%q preedit=%q comp=%q",
+		ev.Serial, textInputSerial, hadPreedit, hadCommit,
 		truncateForLog(commit), truncateForLog(preedit),
 		truncateForLog(native.GetInputState().Composition))
 }
