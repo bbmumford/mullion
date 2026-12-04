@@ -847,6 +847,56 @@ func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
 	})
 }
 
+// identityLoadingLabel is an identity picker's label while the background load
+// of codesigning identities has not ended and nothing is pinned.
+const identityLoadingLabel = "Loading signing identities…"
+
+// identityChoices decides what an identity picker shows. cur is the pinned
+// identity, automatic the label when nothing is pinned, ready whether the
+// background load of identities has ended (identsReady), ids every loaded
+// identity, and accept which of them this picker offers (nil offers all). It
+// returns the button's label, the identities its menu offers after
+// "Automatic", and whether the menu can open. Until the load ends the picker
+// says it is loading and stays closed: an empty menu then would read as "this
+// Mac has no such identity" when the list has only not arrived.
+func identityChoices(cur, automatic string, ready bool, ids []string, accept func(string) bool) (label string, offer []string, open bool) {
+	label = cur
+	if !ready {
+		if label == "" {
+			label = identityLoadingLabel
+		}
+		return label, nil, false
+	}
+	if label == "" {
+		label = automatic
+	}
+	for _, id := range ids {
+		if accept == nil || accept(id) {
+			offer = append(offer, id)
+		}
+	}
+	return label, offer, true
+}
+
+// identityPicker is a codesigning identity menu over identities, pinning the
+// choice in *cur ("" is automatic). See identityChoices.
+func identityPicker(cur *string, automatic string, accept func(string) bool) {
+	label, offer, open := identityChoices(*cur, automatic, identsReady, identities, accept)
+	if !open {
+		widgets.NextButtonDisabled(true)
+	}
+	widgets.MenuButton(widgets.MenuIcon, label, func() {
+		if widgets.MenuItem(widgets.NoIcon, "Automatic") {
+			*cur = ""
+		}
+		for _, id := range offer {
+			if widgets.MenuItem(widgets.NoIcon, id) {
+				*cur = id
+			}
+		}
+	})
+}
+
 func iosPackagingFields(c *IOSConfig) {
 	native.Container(native.Attrs(native.Gap(8), native.Expand), func() {
 		native.Container(native.Attrs(native.Gap(3)), func() {
@@ -877,21 +927,7 @@ func iosPackagingFields(c *IOSConfig) {
 		})
 		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Signing identity (optional pin)")
-			cur := c.Identity
-			if cur == "" {
-				cur = "Automatic"
-			}
-			widgets.MenuButton(widgets.MenuIcon, cur, func() {
-				if widgets.MenuItem(widgets.NoIcon, "Automatic") {
-					c.Identity = ""
-				}
-				for _, id := range identities {
-					id := id
-					if widgets.MenuItem(widgets.NoIcon, id) {
-						c.Identity = id
-					}
-				}
-			})
+			identityPicker(&c.Identity, "Automatic", nil)
 		})
 		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Export method")
@@ -977,23 +1013,8 @@ func macosPackagingFields(c *MacOSConfig) {
 				native.Label("Self distribution", native.FontSize(12), native.FontWeight(native.WeightBold))
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Developer ID identity (optional pin)")
-					cur := c.Identity
-					if cur == "" {
-						cur = "Automatic (first Developer ID Application)"
-					}
-					widgets.MenuButton(widgets.MenuIcon, cur, func() {
-						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
-							c.Identity = ""
-						}
-						for _, id := range identities {
-							id := id
-							if !strings.Contains(id, "Developer ID Application") {
-								continue
-							}
-							if widgets.MenuItem(widgets.NoIcon, id) {
-								c.Identity = id
-							}
-						}
+					identityPicker(&c.Identity, "Automatic (first Developer ID Application)", func(id string) bool {
+						return strings.Contains(id, "Developer ID Application")
 					})
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
@@ -1023,25 +1044,10 @@ func macosPackagingFields(c *MacOSConfig) {
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App signing identity (optional pin)")
-					cur := c.AppStoreIdentity
-					if cur == "" {
-						cur = "Automatic (Mac App Distribution)"
-					}
-					widgets.MenuButton(widgets.MenuIcon, cur, func() {
-						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
-							c.AppStoreIdentity = ""
-						}
-						for _, id := range identities {
-							id := id
-							if !strings.Contains(id, "3rd Party Mac Developer Application") &&
-								!strings.Contains(id, "Apple Distribution") &&
-								!strings.Contains(id, "Mac App Distribution") {
-								continue
-							}
-							if widgets.MenuItem(widgets.NoIcon, id) {
-								c.AppStoreIdentity = id
-							}
-						}
+					identityPicker(&c.AppStoreIdentity, "Automatic (Mac App Distribution)", func(id string) bool {
+						return strings.Contains(id, "3rd Party Mac Developer Application") ||
+							strings.Contains(id, "Apple Distribution") ||
+							strings.Contains(id, "Mac App Distribution")
 					})
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {

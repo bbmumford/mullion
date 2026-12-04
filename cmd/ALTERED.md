@@ -56,22 +56,24 @@ tools are now; who wrote them is go-shirei's authors.
    its readiness booleans, the old screen aliases and the full-screen progress
    screen, the old edit entry, the per-version card and its reveal label, the
    progress reset and single-step success, the global job list and the
-   last-build lookup; mobilerun's relative icon path and runtime shortening.
+   last-build lookup; mobilerun's relative icon path and runtime shortening. The
+   bundler's signing identity pickers say they are loading, and stay closed,
+   until the background load of identities ends (`identityChoices` in
+   `mullion-bundle/gui.go`).
 
 ## The files
 
 Each file compared with its counterpart at the merged commit, after item 1 and
 the name replacement are applied to the upstream text:
 
-| directory | files | unchanged | rewrite only | changed further |
-|---|---:|---:|---:|---:|
-| `mullion-bundle/` | 29 | 7 | 4 | 18 |
-| `mullion-mobilerun/` | 25 | 5 | 8 | 12 |
-| `mullion-web/` | 7 | 2 | 2 | 3 |
-| **total** | **61** | **14** | **14** | **33** |
+| directory | files | unchanged | rewrite only | changed further | added for mullion |
+|---|---:|---:|---:|---:|---:|
+| `mullion-bundle/` | 30 | 7 | 4 | 18 | 1 |
+| `mullion-mobilerun/` | 25 | 5 | 8 | 12 | 0 |
+| `mullion-web/` | 7 | 2 | 2 | 3 | 0 |
+| **total** | **62** | **14** | **14** | **33** | **1** |
 
-No file here was added for mullion, and the counts leave out this file and
-`COPYING`.
+The counts leave out this file and `COPYING`.
 
 Changed further (items 2 to 5):
 
@@ -97,6 +99,10 @@ Changed further since the merge (item 7):
   `mullion-mobilerun/ios_embed.go`, `mullion-mobilerun/ios_sims.go`,
   `mullion-mobilerun/main.go`, `mullion-mobilerun/packages.go`
 - `mullion-web/compiler.go`, `mullion-web/main.go`
+
+Added for mullion since the merge (item 7):
+
+- `mullion-bundle/identity_test.go`
 
 `mullion-web/wasm_exec.js` is the Go Authors' file, unchanged, under the BSD
 licence in [`../licenses/LICENSE.golang`](../licenses/LICENSE.golang).
