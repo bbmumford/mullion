@@ -76,7 +76,14 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    package-level glyph cache copies (`glyphcache.go`; the cache lives on
    `Resources`), the GL flip-Y probe (`gpurender/gles_api.go`; the shader flips
    with `destFlip`), the log view's row index field, the cocoa window pointer
-   helper and the Metal blit encoder's selectors.
+   helper and the Metal blit encoder's selectors. Code used only on some
+   platforms builds only there: the camera's pending capture and its errors for
+   ios and android (both backends finish through `finishPending`), the EGL
+   window-surface bindings with the android bindings, the browser key handlers
+   in `jsbackend/jsbackend_js.go`, and the vendored xkbcommon handle types for
+   linux; the Wayland text-input disable sequence has one copy
+   (`disableTextInput`), and the AudioQueue layout fields nothing reads are
+   blank.
 
 ### Reading the text in this directory
 
@@ -98,25 +105,25 @@ and 2 are applied to the upstream text:
 |---|---:|---:|---:|---:|---:|
 | (top level) | 87 | 0 | 60 | 24 | 3 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
-| `app/` | 36 | 14 | 20 | 2 | 0 |
+| `app/` | 36 | 13 | 20 | 3 | 0 |
 | `audio/` | 6 | 3 | 0 | 3 | 0 |
 | `cocoabackend/` | 9 | 0 | 5 | 4 | 0 |
 | `docs/` | 20 | 0 | 18 | 2 | 0 |
 | `drive/` | 4 | 0 | 3 | 1 | 0 |
 | `editorfile/` | 2 | 0 | 1 | 1 | 0 |
-| `ext/` | 35 | 12 | 23 | 0 | 0 |
-| `gpurender/` | 26 | 7 | 9 | 9 | 1 |
-| `internal/` | 54 | 28 | 10 | 16 | 0 |
+| `ext/` | 35 | 10 | 21 | 4 | 0 |
+| `gpurender/` | 26 | 6 | 9 | 10 | 1 |
+| `internal/` | 54 | 27 | 10 | 17 | 0 |
 | `iosbackend/` | 4 | 0 | 4 | 0 | 0 |
 | `ioshost/` | 1 | 0 | 1 | 0 | 0 |
-| `jsbackend/` | 9 | 1 | 7 | 1 | 0 |
+| `jsbackend/` | 9 | 1 | 5 | 3 | 0 |
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 0 | 1 | 0 |
-| `waylandbackend/` | 34 | 0 | 24 | 10 | 0 |
+| `waylandbackend/` | 34 | 0 | 21 | 13 | 0 |
 | `widgets/` | 104 | 17 | 4 | 62 | 21 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **496** | **112** | **219** | **140** | **25** |
+| **total** | **496** | **107** | **212** | **152** | **25** |
 
 The counts leave out this file and `COPYING`.
 
@@ -151,17 +158,19 @@ Changed further since the merge (item 8):
   `layout_diagnostics_test.go`, `mullion.go`, `noescape.go`, `perf.go`,
   `regioncache.go`, `renderpng.go`, `scaledimage.go`, `shadow.go`, `snap.go`,
   `softrender_test.go`, `text.go`, `vars.go`
-- `app/app_darwin.go`, `app/app_linux.go`
+- `app/app_darwin.go`, `app/app_linux.go`, `app/audio_darwin.go`
 - `audio/audio_test.go`, `audio/stream_test.go`, `audio/wav.go`
 - `cocoabackend/cocoa_appkit_darwin.go`, `cocoabackend/cocoa_darwin.go`,
   `cocoabackend/context_darwin.go`, `cocoabackend/example/main.go`
 - `docs/appearance-tutorial.md`
 - `drive/trace.go`
 - `editorfile/file.go`
+- `ext/camera/camera_android.go`, `ext/camera/camera_ios.go`,
+  `ext/camera/camera_pending.go`, `ext/camera/errors.go`
 - `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
-  `gpurender/gles_api_linux.go`, `gpurender/gles_linux.go`,
-  `gpurender/metal_darwin_test.go`, `gpurender/metal_macos.go`,
-  `gpurender/metal_objc_darwin.go`
+  `gpurender/gles_api_android.go`, `gpurender/gles_api_linux.go`,
+  `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
+  `gpurender/metal_macos.go`, `gpurender/metal_objc_darwin.go`
 - `internal/atspi/bridge.go`, `internal/atspi/bridge_test.go`,
   `internal/dragtrace/dragtrace.go`, `internal/iconimg/iconimg.go`,
   `internal/wayland/dmabuf/dmabuf.go`, `internal/wayland/wl/context.go`,
@@ -171,15 +180,18 @@ Changed further since the merge (item 8):
   `internal/wayland/wlcursor/wlcursor.go`,
   `internal/wayland/wlcursor/xcursor/parser_test.go`,
   `internal/wayland/wlcursor/xcursor/xcursor.go`,
-  `internal/wayland/xkbcommon/functions_purego_linux.go`
-- `jsbackend/jsbackend_decor_js.go`
+  `internal/wayland/xkbcommon/functions_purego_linux.go`,
+  `internal/wayland/xkbcommon/purego_types.go`
+- `jsbackend/input.go`, `jsbackend/jsbackend_decor_js.go`,
+  `jsbackend/jsbackend_js.go`
 - `tools/readme_screenshots/main.go`
-- `waylandbackend/clipboard_linux_test.go`, `waylandbackend/popup_linux.go`,
-  `waylandbackend/waylandbackend_linux.go`,
+- `waylandbackend/background_linux.go`,
+  `waylandbackend/clipboard_linux_test.go`, `waylandbackend/placement_linux.go`,
+  `waylandbackend/popup_linux.go`, `waylandbackend/waylandbackend_linux.go`,
   `waylandbackend/waylandclipboard_linux.go`,
   `waylandbackend/waylandcursor_linux.go`,
   `waylandbackend/waylanddecor_linux.go`, `waylandbackend/waylandgpu_linux.go`,
-  `waylandbackend/waylandicon_linux.go`,
+  `waylandbackend/waylandicon_linux.go`, `waylandbackend/waylandime_linux.go`,
   `waylandbackend/waylandkeyboard_linux.go`,
   `waylandbackend/window_controls_linux_test.go`
 - `widgets/access_stamp_test.go`, `widgets/accessibility_test.go`,

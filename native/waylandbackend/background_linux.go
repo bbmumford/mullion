@@ -38,11 +38,7 @@ func hideMainWindow() {
 	}
 	if imeWindow == w {
 		imeWindow = nil
-		if textInput != nil {
-			_ = textInput.Disable()
-			_ = textInput.Commit()
-			textInputSerial++
-		}
+		disableTextInput()
 	}
 	w.textInputEnabled, w.textInputOnSurface = false, false
 	w.haveLastCursor = false

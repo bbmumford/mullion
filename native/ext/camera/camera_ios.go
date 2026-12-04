@@ -54,14 +54,13 @@ func takePhotoIOS(ctx native.BackendContext, args *TakePhotoArgs) {
 //export cameraIOSOnResult
 func cameraIOSOnResult(rgba *C.uint8_t, w, h, stride C.int, status C.int) {
 	args := pending
-	pending = nil
 	if args == nil {
 		return
 	}
 	switch status {
 	case 0: // ok
 		if rgba == nil || w <= 0 || h <= 0 || stride < w*4 {
-			finish(args, errCameraFailed)
+			finishPending(errCameraFailed)
 			return
 		}
 		img := image.NewRGBA(image.Rect(0, 0, int(w), int(h)))
@@ -72,10 +71,10 @@ func cameraIOSOnResult(rgba *C.uint8_t, w, h, stride C.int, status C.int) {
 				src[y*int(stride):y*int(stride)+int(w)*4])
 		}
 		*args.Dest = img
-		finish(args, nil)
+		finishPending(nil)
 	case 1: // cancelled
-		finish(args, errCameraCancelled)
+		finishPending(errCameraCancelled)
 	default:
-		finish(args, errCameraFailed)
+		finishPending(errCameraFailed)
 	}
 }

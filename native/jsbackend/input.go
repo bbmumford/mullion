@@ -114,13 +114,6 @@ func (a *inputAccum) keyDown(code string) (preventDefault bool) {
 	return shouldPreventBrowserDefault(k, a.mods)
 }
 
-func (a *inputAccum) keyUp(code string) {
-	k := mapCode(code, a.appleHost)
-	if k != 0 {
-		delete(a.downKeys, k)
-	}
-}
-
 func (a *inputAccum) compositionStart() {
 	a.composing = true
 	a.composition = ""
@@ -135,25 +128,6 @@ func (a *inputAccum) compositionEnd(s string) {
 	if s != "" {
 		a.pendingText += s
 	}
-	a.composition = ""
-}
-
-// textInsert is beforeinput / committed characters outside composition.
-func (a *inputAccum) textInsert(s string) {
-	if a.composing || s == "" {
-		return
-	}
-	a.pendingText += s
-}
-
-func (a *inputAccum) clearKeyboard() {
-	for k := range a.downKeys {
-		delete(a.downKeys, k)
-	}
-	a.pendingKey = 0
-	a.pendingText = ""
-	a.mods = 0
-	a.composing = false
 	a.composition = ""
 }
 

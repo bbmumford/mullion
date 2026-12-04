@@ -217,15 +217,16 @@ func enableTextInput() {
 	currentWindow.textInputEnabled = true
 }
 
+// disableTextInput disables the seat's text input and commits the change,
+// counting the commit as every commit to the shared text-input object is
+// counted. Callers update the window state the disable ends.
 func disableTextInput() {
-	if textInput == nil || !currentWindow.textInputEnabled {
+	if textInput == nil {
 		return
 	}
 	_ = textInput.Disable()
 	_ = textInput.Commit()
 	textInputSerial++
-	currentWindow.textInputEnabled = false
-	currentWindow.haveLastCursor = false
 }
 
 // updateTextInputCursorRectangle publishes the candidate-window anchor from
@@ -404,9 +405,7 @@ func commitImeBeforeInterruption() {
 	currentWindow.haveLastCursor = false
 	if textInput != nil && currentWindow.textInputOnSurface {
 		// Bounce enable so the input method drops its in-progress conversion.
-		_ = textInput.Disable()
-		_ = textInput.Commit()
-		textInputSerial++
+		disableTextInput()
 		currentWindow.textInputEnabled = false
 		enableTextInput()
 	}

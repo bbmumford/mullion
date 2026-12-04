@@ -186,11 +186,7 @@ func migrateLayerWindow(w *windowState) error {
 	}
 	if imeWindow == w {
 		imeWindow = nil
-		if textInput != nil {
-			_ = textInput.Disable()
-			_ = textInput.Commit()
-			textInputSerial++
-		}
+		disableTextInput()
 	}
 	resetPendingIME()
 	w.ui.Host.Input.Composition = ""

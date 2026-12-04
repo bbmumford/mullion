@@ -1,3 +1,5 @@
+//go:build linux
+
 package xkbcommon
 
 // Context is an Opaque top level library context object.

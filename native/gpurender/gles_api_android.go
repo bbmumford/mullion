@@ -4,6 +4,15 @@ package gpurender
 
 import "fmt"
 
+// The EGL window-surface entry points: Android presents into an EGL window
+// surface, while Linux renders into GBM buffers and needs none.
+var (
+	eglCreateWindowSurface func(dpy, config, win uintptr, attribs *int32) uintptr
+	eglDestroySurface      func(dpy, surf uintptr) uint32
+	eglSwapBuffers         func(dpy, surf uintptr) uint32
+	eglQuerySurface        func(dpy, surf uintptr, attr int32, value *int32) uint32
+)
+
 func loadGLESLibs() error {
 	libEGL, err := dlopenFirst("libEGL.so")
 	if err != nil {

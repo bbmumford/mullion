@@ -93,24 +93,20 @@ const (
 )
 
 var (
-	eglGetPlatformDisplay  func(platform int32, native uintptr, attribs *int64) uintptr
-	eglGetDisplay          func(native uintptr) uintptr
-	eglInitialize          func(dpy uintptr, major, minor *int32) uint32
-	eglBindAPI             func(api uint32) uint32
-	eglChooseConfig        func(dpy uintptr, attribs *int32, configs *uintptr, n int32, num *int32) uint32
-	eglCreateContext       func(dpy, config, share uintptr, attribs *int32) uintptr
-	eglMakeCurrent         func(dpy, draw, read, ctx uintptr) uint32
-	eglDestroyContext      func(dpy, ctx uintptr) uint32
-	eglTerminate           func(dpy uintptr) uint32
-	eglGetError            func() int32
-	eglQueryString         func(dpy uintptr, name int32) uintptr
-	eglCreateImageKHR      func(dpy, ctx uintptr, target uint32, buffer uintptr, attribs *int32) uintptr
-	eglDestroyImageKHR     func(dpy, image uintptr) uint32
-	eglCreateWindowSurface func(dpy, config, win uintptr, attribs *int32) uintptr
-	eglDestroySurface      func(dpy, surf uintptr) uint32
-	eglSwapBuffers         func(dpy, surf uintptr) uint32
-	eglQuerySurface        func(dpy, surf uintptr, attr int32, value *int32) uint32
-	eglGetProcAddress      func(name string) uintptr
+	eglGetPlatformDisplay func(platform int32, native uintptr, attribs *int64) uintptr
+	eglGetDisplay         func(native uintptr) uintptr
+	eglInitialize         func(dpy uintptr, major, minor *int32) uint32
+	eglBindAPI            func(api uint32) uint32
+	eglChooseConfig       func(dpy uintptr, attribs *int32, configs *uintptr, n int32, num *int32) uint32
+	eglCreateContext      func(dpy, config, share uintptr, attribs *int32) uintptr
+	eglMakeCurrent        func(dpy, draw, read, ctx uintptr) uint32
+	eglDestroyContext     func(dpy, ctx uintptr) uint32
+	eglTerminate          func(dpy uintptr) uint32
+	eglGetError           func() int32
+	eglQueryString        func(dpy uintptr, name int32) uintptr
+	eglCreateImageKHR     func(dpy, ctx uintptr, target uint32, buffer uintptr, attribs *int32) uintptr
+	eglDestroyImageKHR    func(dpy, image uintptr) uint32
+	eglGetProcAddress     func(name string) uintptr
 
 	gbmCreateDevice           func(fd int32) uintptr
 	gbmDeviceDestroy          func(dev uintptr)

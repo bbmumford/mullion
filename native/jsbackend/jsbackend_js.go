@@ -876,3 +876,29 @@ func ftoa(v float32) string {
 	// tiny helper without strconv import cost concerns
 	return js.Global().Get("Number").New(float64(v)).Call("toFixed", 0).String()
 }
+
+func (a *inputAccum) keyUp(code string) {
+	k := mapCode(code, a.appleHost)
+	if k != 0 {
+		delete(a.downKeys, k)
+	}
+}
+
+// textInsert is beforeinput / committed characters outside composition.
+func (a *inputAccum) textInsert(s string) {
+	if a.composing || s == "" {
+		return
+	}
+	a.pendingText += s
+}
+
+func (a *inputAccum) clearKeyboard() {
+	for k := range a.downKeys {
+		delete(a.downKeys, k)
+	}
+	a.pendingKey = 0
+	a.pendingText = ""
+	a.mods = 0
+	a.composing = false
+	a.composition = ""
+}

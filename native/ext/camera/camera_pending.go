@@ -1,4 +1,8 @@
+//go:build ios || android
+
 package camera
+
+import "errors"
 
 // Shared capture slot (one in-flight photo at a time). Used by ios/android.
 
@@ -23,3 +27,11 @@ func finishPending(err error) {
 	pending = nil
 	finish(args, err)
 }
+
+var (
+	errBadData         = errors.New("camera: invalid capture args")
+	errNoPresenter     = errors.New("camera: EscapeHatchBackendContext missing platform presenter")
+	errCameraBusy      = errors.New("camera: another capture is already in progress")
+	errCameraCancelled = errors.New("camera: cancelled")
+	errCameraFailed    = errors.New("camera: capture failed")
+)

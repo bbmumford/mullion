@@ -40,22 +40,22 @@ type audioStreamBasicDescription struct {
 	bytesPerFrame    uint32
 	channelsPerFrame uint32
 	bitsPerChannel   uint32
-	reserved         uint32
+	_                uint32
 }
 
 // audioQueueBuffer is AudioQueueBuffer on 64-bit Darwin (56 bytes).
 type audioQueueBuffer struct {
-	audioDataBytesCapacity    uint32
-	_                         uint32
-	audioData                 uintptr
-	audioDataByteSize         uint32
-	_2                        uint32
-	userData                  uintptr
-	packetDescriptionCapacity uint32
-	_3                        uint32
-	packetDescriptions        uintptr
-	packetDescriptionCount    uint32
-	_4                        uint32
+	audioDataBytesCapacity uint32
+	_                      uint32
+	audioData              uintptr
+	audioDataByteSize      uint32
+	_                      uint32
+	_                      uintptr
+	_                      uint32
+	_                      uint32
+	_                      uintptr
+	_                      uint32
+	_                      uint32
 }
 
 var (
