@@ -3,14 +3,16 @@ package main
 import (
 	"runtime"
 
+	"github.com/bbmumford/mullion/native"
 	"github.com/bbmumford/mullion/native/widgets"
 )
 
 // The signing lists the platform screens offer: Xcode's teams, the keychain's
 // codesigning and installer identities, and the Mac App Store provisioning
 // profiles. guiMain's background goroutine fills them once at startup through
-// loadSigningLists; the platform screens read them while drawing, and the
-// ready flags tell a picker whether its list has arrived.
+// loadSigningLists, which writes them only under the frame lock; the platform
+// screens read them while drawing, and the ready flags tell a picker whether
+// its list has arrived.
 var (
 	teams               []Team
 	teamsReady          bool
@@ -60,16 +62,27 @@ func platformSigningSource() signingSource {
 	}
 }
 
-// loadSigningLists is the startup load: it reads src and stores the lists and
-// their ready flags.
+// loadSigningLists is the startup load: it reads src off the frame lock, then
+// publishes each read under it. Frames read the lists and their ready flags
+// while holding the frame lock, so a list and its flag change together in one
+// critical section: a frame sees the loading state or the whole list, never
+// the flag without the list. A frame is requested after each publish because
+// an idle window draws nothing until asked, and the pickers would keep
+// showing the loading state until the next input.
 func loadSigningLists(src signingSource) {
-	teams = src.teams()
-	teamsReady = true
+	t := src.teams()
+	native.WithFrameLock(func() {
+		teams, teamsReady = t, true
+	})
+	native.RequestNextFrame()
 	l := src.lists()
-	identities = l.identities
-	installerIdentities = l.installerIdentities
-	macProvisionProfiles = l.profiles
-	identsReady = true
+	native.WithFrameLock(func() {
+		identities = l.identities
+		installerIdentities = l.installerIdentities
+		macProvisionProfiles = l.profiles
+		identsReady = true
+	})
+	native.RequestNextFrame()
 }
 
 // identityLoadingLabel is an identity picker's label while the background load
