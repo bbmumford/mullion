@@ -2,36 +2,59 @@ package main
 
 import (
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/bbmumford/mullion/native"
 )
 
-// The identity pickers read identities, which a background goroutine fills at
-// startup. Until it ends, a picker must say it is loading and stay closed
-// rather than offer "Automatic" over a list that has not arrived.
+// The identity pickers read lists a background goroutine fills at startup.
+// Until it ends, a picker must say it is loading and stay closed rather than
+// offer "Automatic" over a list that has not arrived.
 func TestIdentityPickersWaitForTheBackgroundLoad(t *testing.T) {
-	devID := func(id string) bool { return strings.Contains(id, "Developer ID Application") }
 	ids := []string{"Apple Development: A (1)", "Developer ID Application: B (2)"}
 
-	label, offer, open := identityChoices("", "Automatic", false, nil, devID)
-	if label != identityLoadingLabel || open || offer != nil {
-		t.Errorf("before the load: label %q, offer %v, open %v; want %q, nothing offered, closed",
-			label, offer, open, identityLoadingLabel)
+	m := identityChoices("", developerIDIdentityPick, false, nil)
+	if m.label != identityLoadingLabel || m.open || m.offer != nil || m.none != "" {
+		t.Errorf("before the load: %+v; want label %q, nothing offered, no none line, closed", m, identityLoadingLabel)
 	}
-	if label, _, open := identityChoices(ids[1], "Automatic", false, nil, devID); label != ids[1] || open {
-		t.Errorf("a pin before the load: label %q, open %v; want the pin, closed", label, open)
+	if m := identityChoices(ids[1], developerIDIdentityPick, false, nil); m.label != ids[1] || m.open {
+		t.Errorf("a pin before the load: %+v; want the pin, closed", m)
 	}
 
-	label, offer, open = identityChoices("", "Automatic (first Developer ID Application)", true, ids, devID)
-	if label != "Automatic (first Developer ID Application)" || !open || !slices.Equal(offer, ids[1:]) {
-		t.Errorf("after the load: label %q, offer %v, open %v; want the automatic label, %v, open",
-			label, offer, open, ids[1:])
+	m = identityChoices("", developerIDIdentityPick, true, ids)
+	if m.label != "Automatic (first Developer ID Application)" || !m.open || !slices.Equal(m.offer, ids[1:]) {
+		t.Errorf("after the load: %+v; want the automatic label, %v, open", m, ids[1:])
 	}
-	if _, offer, _ := identityChoices("", "Automatic", true, ids, nil); !slices.Equal(offer, ids) {
-		t.Errorf("a picker that accepts every identity offers %v, want %v", offer, ids)
+	if m := identityChoices("", iosIdentityPick, true, ids); !slices.Equal(m.offer, ids) {
+		t.Errorf("a picker that accepts every identity offers %v, want %v", m.offer, ids)
+	}
+}
+
+// The installer picker reads the installer identities and offers only Mac App
+// Store ones. Like the others it waits for the load, and only after the load
+// does an empty offer say none were found.
+func TestInstallerIdentityPickerWaitsForTheLoad(t *testing.T) {
+	mas := "3rd Party Mac Developer Installer: D (4)"
+	devID := "Developer ID Installer: E (5)"
+	none := installerIdentityPick.none
+
+	m := identityChoices("", installerIdentityPick, false, nil)
+	if m.label != identityLoadingLabel || m.open || m.offer != nil || m.none != "" {
+		t.Errorf("before the load: %+v; want label %q, nothing offered, no none line, closed", m, identityLoadingLabel)
+	}
+	if m := identityChoices(mas, installerIdentityPick, false, nil); m.label != mas || m.open {
+		t.Errorf("a pin before the load: %+v; want the pin, closed", m)
+	}
+	m = identityChoices("", installerIdentityPick, true, []string{mas, devID})
+	if m.label != "Automatic (3rd Party Mac Developer Installer)" || !m.open || !slices.Equal(m.offer, []string{mas}) || m.none != "" {
+		t.Errorf("after the load: %+v; want the automatic label, [%s], open, no none line", m, mas)
+	}
+	if m := identityChoices("", installerIdentityPick, true, nil); !m.open || m.offer != nil || m.none != none {
+		t.Errorf("after a load that found no installer identity: %+v; want open with the none line %q", m, none)
+	}
+	if m := identityChoices("", installerIdentityPick, true, []string{devID}); !m.open || m.offer != nil || m.none != none {
+		t.Errorf("after a load that found only %q: %+v; want open with the none line", devID, m)
 	}
 }
 
@@ -167,4 +190,40 @@ func TestSigningListsLoadRequestsAFrameAfterEachPublish(t *testing.T) {
 	if !native.FrameRequested() {
 		t.Error("no frame was requested after the identities were published")
 	}
+}
+
+// identityPickerNames are the access names of the four identity pickers the
+// iOS and macOS fields draw.
+var identityPickerNames = []string{"ios-identity", "developer-id-identity", "app-store-identity", "installer-identity"}
+
+// Every identity picker the platform fields draw, the installer's included,
+// is closed until the load ends and opens once it has.
+func TestIdentityPickersStayClosedUntilTheLoad(t *testing.T) {
+	resetSigningLists(t)
+	ios := IOSConfig{}
+	mac := MacOSConfig{ArchARM64: true, SelfDist: true, AppStore: true}
+	view := func() {
+		iosPackagingFields(&ios)
+		macosPackagingFields(&mac)
+	}
+	check := func(when string, disabled bool) {
+		t.Helper()
+		native.RunFrameFn(view)
+		for _, name := range identityPickerNames {
+			n, ok := native.QueryContainer(name)
+			if !ok || n.Role != "menu" {
+				t.Errorf("%s: picker %q not drawn as a menu (%+v, found %v)", when, name, n, ok)
+				continue
+			}
+			if n.Disabled != disabled {
+				t.Errorf("%s: picker %q disabled %v, want %v", when, name, n.Disabled, disabled)
+			}
+		}
+	}
+	check("before the load", true)
+	loadSigningLists(signingSource{
+		teams: func() []Team { return testTeams },
+		lists: func() signingLists { return testLists },
+	})
+	check("after the load", false)
 }

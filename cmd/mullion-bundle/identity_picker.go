@@ -2,6 +2,7 @@ package main
 
 import (
 	"runtime"
+	"strings"
 
 	"github.com/bbmumford/mullion/native"
 	"github.com/bbmumford/mullion/native/widgets"
@@ -86,51 +87,107 @@ func loadSigningLists(src signingSource) {
 }
 
 // identityLoadingLabel is an identity picker's label while the background load
-// of codesigning identities has not ended and nothing is pinned.
+// of identities has not ended and nothing is pinned.
 const identityLoadingLabel = "Loading signing identities…"
 
-// identityChoices decides what an identity picker shows. cur is the pinned
-// identity, automatic the label when nothing is pinned, ready whether the
-// background load of identities has ended (identsReady), ids every loaded
-// identity, and accept which of them this picker offers (nil offers all). It
-// returns the button's label, the identities its menu offers after
-// "Automatic", and whether the menu can open. Until the load ends the picker
-// says it is loading and stays closed: an empty menu then would read as "this
-// Mac has no such identity" when the list has only not arrived.
-func identityChoices(cur, automatic string, ready bool, ids []string, accept func(string) bool) (label string, offer []string, open bool) {
-	label = cur
-	if !ready {
-		if label == "" {
-			label = identityLoadingLabel
-		}
-		return label, nil, false
-	}
-	if label == "" {
-		label = automatic
-	}
-	for _, id := range ids {
-		if accept == nil || accept(id) {
-			offer = append(offer, id)
-		}
-	}
-	return label, offer, true
+// identityPick is one identity picker's fixed part: its access name (drive
+// and tests find the picker by it), its label when nothing is pinned, which
+// loaded identities it offers (nil offers all) and the last line its menu
+// shows when the load found none of them ("" shows nothing).
+type identityPick struct {
+	name      string
+	automatic string
+	accept    func(string) bool
+	none      string
 }
 
-// identityPicker is a codesigning identity menu over identities, pinning the
-// choice in *cur ("" is automatic). See identityChoices.
-func identityPicker(cur *string, automatic string, accept func(string) bool) {
-	label, offer, open := identityChoices(*cur, automatic, identsReady, identities, accept)
-	if !open {
+// The identity pickers of the iOS and macOS packaging fields. The first three
+// read the codesigning identities, the installer picker the installer ones.
+var (
+	iosIdentityPick = identityPick{name: "ios-identity", automatic: "Automatic"}
+
+	developerIDIdentityPick = identityPick{
+		name:      "developer-id-identity",
+		automatic: "Automatic (first Developer ID Application)",
+		accept:    func(id string) bool { return strings.Contains(id, "Developer ID Application") },
+	}
+
+	appStoreIdentityPick = identityPick{
+		name:      "app-store-identity",
+		automatic: "Automatic (Mac App Distribution)",
+		accept: func(id string) bool {
+			return strings.Contains(id, "3rd Party Mac Developer Application") ||
+				strings.Contains(id, "Apple Distribution") ||
+				strings.Contains(id, "Mac App Distribution")
+		},
+	}
+
+	installerIdentityPick = identityPick{
+		name:      "installer-identity",
+		automatic: "Automatic (3rd Party Mac Developer Installer)",
+		accept:    isMacAppStoreInstallerIdentity,
+		none:      "(none found — create Mac Installer Distribution in Xcode)",
+	}
+)
+
+// identityMenu is what an identity picker shows in one frame: the button's
+// label, the identities its menu offers after "Automatic", whether the menu
+// opens, and the last line saying none were found ("" for no line).
+type identityMenu struct {
+	label string
+	offer []string
+	open  bool
+	none  string
+}
+
+// identityChoices decides what picker p shows. cur is the pinned identity,
+// ready whether the background load has ended (identsReady), and ids the
+// loaded list p reads. Until the load ends the picker says it is loading and
+// stays closed, and it says none were found only after the load: an empty
+// menu, or that line, before then would read as "this Mac has no such
+// identity" when the list has only not arrived.
+func identityChoices(cur string, p identityPick, ready bool, ids []string) identityMenu {
+	m := identityMenu{label: cur}
+	if !ready {
+		if m.label == "" {
+			m.label = identityLoadingLabel
+		}
+		return m
+	}
+	if m.label == "" {
+		m.label = p.automatic
+	}
+	for _, id := range ids {
+		if p.accept == nil || p.accept(id) {
+			m.offer = append(m.offer, id)
+		}
+	}
+	if len(m.offer) == 0 {
+		m.none = p.none
+	}
+	m.open = true
+	return m
+}
+
+// identityPicker draws picker p over ids, pinning the choice in *cur ("" is
+// automatic); ready is identsReady. See identityChoices.
+func identityPicker(cur *string, p identityPick, ready bool, ids []string) {
+	m := identityChoices(*cur, p, ready, ids)
+	native.NextAccessName(p.name)
+	if !m.open {
 		widgets.NextButtonDisabled(true)
 	}
-	widgets.MenuButton(widgets.MenuIcon, label, func() {
+	widgets.MenuButton(widgets.MenuIcon, m.label, func() {
 		if widgets.MenuItem(widgets.NoIcon, "Automatic") {
 			*cur = ""
 		}
-		for _, id := range offer {
+		for _, id := range m.offer {
 			if widgets.MenuItem(widgets.NoIcon, id) {
 				*cur = id
 			}
+		}
+		if m.none != "" {
+			widgets.MenuItem(widgets.NoIcon, m.none)
 		}
 	})
 }

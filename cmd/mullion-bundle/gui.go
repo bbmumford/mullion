@@ -858,7 +858,7 @@ func iosPackagingFields(c *IOSConfig) {
 		})
 		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Signing identity (optional pin)")
-			identityPicker(&c.Identity, "Automatic", nil)
+			identityPicker(&c.Identity, iosIdentityPick, identsReady, identities)
 		})
 		native.Container(native.Attrs(native.Gap(3)), func() {
 			fieldLabel("Export method")
@@ -944,9 +944,7 @@ func macosPackagingFields(c *MacOSConfig) {
 				native.Label("Self distribution", native.FontSize(12), native.FontWeight(native.WeightBold))
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Developer ID identity (optional pin)")
-					identityPicker(&c.Identity, "Automatic (first Developer ID Application)", func(id string) bool {
-						return strings.Contains(id, "Developer ID Application")
-					})
+					identityPicker(&c.Identity, developerIDIdentityPick, identsReady, identities)
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Notary keychain profile (for later notarize)")
@@ -975,35 +973,11 @@ func macosPackagingFields(c *MacOSConfig) {
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("App signing identity (optional pin)")
-					identityPicker(&c.AppStoreIdentity, "Automatic (Mac App Distribution)", func(id string) bool {
-						return strings.Contains(id, "3rd Party Mac Developer Application") ||
-							strings.Contains(id, "Apple Distribution") ||
-							strings.Contains(id, "Mac App Distribution")
-					})
+					identityPicker(&c.AppStoreIdentity, appStoreIdentityPick, identsReady, identities)
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Installer identity for .pkg")
-					cur := c.InstallerIdentity
-					if cur == "" {
-						cur = "Automatic (3rd Party Mac Developer Installer)"
-					}
-					widgets.MenuButton(widgets.MenuIcon, cur, func() {
-						if widgets.MenuItem(widgets.NoIcon, "Automatic") {
-							c.InstallerIdentity = ""
-						}
-						for _, id := range installerIdentities {
-							id := id
-							if !isMacAppStoreInstallerIdentity(id) {
-								continue
-							}
-							if widgets.MenuItem(widgets.NoIcon, id) {
-								c.InstallerIdentity = id
-							}
-						}
-						if len(installerIdentities) == 0 {
-							widgets.MenuItem(widgets.NoIcon, "(none found — create Mac Installer Distribution in Xcode)")
-						}
-					})
+					identityPicker(&c.InstallerIdentity, installerIdentityPick, identsReady, installerIdentities)
 					native.Label("Required for Transporter. Uses Mac Installer Distribution.",
 						native.FontSize(10), native.TextColor(0, 0, 50, 1))
 				})

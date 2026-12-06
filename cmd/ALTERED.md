@@ -67,7 +67,11 @@ tools are now; who wrote them is go-shirei's authors.
    therefore go-shirei's code altered although no upstream file has its name.
    The startup load publishes each signing list together with its ready flag
    under the frame lock, and requests a frame after each, so a frame never reads
-   a list while the load writes it.
+   a list while the load writes it. The installer identity picker is the shared
+   picker over the installer identities: it says it is loading and stays closed
+   until the load ends, offers only Mac App Store installer identities, and says
+   none were found only after the load; each identity picker carries an access
+   name.
 
 ## The files
 
