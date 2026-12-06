@@ -87,7 +87,10 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    count applies its committed text but does not show its preedit
    (`waylandbackend/waylandime_linux.go`). The linux audio backend restarts a
    stream whose device stopped taking samples, through the watchdog the other
-   backends run (`app/audio_linux.go`).
+   backends run (`app/audio_linux.go`). The software renderer's snapshot tests
+   accept one level of difference per channel, which its antialiased corners
+   show between amd64 and arm64 (`compareImageWithin` in `snap.go`,
+   `snap_test.go`); `CompareImage` stays exact.
 
 ### Reading the text in this directory
 
@@ -107,7 +110,7 @@ and 2 are applied to the upstream text:
 
 | directory | files | unchanged | items 1–2 only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| (top level) | 87 | 0 | 60 | 24 | 3 |
+| (top level) | 88 | 0 | 60 | 24 | 4 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
 | `app/` | 37 | 11 | 20 | 5 | 1 |
 | `audio/` | 6 | 3 | 0 | 3 | 0 |
@@ -127,7 +130,7 @@ and 2 are applied to the upstream text:
 | `widgets/` | 104 | 17 | 4 | 62 | 21 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **497** | **105** | **210** | **156** | **26** |
+| **total** | **498** | **105** | **210** | **156** | **27** |
 
 The counts leave out this file and `COPYING`.
 
@@ -232,7 +235,8 @@ Changed further since the merge (item 8):
 Added for mullion since the merge (item 8):
 
 - `app/audio_linux_test.go`, `gpurender/cpointer.go`, `noescape_test.go`,
-  `vars_test.go`, `widgets/norace_test.go`, `widgets/race_test.go`
+  `snap_test.go`, `vars_test.go`, `widgets/norace_test.go`,
+  `widgets/race_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
 native-app glue, the Wayland bindings, three fonts) keep their own licences;

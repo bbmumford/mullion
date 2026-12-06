@@ -108,8 +108,14 @@ func ReportSnap(testName string, r SnapResult) {
 }
 
 // CompareImage compares img to the PNG at goldenPath (create / update /
-// mismatch / match). name is the snapshot id for reports.
+// mismatch / match). name is the snapshot id for reports. A match is exact.
 func CompareImage(name, goldenPath string, img *image.RGBA) SnapResult {
+	return compareImageWithin(name, goldenPath, img, 0)
+}
+
+// compareImageWithin is CompareImage where a render still matches its golden
+// when no channel of any pixel differs from it by more than tol levels.
+func compareImageWithin(name, goldenPath string, img *image.RGBA, tol uint8) SnapResult {
 	r := SnapResult{Name: name, Golden: goldenPath}
 
 	if os.Getenv("UPDATE_SNAPSHOTS") != "" {
@@ -139,7 +145,7 @@ func CompareImage(name, goldenPath string, img *image.RGBA) SnapResult {
 		r.Err = fmt.Errorf("decoding snapshot %s: %w", SnapAbsPath(goldenPath), err)
 		return r
 	}
-	if !snapSameRGBA(img, snapToRGBA(want)) {
+	if !snapWithin(img, snapToRGBA(want), tol) {
 		actual := strings.TrimSuffix(goldenPath, ".png") + ".actual.png"
 		if err := writeSnapPNG(actual, img); err != nil {
 			r.Err = err
@@ -215,8 +221,21 @@ func snapToRGBA(img image.Image) *image.RGBA {
 	return dst
 }
 
-func snapSameRGBA(a, b *image.RGBA) bool {
-	return a.Bounds() == b.Bounds() && bytes.Equal(a.Pix, b.Pix)
+// snapWithin reports whether a and b have the same bounds and no channel of
+// any pixel differs between them by more than tol levels.
+func snapWithin(a, b *image.RGBA, tol uint8) bool {
+	if a.Bounds() != b.Bounds() || len(a.Pix) != len(b.Pix) {
+		return false
+	}
+	if tol == 0 {
+		return bytes.Equal(a.Pix, b.Pix)
+	}
+	for i := range a.Pix {
+		if d := int(a.Pix[i]) - int(b.Pix[i]); d > int(tol) || -d > int(tol) {
+			return false
+		}
+	}
+	return true
 }
 
 func writeSnapPNG(path string, img *image.RGBA) error {

@@ -19,6 +19,12 @@ import (
 //
 // Missing snapshot -> created and the test passes (review and commit it).
 // Mismatch -> fails and writes <name>.actual.png. UPDATE_SNAPSHOTS=1 regenerates.
+//
+// A render matches its snapshot when no channel of any pixel differs by more
+// than one level: the renderer's antialiased corners come out one level apart
+// on some pixels between amd64 and arm64 (the borders snapshot's rounded ring
+// on amd64 against its arm64 golden: 20 pixels), and that is not a change in
+// what is drawn.
 
 var softScopeIds = map[string]any{}
 
@@ -59,7 +65,7 @@ func softSnapshot(t *testing.T, name string, w, h int, scale float32, fn FrameFn
 	t.Helper()
 	path := filepath.Join("testdata", "softrender", name+".png")
 	img := softRenderImage(name, w, h, scale, fn)
-	r := CompareImage(name, path, img)
+	r := compareImageWithin(name, path, img, 1)
 	ReportSnap(t.Name(), r)
 	switch {
 	case r.Err != nil:
