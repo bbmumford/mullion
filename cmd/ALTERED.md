@@ -59,9 +59,12 @@ tools are now; who wrote them is go-shirei's authors.
    last-build lookup; mobilerun's relative icon path and runtime shortening. The
    bundler's signing identity pickers say they are loading, and stay closed,
    until the background load of identities ends (`identityChoices` in
-   `mullion-bundle/gui.go`). The bundler drops its path cache after its own
-   writes and deletes (a finished or failed job, a deleted build), so its views
-   show the change at once.
+   `mullion-bundle/identity_picker.go`). The bundler drops its path cache after
+   its own writes and deletes (a finished or failed job, a deleted build), so
+   its views show the change at once. The bundler's signing lists, the startup
+   load that fills them and the identity pickers are moved out of
+   `mullion-bundle/gui.go` into `mullion-bundle/identity_picker.go`, which is
+   therefore go-shirei's code altered although no upstream file has its name.
 
 ## The files
 
@@ -70,10 +73,10 @@ the name replacement are applied to the upstream text:
 
 | directory | files | unchanged | rewrite only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| `mullion-bundle/` | 31 | 6 | 4 | 19 | 2 |
+| `mullion-bundle/` | 32 | 6 | 4 | 20 | 2 |
 | `mullion-mobilerun/` | 25 | 5 | 8 | 12 | 0 |
 | `mullion-web/` | 7 | 2 | 2 | 3 | 0 |
-| **total** | **63** | **13** | **14** | **34** | **2** |
+| **total** | **64** | **13** | **14** | **35** | **2** |
 
 The counts leave out this file and `COPYING`.
 
@@ -91,7 +94,8 @@ Changed further since the merge (item 7):
 
 - `mullion-bundle/android.go`, `mullion-bundle/config.go`,
   `mullion-bundle/desktop.go`, `mullion-bundle/desktop_test.go`,
-  `mullion-bundle/gui.go`, `mullion-bundle/ios.go`, `mullion-bundle/macos.go`,
+  `mullion-bundle/gui.go`, `mullion-bundle/identity_picker.go`,
+  `mullion-bundle/ios.go`, `mullion-bundle/macos.go`,
   `mullion-bundle/pathcache.go`, `mullion-bundle/progress.go`,
   `mullion-bundle/provision.go`, `mullion-bundle/releases.go`,
   `mullion-bundle/releases_test.go`, `mullion-bundle/resources.go`,

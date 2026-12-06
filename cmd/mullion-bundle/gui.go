@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -56,16 +55,9 @@ var (
 	jobs       *JobHub
 	showLogPtr map[string]*bool // platform → log popup open (addressable for PopupPanel)
 
-	teams               []Team
-	teamsReady          bool
-	identities          []string // codesigning (app)
-	installerIdentities []string // productbuild / pkg
-	// Cached Mac App Store profiles (decoded once; menu must not re-scan).
-	macProvisionProfiles []ProvisioningProfile
-	identsReady          bool
-	saveErr              string
-	actionErr            string
-	showNewVersion       bool // new-version draft panel on app page
+	saveErr        string
+	actionErr      string
+	showNewVersion bool // new-version draft panel on app page
 
 	// provisionLabelCache avoids decoding a selected profile every frame.
 	provisionLabelPath  string
@@ -309,18 +301,7 @@ func guiMain() {
 	initGUIState()
 
 	go func() {
-		if runtime.GOOS == "darwin" {
-			t, _ := listXcodeTeams()
-			teams = t
-			teamsReady = true
-			identities = listCodesignIdentities()
-			installerIdentities = listInstallerIdentities()
-			macProvisionProfiles = listMacAppStoreProfiles("")
-			identsReady = true
-		} else {
-			teamsReady = true
-			identsReady = true
-		}
+		loadSigningLists(platformSigningSource())
 		_, _, _ = ensurePackages(wd)
 		wakeUI()
 	}()
@@ -844,56 +825,6 @@ func basicFormBody(pkgs []MainPkg, pkgsReady bool, pkgsErr error) {
 				})
 			})
 		})
-	})
-}
-
-// identityLoadingLabel is an identity picker's label while the background load
-// of codesigning identities has not ended and nothing is pinned.
-const identityLoadingLabel = "Loading signing identities…"
-
-// identityChoices decides what an identity picker shows. cur is the pinned
-// identity, automatic the label when nothing is pinned, ready whether the
-// background load of identities has ended (identsReady), ids every loaded
-// identity, and accept which of them this picker offers (nil offers all). It
-// returns the button's label, the identities its menu offers after
-// "Automatic", and whether the menu can open. Until the load ends the picker
-// says it is loading and stays closed: an empty menu then would read as "this
-// Mac has no such identity" when the list has only not arrived.
-func identityChoices(cur, automatic string, ready bool, ids []string, accept func(string) bool) (label string, offer []string, open bool) {
-	label = cur
-	if !ready {
-		if label == "" {
-			label = identityLoadingLabel
-		}
-		return label, nil, false
-	}
-	if label == "" {
-		label = automatic
-	}
-	for _, id := range ids {
-		if accept == nil || accept(id) {
-			offer = append(offer, id)
-		}
-	}
-	return label, offer, true
-}
-
-// identityPicker is a codesigning identity menu over identities, pinning the
-// choice in *cur ("" is automatic). See identityChoices.
-func identityPicker(cur *string, automatic string, accept func(string) bool) {
-	label, offer, open := identityChoices(*cur, automatic, identsReady, identities, accept)
-	if !open {
-		widgets.NextButtonDisabled(true)
-	}
-	widgets.MenuButton(widgets.MenuIcon, label, func() {
-		if widgets.MenuItem(widgets.NoIcon, "Automatic") {
-			*cur = ""
-		}
-		for _, id := range offer {
-			if widgets.MenuItem(widgets.NoIcon, id) {
-				*cur = id
-			}
-		}
 	})
 }
 
