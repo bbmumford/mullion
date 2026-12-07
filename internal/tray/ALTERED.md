@@ -52,7 +52,10 @@ What systray had that was not carried is listed in
    addresses through `cPointer`, which go vet's unsafeptr check accepts. The
    pointer-based `MenuItemUpdater` seam (`MenuItem.SetUpdater`,
    `SetMenuUpdater`) is removed; every platform updates items through the
-   snapshot seam `Tray.SetMenu` wires.
+   snapshot seam `Tray.SetMenu` wires. The darwin tests' TestMain holds the main
+   goroutine on the main thread and runs what a test hands to `onMain` there
+   (`darwin/main_darwin_test.go`); the event test makes its AppKit calls through
+   it, since `nextEventMatchingMask` ends the process on any other thread.
 
 ## The files
 
@@ -64,8 +67,8 @@ applied to the upstream text:
 | unchanged | 0 |
 | item 1 only | 3 |
 | changed further | 10 |
-| added for mullion | 4 |
-| **total** | **17** |
+| added for mullion | 5 |
+| **total** | **18** |
 
 The counts leave out this file and `LICENSE`.
 
@@ -86,3 +89,7 @@ Added for mullion:
 Changed further since the merge (item 9):
 
 - `menu.go`, `menu_test.go`, `platform.go`, `tray.go`, `tray_test.go`
+
+Added for mullion since the merge (item 9):
+
+- `darwin/main_darwin_test.go`

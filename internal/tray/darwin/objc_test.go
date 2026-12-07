@@ -251,24 +251,43 @@ func TestAClassCanBeCreatedWithAGoCallbackForItsMethod(t *testing.T) {
 // is checked is that the nine-argument call -- a struct, a double and mixed
 // integer widths -- builds an event and posts it without faulting.
 func TestPostAppDefinedEventBuildsAndPostsAnEvent(t *testing.T) {
-	app := GetClass("NSApplication").Send(RegisterSelector("sharedApplication"))
+	var app, ev ID
+	var onMainThread bool
+	var evType uintptr
+	onMain(func() {
+		// nextEventMatchingMask ends the process off the main thread, so
+		// nothing is asked of AppKit unless this runs there.
+		if onMainThread = isMainThread(); !onMainThread {
+			return
+		}
+		app = GetClass("NSApplication").Send(RegisterSelector("sharedApplication"))
+		if app.IsNil() {
+			return
+		}
+		PostAppDefinedEvent(app)
+
+		// The event is in the queue; take it back out, which both proves it was
+		// posted and leaves the queue as it was found.
+		const anyMask = ^uint64(0)
+		distantPast := GetClass("NSDate").Send(RegisterSelector("distantPast"))
+		ev = sendForEvent(app, RegisterSelector("nextEventMatchingMask:untilDate:inMode:dequeue:"),
+			anyMask, distantPast, NewNSString("kCFRunLoopDefaultMode"), true)
+		if !ev.IsNil() {
+			evType = uintptr(ev.Send(RegisterSelector("type")))
+		}
+	})
+	if !onMainThread {
+		t.Fatal("the AppKit calls did not run on the main thread, which nextEventMatchingMask requires")
+	}
 	if app.IsNil() {
 		t.Skip("no NSApplication in this process")
 	}
-	PostAppDefinedEvent(app)
-
-	// The event is in the queue; take it back out, which both proves it was
-	// posted and leaves the queue as it was found.
-	const anyMask = ^uint64(0)
-	distantPast := GetClass("NSDate").Send(RegisterSelector("distantPast"))
-	ev := sendForEvent(app, RegisterSelector("nextEventMatchingMask:untilDate:inMode:dequeue:"),
-		anyMask, distantPast, NewNSString("kCFRunLoopDefaultMode"), true)
 	if ev.IsNil() {
 		t.Fatal("nothing was posted to the application's event queue")
 	}
 	// NSEventTypeApplicationDefined is 15.
-	if got := ev.Send(RegisterSelector("type")); uintptr(got) != 15 {
-		t.Errorf("the queued event has type %d, want 15 (application defined)", uintptr(got))
+	if evType != 15 {
+		t.Errorf("the queued event has type %d, want 15 (application defined)", evType)
 	}
 }
 
