@@ -227,3 +227,57 @@ func TestIdentityPickersStayClosedUntilTheLoad(t *testing.T) {
 	})
 	check("after the load", false)
 }
+
+// The provisioning profile menu reads the profiles the same background load
+// publishes with the identities. Until it ends the menu must say it is loading
+// (or show the pinned file's name), stay closed and not say none were found;
+// and it must not ask for the pinned profile's label, which is cached.
+func TestProvisioningProfileMenuWaitsForTheLoad(t *testing.T) {
+	early := func(string) string {
+		t.Error("the label was asked for before the load")
+		return ""
+	}
+	if m := profileChoices("", false, nil, early); m.label != profileLoadingLabel || m.open || m.offer != nil || m.none != "" {
+		t.Errorf("before the load: %+v; want label %q, nothing offered, no none line, closed", m, profileLoadingLabel)
+	}
+	if m := profileChoices("/p/one.provisionprofile", false, nil, early); m.label != "one.provisionprofile" || m.open || m.none != "" {
+		t.Errorf("a pin before the load: %+v; want its file name, closed, no none line", m)
+	}
+	label := func(cur string) string { return "label of " + cur }
+	if m := profileChoices("", true, nil, label); m.label != "label of " || !m.open || m.none != profileNoneLine {
+		t.Errorf("after a load that found no profile: %+v; want the label, open, the none line", m)
+	}
+	m := profileChoices("/p/one.provisionprofile", true, testLists.profiles, label)
+	if m.label != "label of /p/one.provisionprofile" || !m.open || len(m.offer) != 1 || m.offer[0].Path != testLists.profiles[0].Path || m.none != "" {
+		t.Errorf("after the load: %+v; want the pin's label, open, %v offered, no none line", m, testLists.profiles)
+	}
+}
+
+// A profile pinned before the load is drawn closed until the load ends, and
+// once it has, the menu opens and names the profile from the loaded list
+// rather than keeping the file name a frame before the load would have cached.
+func TestProvisioningProfileMenuNamesAPinLoadedLater(t *testing.T) {
+	resetSigningLists(t)
+	lp, lc := provisionLabelPath, provisionLabelCache
+	provisionLabelPath, provisionLabelCache = "", ""
+	t.Cleanup(func() { provisionLabelPath, provisionLabelCache = lp, lc })
+	pin := testLists.profiles[0].Path
+	mac := MacOSConfig{ArchARM64: true, AppStore: true, ProvisionProfile: pin}
+	draw := func(when string, disabled bool) {
+		t.Helper()
+		native.RunFrameFn(func() { macosPackagingFields(&mac) })
+		n, ok := native.QueryContainer("provisioning-profile")
+		if !ok || n.Role != "menu" || n.Disabled != disabled {
+			t.Errorf("%s: profile menu %+v (found %v); want a menu, disabled %v", when, n, ok, disabled)
+		}
+	}
+	draw("before the load", true)
+	loadSigningLists(signingSource{
+		teams: func() []Team { return testTeams },
+		lists: func() signingLists { return testLists },
+	})
+	draw("after the load", false)
+	if got, want := provisionProfileMenuLabel(pin), "One · one.provisionprofile"; got != want {
+		t.Errorf("the pinned profile's label after the load is %q, want %q", got, want)
+	}
+}

@@ -983,32 +983,7 @@ func macosPackagingFields(c *MacOSConfig) {
 				})
 				native.Container(native.Attrs(native.Gap(3)), func() {
 					fieldLabel("Provisioning profile (Mac App Store)")
-					bundleID := editApp.platformBundleID(platformMacOS)
-					cur := strings.TrimSpace(c.ProvisionProfile)
-					curLabel := provisionProfileMenuLabel(cur)
-					widgets.MenuButton(widgets.MenuIcon, curLabel, func() {
-						if widgets.MenuItem(widgets.NoIcon, "Automatic (from Xcode / known folders)") {
-							c.ProvisionProfile = ""
-						}
-						found := filterMacProfilesCached(bundleID)
-						for _, p := range found {
-							p := p
-							label := p.Name
-							if label == "" {
-								label = filepath.Base(p.Path)
-							}
-							if p.BundleID != "" {
-								label += " · " + p.BundleID
-							}
-							if widgets.MenuItem(widgets.NoIcon, label) {
-								c.ProvisionProfile = p.Path
-								provisionLabelPath = ""
-							}
-						}
-						if len(found) == 0 {
-							widgets.MenuItem(widgets.NoIcon, "(none cached — Browse or restart after Download Manual Profiles)")
-						}
-					})
+					provisionProfilePicker(c, editApp.platformBundleID(platformMacOS))
 					widgets.DirectoryBrowseExt(&c.ProvisionProfile, widgets.FileBrowserAttrs{
 						Files: true, Dirs: false,
 						Title: "Mac App Store provisioning profile",

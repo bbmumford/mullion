@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -184,6 +185,78 @@ func identityPicker(cur *string, p identityPick, ready bool, ids []string) {
 		for _, id := range m.offer {
 			if widgets.MenuItem(widgets.NoIcon, id) {
 				*cur = id
+			}
+		}
+		if m.none != "" {
+			widgets.MenuItem(widgets.NoIcon, m.none)
+		}
+	})
+}
+
+// profileLoadingLabel is the Mac App Store provisioning profile menu's label
+// while the background load has not ended and no profile is pinned.
+const profileLoadingLabel = "Loading provisioning profiles…"
+
+// profileNoneLine is that menu's last line when the load found no profile.
+const profileNoneLine = "(none cached — Browse or restart after Download Manual Profiles)"
+
+// profileMenu is what the provisioning profile menu shows in one frame: the
+// button's label, the profiles it offers after "Automatic", whether it opens,
+// and the last line saying none were found ("" for no line).
+type profileMenu struct {
+	label string
+	offer []ProvisioningProfile
+	open  bool
+	none  string
+}
+
+// profileChoices decides what the provisioning profile menu shows. cur is the
+// pinned profile's path, ready whether the background load has ended
+// (identsReady: the profiles are published with the identities), found the
+// loaded profiles the menu offers, and label the pinned or automatic label
+// once they have loaded (provisionProfileMenuLabel). Until the load ends the
+// menu shows the pin's file name or says it is loading, stays closed and says
+// nothing about missing profiles. label is not called before then: it caches
+// the label it returns, which would otherwise keep the file name and never
+// show the pinned profile's name.
+func profileChoices(cur string, ready bool, found []ProvisioningProfile, label func(string) string) profileMenu {
+	if !ready {
+		if cur == "" {
+			return profileMenu{label: profileLoadingLabel}
+		}
+		return profileMenu{label: filepath.Base(cur)}
+	}
+	m := profileMenu{label: label(cur), offer: found, open: true}
+	if len(found) == 0 {
+		m.none = profileNoneLine
+	}
+	return m
+}
+
+// provisionProfilePicker draws the Mac App Store provisioning profile menu
+// for c, offering the loaded profiles that match bundleID and pinning the
+// choice in c.ProvisionProfile ("" is automatic). See profileChoices.
+func provisionProfilePicker(c *MacOSConfig, bundleID string) {
+	m := profileChoices(strings.TrimSpace(c.ProvisionProfile), identsReady, filterMacProfilesCached(bundleID), provisionProfileMenuLabel)
+	native.NextAccessName("provisioning-profile")
+	if !m.open {
+		widgets.NextButtonDisabled(true)
+	}
+	widgets.MenuButton(widgets.MenuIcon, m.label, func() {
+		if widgets.MenuItem(widgets.NoIcon, "Automatic (from Xcode / known folders)") {
+			c.ProvisionProfile = ""
+		}
+		for _, p := range m.offer {
+			label := p.Name
+			if label == "" {
+				label = filepath.Base(p.Path)
+			}
+			if p.BundleID != "" {
+				label += " · " + p.BundleID
+			}
+			if widgets.MenuItem(widgets.NoIcon, label) {
+				c.ProvisionProfile = p.Path
+				provisionLabelPath = ""
 			}
 		}
 		if m.none != "" {

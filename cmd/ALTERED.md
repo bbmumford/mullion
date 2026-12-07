@@ -71,7 +71,11 @@ tools are now; who wrote them is go-shirei's authors.
    picker over the installer identities: it says it is loading and stays closed
    until the load ends, offers only Mac App Store installer identities, and says
    none were found only after the load; each identity picker carries an access
-   name.
+   name. The Mac App Store provisioning profile menu reads the profiles the same
+   load publishes: it says it is loading (or shows a pinned file's name) and
+   stays closed until the load ends, says none were found only after it, and
+   names a pinned profile from the loaded list (`provisionProfilePicker` in
+   `mullion-bundle/identity_picker.go`).
 
 ## The files
 
