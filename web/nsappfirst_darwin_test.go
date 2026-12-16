@@ -47,7 +47,7 @@ func nsappFirstChild() int {
 	app.Send(sel("run"))
 
 	go func() {
-		time.Sleep(10 * time.Second)
+		time.Sleep(untilTestDeadline())
 		fmt.Println("hang: New did not return")
 		os.Exit(2)
 	}()
@@ -68,9 +68,12 @@ func TestNewAfterAppFinishedLaunching(t *testing.T) {
 	if testing.Short() {
 		t.Skip("GUI test skipped (-short)")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	// The child gives up on its own limit, a margin before this one, so a hang
+	// is reported by the child rather than cut off here.
+	limit := untilTestDeadline()
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^$")
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^$", "-test.timeout="+limit.String())
 	cmd.Env = append(os.Environ(), nsappFirstEnv+"=1")
 	out, err := cmd.CombinedOutput()
 	got := strings.TrimSpace(string(out))

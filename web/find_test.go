@@ -46,7 +46,7 @@ func findScenario() string {
 	}
 	defer w.Destroy()
 	var timedOut atomic.Bool
-	defer time.AfterFunc(15*time.Second, func() { timedOut.Store(true); w.Terminate() }).Stop()
+	defer time.AfterFunc(untilTestDeadline(), func() { timedOut.Store(true); w.Terminate() }).Stop()
 	w.Navigate("find://test/")
 	w.Run()
 	if timedOut.Load() {

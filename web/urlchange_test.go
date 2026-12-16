@@ -56,7 +56,7 @@ addEventListener("load", function() { setTimeout(next, 300); });
 	}
 	defer w.Destroy()
 	var timedOut atomic.Bool
-	defer time.AfterFunc(15*time.Second, func() { timedOut.Store(true); w.Terminate() }).Stop()
+	defer time.AfterFunc(untilTestDeadline(), func() { timedOut.Store(true); w.Terminate() }).Stop()
 	w.Navigate(srv.URL + "/a")
 	w.Run()
 	if timedOut.Load() {
@@ -95,7 +95,7 @@ func urlCommitScenario() string {
 		case "/held.png":
 			select {
 			case <-release:
-			case <-time.After(10 * time.Second):
+			case <-time.After(untilTestDeadline()):
 			}
 			http.NotFound(rw, r)
 		default:
@@ -148,7 +148,7 @@ func urlCommitScenario() string {
 	}
 	defer w.Destroy()
 	var timedOut atomic.Bool
-	defer time.AfterFunc(20*time.Second, func() { timedOut.Store(true); w.Terminate() }).Stop()
+	defer time.AfterFunc(untilTestDeadline(), func() { timedOut.Store(true); w.Terminate() }).Stop()
 	w.Navigate(srv.URL + "/start")
 	w.Run()
 	if timedOut.Load() {

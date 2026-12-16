@@ -76,7 +76,7 @@ func winCloseViaUIScenario() string {
 
 	var watchdogFired atomic.Bool
 	time.AfterFunc(2*time.Second, func() { postMessageW(hwnd, wmClose, 0, 0) })
-	defer time.AfterFunc(40*time.Second, func() { watchdogFired.Store(true); w.Terminate() }).Stop()
+	defer time.AfterFunc(untilTestDeadline(), func() { watchdogFired.Store(true); w.Terminate() }).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body>close test</body></html>`)
 	w.Run() // must return once WM_CLOSE posts WM_QUIT
@@ -235,7 +235,7 @@ func winOnCloseScenario() string {
 			b.Terminate()
 		})
 	})
-	defer time.AfterFunc(40*time.Second, b.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), b.Terminate).Stop()
 	b.Run()
 	a.Destroy()
 	b.Destroy()
@@ -269,7 +269,7 @@ func winBridgeScenario() string {
 		}
 		w.Terminate()
 	})
-	defer time.AfterFunc(40*time.Second, w.Terminate).Stop() // watchdog
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop() // watchdog
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -313,7 +313,7 @@ func winErrorUnbindScenario() string {
 	_ = w.Bind("boom", func() (string, error) { return "", errors.New("kaboom") })
 	_ = w.Bind("temp", func() string { return "x" })
 	_ = w.Unbind("temp")
-	defer time.AfterFunc(40*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -360,7 +360,7 @@ func winRichTypesScenario() string {
 		}
 		return t
 	})
-	defer time.AfterFunc(40*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){

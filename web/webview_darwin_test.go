@@ -40,10 +40,10 @@ func TestMain(m *testing.M) {
 	// scenario drives a real NSApplication run loop and can take a few seconds, so
 	// running all of them unconditionally makes a plain `go test` slow and fragile
 	// under a tight timeout. The assertions skip when their scenario didn't run.
+	flag.Parse()
 	if os.Getenv(nsappFirstEnv) == "1" {
 		os.Exit(nsappFirstChild())
 	}
-	flag.Parse()
 	if !testing.Short() {
 		runtime.LockOSThread()
 		// First: the web view that starts the application owns its delegate.
@@ -79,6 +79,7 @@ func TestMain(m *testing.M) {
 		resNewWindow.Store(newWindowScenario())
 		resFind.Store(findScenario())
 		resZoom.Store(zoomScenario())
+		resSlowReport.Store(slowReportScenario())
 		resDownload.Store(downloadScenario())
 		resEphemeral.Store(ephemeralScenario())
 		resPanelOnMain.Store(panelOnMainScenario())
@@ -277,7 +278,7 @@ func bridgeScenario() string {
 		}
 		w.Terminate()
 	})
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -316,7 +317,7 @@ func errorUnbindScenario() string {
 	_ = w.Bind("boom", func() (string, error) { return "", errors.New("kaboom") })
 	_ = w.Bind("temp", func() string { return "x" })
 	_ = w.Unbind("temp")
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -361,7 +362,7 @@ func richTypesScenario() string {
 		}
 		return t
 	})
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -541,11 +542,13 @@ func raiseScenario() string {
 	defer restore()
 
 	// Activation goes through the window server, which a loaded machine can
-	// keep busy for seconds; each limit only bounds a failing run.
+	// keep busy for seconds: the waits on an expected change run until the
+	// test deadline, and only the probe of whether activation is granted at
+	// all has a fixed limit, whose running out means a skip.
 	toBackground := func() string {
 		win.Send(sel("orderOut:"), objc.ID(0))
 		app.Send(sel("deactivate"))
-		if !pumpUntil(wv, 10*time.Second, func() bool { return !active() }) {
+		if !pumpUntil(wv, func() bool { return !active() }) {
 			return "the application stayed active after deactivate: the fixture proves nothing"
 		}
 		if key() {
@@ -558,7 +561,7 @@ func raiseScenario() string {
 		return bad
 	}
 	autorelease(func() { app.Send(sel("activateIgnoringOtherApps:"), true) })
-	if !pumpUntil(wv, 10*time.Second, active) {
+	if !probeUntil(wv, 10*time.Second, active) {
 		requests.Store(0)
 		w.Raise()
 		if requests.Load() == 0 {
@@ -572,7 +575,7 @@ func raiseScenario() string {
 
 	requests.Store(0)
 	w.Raise()
-	pumpUntil(wv, 10*time.Second, func() bool { return active() && key() })
+	pumpUntil(wv, func() bool { return active() && key() })
 	switch {
 	case requests.Load() == 0:
 		return "Raise did not ask the window server to activate the application"
@@ -630,13 +633,26 @@ func recordActivationRequests(app objc.ID) (*atomic.Int32, func(), string) {
 	}, ""
 }
 
-// pumpUntil pumps AppKit events until cond holds or limit passes, and reports
-// whether it held. Activation and key status change only once the window
-// server's answer is processed, so they are not observable on the line after
-// the request: asserting there passes or fails depending on how busy the
+// pumpUntil pumps AppKit events until cond holds or untilTestDeadline passes,
+// and reports whether it held. Activation and key status change only once the
+// window server's answer is processed, so they are not observable on the line
+// after the request: asserting there passes or fails depending on how busy the
 // machine is. The scenarios hold the main thread with no run loop of their
 // own, which is why this pumps instead of sleeping.
-func pumpUntil(w *webview, limit time.Duration, cond func() bool) bool {
+func pumpUntil(w *webview, cond func() bool) bool {
+	return pumpFor(w, untilTestDeadline(), cond)
+}
+
+// probeUntil is pumpUntil with a fixed limit, for a probe whose condition may
+// legitimately never hold: a window server that refuses to activate a
+// background process never answers yes, and the scenario skips rather than
+// fails when the limit runs out, so waiting until the test deadline would only
+// spend the rest of the package's time.
+func probeUntil(w *webview, limit time.Duration, cond func() bool) bool {
+	return pumpFor(w, limit, cond)
+}
+
+func pumpFor(w *webview, limit time.Duration, cond func() bool) bool {
 	deadline := time.Now().Add(limit)
 	for {
 		if cond() {
@@ -708,7 +724,7 @@ func externalLoopScenario() string {
 				if s != "external-loop-ok" {
 					return s
 				}
-			case <-time.After(15 * time.Second):
+			case <-time.After(untilTestDeadline()):
 				return "timeout: New or Run blocked under a running loop (issue #31)"
 			}
 
@@ -736,7 +752,7 @@ func externalLoopScenario() string {
 			select {
 			case s := <-syncRes:
 				return s
-			case <-time.After(15 * time.Second):
+			case <-time.After(untilTestDeadline()):
 				return "timeout: sync (OnClick-shaped) lifecycle hung"
 			}
 		}()

@@ -206,7 +206,7 @@ func winSchemeScenario() string {
 		return "new error: " + err.Error()
 	}
 	defer w.Destroy()
-	time.AfterFunc(20*time.Second, w.Terminate)
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 	w.Navigate("app://home/index.html")
 	w.Run()
 

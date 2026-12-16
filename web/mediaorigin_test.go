@@ -87,7 +87,7 @@ navigator.mediaDevices.enumerateDevices().then(function(ds) {
 			v := "TIMEOUT"
 			select {
 			case v = <-results:
-			case <-time.After(10 * time.Second):
+			case <-time.After(untilTestDeadline()):
 			}
 			out = append(out, v)
 			if v == "TIMEOUT" || v == "no-mediadevices" {

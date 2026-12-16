@@ -51,7 +51,7 @@ else navigator.mediaDevices.getUserMedia({audio: true, video: true}).then(
 			v := "TIMEOUT"
 			select {
 			case v = <-results:
-			case <-time.After(10 * time.Second):
+			case <-time.After(untilTestDeadline()):
 			}
 			page <- v
 			w.Dispatch(w.Terminate)

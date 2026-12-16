@@ -71,6 +71,7 @@ func TestMain(m *testing.M) {
 		resNewWindow.Store(newWindowScenario())
 		resFind.Store(findScenario())
 		resZoom.Store(zoomScenario())
+		resSlowReport.Store(slowReportScenario())
 		resDownload.Store(downloadScenario())
 		resEphemeral.Store(ephemeralScenario())
 		resNoDownloadHandler.Store(noDownloadHandlerScenario())
@@ -139,7 +140,7 @@ func bridgeScenario() string {
 		}
 		w.Terminate()
 	})
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -178,7 +179,7 @@ func errorUnbindScenario() string {
 	_ = w.Bind("boom", func() (string, error) { return "", errors.New("kaboom") })
 	_ = w.Bind("temp", func() string { return "x" })
 	_ = w.Unbind("temp")
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){
@@ -223,7 +224,7 @@ func richTypesScenario() string {
 		}
 		return t
 	})
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 
 	w.SetHtml(`<!DOCTYPE html><html><body><script>
 window.addEventListener('load', async function(){

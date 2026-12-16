@@ -50,7 +50,14 @@ responsible for them. glaze's `menu` package is
    once both are set up, the local-page scenario links its other stylesheet from
    `testdata/`, and the raise scenario requires Raise to ask for activation and,
    wherever the window server grants a direct activation from the background, to
-   activate the application and make the window key.
+   activate the application and make the window key. The GUI scenarios wait for
+   what they are owed (a page's report, a callback, a window reaching a state)
+   until shortly before the test binary's `-timeout` (`untilTestDeadline` in
+   `testdeadline_test.go`) instead of a fixed number of seconds; a guard test
+   there refuses a fixed limit of five seconds or more, only the activation
+   probe keeps one (its running out means a skip), and a report that reaches its
+   scenario sixteen seconds after the page sends it is waited for
+   (`slowreport_test.go`).
 
 ## The files
 
@@ -60,10 +67,10 @@ applied to the upstream text:
 | | files |
 |---|---:|
 | unchanged | 1 |
-| item 1 only | 52 |
-| changed further | 8 |
-| added for mullion | 16 |
-| **total** | **77** |
+| item 1 only | 34 |
+| changed further | 26 |
+| added for mullion | 18 |
+| **total** | **79** |
 
 The counts leave out this file and `LICENSE`.
 
@@ -88,8 +95,15 @@ Added for mullion (items 3 to 6):
 
 Changed further since the merge (item 8):
 
-- `localpage_test.go`, `mediaorigin_test.go`, `webview_darwin_test.go`
+- `download_test.go`, `ephemeral_test.go`, `find_test.go`,
+  `hideuntilloaded_test.go`, `history_test.go`, `localpage_test.go`,
+  `mediacapture_test.go`, `mediaorigin_test.go`, `navigation_test.go`,
+  `newwindow_test.go`, `nobridge_test.go`, `nsappfirst_darwin_test.go`,
+  `onclose_linux_test.go`, `schemereuse_test.go`, `scriptdialog_test.go`,
+  `urlchange_test.go`, `webview2_scheme_windows_test.go`,
+  `webview_darwin_test.go`, `webview_linux_test.go`, `webview_windows_test.go`,
+  `zoom_test.go`
 
 Added for mullion since the merge (item 8):
 
-- `testdata/localpage-outside.css`
+- `slowreport_test.go`, `testdata/localpage-outside.css`, `testdeadline_test.go`

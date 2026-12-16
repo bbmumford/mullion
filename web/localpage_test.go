@@ -78,7 +78,7 @@ window.onload = function() {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		timeout := time.After(15 * time.Second)
+		timeout := time.After(untilTestDeadline())
 		for len(got) < 3 {
 			select {
 			case v := <-reports:

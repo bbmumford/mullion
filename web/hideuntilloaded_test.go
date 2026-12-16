@@ -47,7 +47,7 @@ func hideUntilLoadedScenario() string {
 			}
 		}
 	}()
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 	w.SetHtml(`<!DOCTYPE html><html><body>loaded</body></html>`)
 	w.Run()
 	return fmt.Sprintf("hidden at start=%v, revealed after load=%v", hiddenAtStart, revealed)
@@ -74,7 +74,7 @@ func revealTimingScenario() string {
 		if r.URL.Path == "/slow.png" {
 			select {
 			case <-revealed:
-			case <-time.After(10 * time.Second):
+			case <-time.After(untilTestDeadline()):
 			}
 			http.NotFound(rw, r)
 			return
@@ -128,7 +128,7 @@ func revealTimingScenario() string {
 			}
 		}
 	}()
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 	w.Navigate(srv.URL)
 	w.Run()
 	if !finished {
@@ -211,7 +211,7 @@ func spinnerScenario() string {
 			}
 		}
 	}()
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 	w.Navigate(srv.URL)
 	w.Run()
 	return fmt.Sprintf("spinner shown=%v, gone after=%v", shown, gone)

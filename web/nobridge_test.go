@@ -65,7 +65,7 @@ new Image().src = 'report?' + encodeURIComponent(r);
 	}
 
 	w.Init("window.__probe__ = 1;")
-	defer time.AfterFunc(15*time.Second, w.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), w.Terminate).Stop()
 	w.Navigate("app://test/index.html")
 	w.Run()
 

@@ -51,7 +51,7 @@ new Image().src = "/r?v=" + encodeURIComponent(got.join(" "));
 	go func() {
 		select {
 		case page = <-results:
-		case <-time.After(10 * time.Second):
+		case <-time.After(untilTestDeadline()):
 		}
 		w.Dispatch(w.Terminate)
 	}()

@@ -33,7 +33,7 @@ func onCloseScenario() string {
 			b.Terminate()
 		})
 	})
-	defer time.AfterFunc(15*time.Second, b.Terminate).Stop()
+	defer time.AfterFunc(untilTestDeadline(), b.Terminate).Stop()
 	b.Run()
 	a.Destroy() // after a person's close: releases, must not call OnClose again
 	b.Destroy()
