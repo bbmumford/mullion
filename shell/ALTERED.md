@@ -35,7 +35,11 @@ replaced, and the builder it wrapped is unchanged underneath, in
    which came from glaze), `notify.go` (notifications), `shortcut.go` (parsing
    and matching menu-bar shortcuts, so the Go-drawn surface can answer them where
    no bar does), and their tests.
-5. **Not carried** from systray: `examples/`, `tools/`, the project documents
+5. **Changed in mullion since the merge.** A tray has a `Title` shown beside
+   its icon, set again with `SetTitle` (`tray.go`); a menu `Item` has an
+   `IconSize` and a `Text` style, converted for the tray in `menu.go`
+   (`tray_title_test.go`).
+6. **Not carried** from systray: `examples/`, `tools/`, the project documents
    (`AGENTS.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`,
    `README.md`, `ROADMAP.md`, `SECURITY.md`, `llms.txt`), `codecov.yml`,
    `.golangci.yml`, `.gitignore`, `.github/`, `go.mod` and `go.sum`. systray's
@@ -54,4 +58,5 @@ replaced, and the builder it wrapped is unchanged underneath, in
 | `notify.go` | added for mullion |
 | `shortcut.go`, `shortcut_test.go` | added for mullion |
 | `tray.go`, `tray_test.go` | added for mullion, replacing systray's `systray.go` and `systray_test.go` |
+| `tray_title_test.go` | added for mullion |
 | `LICENSE` | systray's `LICENSE`, unchanged |

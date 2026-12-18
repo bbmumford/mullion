@@ -9,6 +9,7 @@ type mockPlatformTray struct {
 	created    bool
 	icon       []byte
 	tooltip    string
+	title      string
 	menu       *Menu
 	visible    bool
 	hidden     bool
@@ -64,6 +65,11 @@ func (m *mockPlatformTray) SetTooltip(text string) error {
 		return m.setTooltipErr
 	}
 	m.tooltip = text
+	return nil
+}
+
+func (m *mockPlatformTray) SetTitle(text string) error {
+	m.title = text
 	return nil
 }
 

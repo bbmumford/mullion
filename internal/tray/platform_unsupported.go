@@ -23,6 +23,7 @@ type unsupportedTray struct{}
 func (unsupportedTray) Create() error                      { return errNoTray }
 func (unsupportedTray) SetIcon(png []byte) error           { return errNoTray }
 func (unsupportedTray) SetTooltip(text string) error       { return errNoTray }
+func (unsupportedTray) SetTitle(text string) error         { return errNoTray }
 func (unsupportedTray) SetMenu(menu *Menu) error           { return errNoTray }
 func (unsupportedTray) ShowNotification(t, m string) error { return errNoTray }
 func (unsupportedTray) Show() error                        { return errNoTray }

@@ -6,6 +6,10 @@ type PlatformTray interface {
 	Create() error
 	SetIcon(png []byte) error
 	SetTooltip(text string) error
+	// SetTitle shows text beside the icon, where the platform has room for it;
+	// an empty text removes it. A platform with no such place returns an error
+	// wrapping errors.ErrUnsupported.
+	SetTitle(text string) error
 	SetMenu(menu *Menu) error
 	ShowNotification(title, message string) error
 	Show() error

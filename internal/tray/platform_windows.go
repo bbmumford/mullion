@@ -3,6 +3,7 @@
 package tray
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -86,6 +87,7 @@ const (
 const (
 	miimState  = 0x00000001
 	miimString = 0x00000040
+	miimBitmap = 0x00000080
 )
 
 // SetMenuItemInfoW fState flags.
@@ -119,6 +121,7 @@ var (
 	user32   = windows.NewLazySystemDLL("user32.dll")
 	shell32  = windows.NewLazySystemDLL("shell32.dll")
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
+	gdi32    = windows.NewLazySystemDLL("gdi32.dll")
 
 	procShellNotifyIconW = shell32.NewProc("Shell_NotifyIconW")
 
@@ -146,6 +149,9 @@ var (
 	procDispatchMessageW            = user32.NewProc("DispatchMessageW")
 	procShellNotifyIconGetRect      = shell32.NewProc("Shell_NotifyIconGetRect")
 	procSetMenuItemInfoW            = user32.NewProc("SetMenuItemInfoW")
+	procGetDpiForSystem             = user32.NewProc("GetDpiForSystem")
+	procCreateDIBSection            = gdi32.NewProc("CreateDIBSection")
+	procDeleteObject                = gdi32.NewProc("DeleteObject")
 	procPostQuitMessage             = user32.NewProc("PostQuitMessage")
 )
 
@@ -269,6 +275,9 @@ type win32Tray struct {
 	itemPos    map[uint32]uint32    // MenuItem.ID() -> position within owning HMENU (submenu containers, fByPosition lookup)
 	cmdItems   map[uint32]*MenuItem // command ID -> MenuItem for click dispatch (flat, includes submenus)
 	nextCmdID  uint32               // global command ID counter (1-based, increments across submenus)
+
+	// menuBitmaps are the current menu's item icons, deleted with it.
+	menuBitmaps []uintptr
 }
 
 // NewPlatformTray creates a Win32 system tray implementation.
@@ -442,6 +451,14 @@ func (t *win32Tray) applyIcon(png []byte) error {
 	return nil
 }
 
+// errNoTitle is SetTitle's answer on Windows: a notification-area icon is an
+// icon and a tooltip, and Shell_NotifyIcon has no field for text beside it.
+var errNoTitle = fmt.Errorf("windows: the notification area shows no text beside an icon: %w", errors.ErrUnsupported)
+
+// SetTitle reports errNoTitle; the tooltip is the place Windows offers for
+// text about the icon.
+func (t *win32Tray) SetTitle(text string) error { return errNoTitle }
+
 // SetTooltip sets the hover tooltip text.
 func (t *win32Tray) SetTooltip(text string) error {
 	t.tooltip = text
@@ -469,6 +486,8 @@ func (t *win32Tray) SetMenu(menu *Menu) error {
 		}
 		t.hmenu = 0
 	}
+	// A menu does not own its item bitmaps, so the old menu's go with it.
+	t.freeMenuBitmaps()
 
 	if menu != nil && len(menu.Items) > 0 {
 		hmenu, err := t.buildHMENU(menu)
@@ -807,10 +826,91 @@ func (t *win32Tray) populateMenu(hmenu uintptr, menu *Menu) error {
 			t.itemIDs[item.ID()] = cmdID
 			t.itemHMenus[item.ID()] = hmenu
 			t.cmdItems[cmdID] = item
+			if len(snapshot.icon) > 0 {
+				t.setItemBitmap(hmenu, cmdID, snapshot)
+			}
 			pos++
 		}
 	}
 	return nil
+}
+
+// bitmapInfoHeader is the BITMAPINFOHEADER a 32-bit DIB section is described by.
+type bitmapInfoHeader struct {
+	size          uint32
+	width         int32
+	height        int32
+	planes        uint16
+	bitCount      uint16
+	compression   uint32
+	sizeImage     uint32
+	xPelsPerMeter int32
+	yPelsPerMeter int32
+	clrUsed       uint32
+	clrImportant  uint32
+}
+
+// menuIconPixels is the height in pixels an item's icon is drawn at: the
+// asked-for points at the system DPI, or the small-icon height Windows uses
+// for menu rows when no size is asked for.
+func menuIconPixels(points int) int {
+	if points > 0 {
+		dpi := uintptr(96)
+		if procGetDpiForSystem.Find() == nil {
+			if d, _, _ := procGetDpiForSystem.Call(); d != 0 {
+				dpi = d
+			}
+		}
+		return max(1, int((uintptr(points)*dpi+48)/96))
+	}
+	if h, _, _ := procGetSystemMetrics.Call(uintptr(smCYSmIcon)); h != 0 {
+		return int(h)
+	}
+	return 16
+}
+
+// setItemBitmap gives the menu item with command cmdID its icon, as a 32-bit
+// premultiplied DIB section the menu draws with its transparency. The bitmap
+// is kept until the menu is replaced or the tray destroyed, since the menu
+// only borrows it. An icon that will not decode leaves the item without one.
+func (t *win32Tray) setItemBitmap(hmenu uintptr, cmdID uint32, snapshot menuItemSnapshot) {
+	img, err := scaleIcon(snapshot.icon, menuIconPixels(snapshot.iconSize))
+	if err != nil {
+		slog.Warn("systray: menu icon not drawn", "label", snapshot.label, "err", err)
+		return
+	}
+	pix := premultipliedBGRA(img)
+	hdr := bitmapInfoHeader{
+		width:    int32(img.Rect.Dx()),
+		height:   -int32(img.Rect.Dy()), // negative: rows run top to bottom
+		planes:   1,
+		bitCount: 32,
+	}
+	hdr.size = uint32(unsafe.Sizeof(hdr))
+	var bits unsafe.Pointer
+	hbmp, _, _ := procCreateDIBSection.Call(0, uintptr(unsafe.Pointer(&hdr)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if hbmp == 0 || bits == nil {
+		slog.Warn("systray: CreateDIBSection failed for a menu icon", "label", snapshot.label)
+		return
+	}
+	copy(unsafe.Slice((*byte)(bits), len(pix)), pix)
+	t.menuBitmaps = append(t.menuBitmaps, hbmp)
+	mii := menuItemInfoW{
+		cbSize:   uint32(unsafe.Sizeof(menuItemInfoW{})),
+		fMask:    miimBitmap,
+		hbmpItem: hbmp,
+	}
+	if ret, _, _ := procSetMenuItemInfoW.Call(hmenu, uintptr(cmdID), 0, uintptr(unsafe.Pointer(&mii))); ret == 0 {
+		slog.Warn("systray: SetMenuItemInfoW failed for a menu icon", "label", snapshot.label)
+	}
+}
+
+// freeMenuBitmaps deletes the item bitmaps of the menu being replaced.
+func (t *win32Tray) freeMenuBitmaps() {
+	for _, h := range t.menuBitmaps {
+		procDeleteObject.Call(h)
+	}
+	t.menuBitmaps = nil
 }
 
 // UpdateItem updates a single menu item's native properties in-place via SetMenuItemInfoW.
@@ -924,6 +1024,7 @@ func trayWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			win32.DestroyMenu(t.hmenu)
 			t.hmenu = 0
 		}
+		t.freeMenuBitmaps()
 		t.hwnd = 0
 		if lastTray {
 			procPostQuitMessage.Call(0)

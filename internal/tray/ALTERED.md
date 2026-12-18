@@ -55,7 +55,15 @@ What systray had that was not carried is listed in
    snapshot seam `Tray.SetMenu` wires. The darwin tests' TestMain holds the main
    goroutine on the main thread and runs what a test hands to `onMain` there
    (`darwin/main_darwin_test.go`); the event test makes its AppKit calls through
-   it, since `nextEventMatchingMask` ends the process on any other thread.
+   it, since `nextEventMatchingMask` ends the process on any other thread. Menu
+   items carry an icon size and a text style (`menu.go`): macOS draws the icon
+   at that height and the label as an attributed title, Linux sends the icon
+   scaled to it (`iconscale.go`), and Windows menus show item icons, as 32-bit
+   DIB sections the tray frees with the menu. `SetTitle` shows text beside the
+   icon (the status bar button's title on macOS, the Ayatana label on Linux) and
+   reports `ErrUnsupported` on Windows. The darwin tests' TestMain holds the
+   main thread for the status item tests (`main_darwin_test.go`,
+   `title_darwin_test.go`, `menustyle_darwin_test.go`).
 
 ## The files
 
@@ -65,10 +73,10 @@ applied to the upstream text:
 | | files |
 |---|---:|
 | unchanged | 0 |
-| item 1 only | 3 |
-| changed further | 10 |
-| added for mullion | 5 |
-| **total** | **18** |
+| item 1 only | 2 |
+| changed further | 11 |
+| added for mullion | 10 |
+| **total** | **23** |
 
 The counts leave out this file and `LICENSE`.
 
@@ -88,8 +96,10 @@ Added for mullion:
 
 Changed further since the merge (item 9):
 
-- `menu.go`, `menu_test.go`, `platform.go`, `tray.go`, `tray_test.go`
+- `menu.go`, `menu_test.go`, `platform.go`, `platform_darwin.go`,
+  `platform_linux.go`, `platform_windows.go`, `tray.go`, `tray_test.go`
 
 Added for mullion since the merge (item 9):
 
-- `darwin/main_darwin_test.go`
+- `darwin/main_darwin_test.go`, `iconscale.go`, `iconscale_test.go`,
+  `main_darwin_test.go`, `menustyle_darwin_test.go`, `title_darwin_test.go`

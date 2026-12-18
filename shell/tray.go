@@ -25,6 +25,18 @@ type Tray struct {
 	// Tooltip is the hover text.
 	Tooltip string
 
+	// Title is text shown beside the icon, such as a count or a percentage that
+	// should be readable without opening the menu. Replace it later with
+	// SetTitle; empty shows none.
+	//
+	// macOS shows it in the menu bar, right of the icon. On Linux it is the
+	// StatusNotifierItem's label, which the hosts that read the Ayatana label
+	// (Ubuntu's AppIndicator extension, XFCE, MATE, Cinnamon) show beside the
+	// icon and KDE Plasma does not show. Windows has no place for text in the
+	// notification area: there SetTitle returns an error wrapping
+	// ErrUnsupported, and a Title set before Show is not shown.
+	Title string
+
 	// Menu opens on a right-click (on a left-click too, where the platform
 	// does that). Replace it later with SetMenu.
 	Menu Menu
@@ -126,6 +138,19 @@ func (t *Tray) SetTooltip(text string) error {
 	return nil
 }
 
+// SetTitle replaces the text shown beside the icon; see Title for where it
+// shows. Before Show it only records the text for Show to apply.
+func (t *Tray) SetTitle(title string) error {
+	t.Title = title
+	if t.impl == nil {
+		return nil
+	}
+	if err := t.impl.SetTitle(title); err != nil {
+		return fmt.Errorf("shell: setting the tray title: %w", err)
+	}
+	return nil
+}
+
 // SetMenu replaces the menu. Passing an empty Menu removes it, which leaves an
 // icon that only reports clicks.
 func (t *Tray) SetMenu(m Menu) error {
@@ -219,6 +244,14 @@ func (t *Tray) apply() error {
 	if t.Tooltip != "" {
 		if err := t.impl.SetTooltip(t.Tooltip); err != nil {
 			return fmt.Errorf("shell: setting the tooltip: %w", err)
+		}
+	}
+	// A platform with no room for a title is not a failure to show the tray:
+	// the icon and menu still work, and SetTitle reports the gap to a caller
+	// who asks for one.
+	if t.Title != "" {
+		if err := t.impl.SetTitle(t.Title); err != nil && !errors.Is(err, errors.ErrUnsupported) {
+			return fmt.Errorf("shell: setting the tray title: %w", err)
 		}
 	}
 	if len(t.Menu) > 0 {

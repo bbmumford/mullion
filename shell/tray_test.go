@@ -19,6 +19,9 @@ type recorder struct {
 	visible   bool
 	icon      []byte
 	tooltip   string
+	title     string
+	titles    int
+	titleErr  error
 	menu      *tray.Menu
 	menuSet   int
 	notifies  [][2]string
@@ -38,7 +41,15 @@ func (r *recorder) Create() error {
 }
 func (r *recorder) SetIcon(png []byte) error     { r.icon = png; return nil }
 func (r *recorder) SetTooltip(text string) error { r.tooltip = text; return nil }
-func (r *recorder) SetMenu(m *tray.Menu) error   { r.menu = m; r.menuSet++; return nil }
+func (r *recorder) SetTitle(text string) error {
+	if r.titleErr != nil {
+		return r.titleErr
+	}
+	r.title = text
+	r.titles++
+	return nil
+}
+func (r *recorder) SetMenu(m *tray.Menu) error { r.menu = m; r.menuSet++; return nil }
 func (r *recorder) ShowNotification(title, message string) error {
 	if r.notifyErr != nil {
 		return r.notifyErr

@@ -73,6 +73,7 @@ type linuxTray struct {
 
 	iconPixmap []dbusPixmap // cached ARGB pixmap
 	tooltip    string
+	title      string
 	appName    string // app_name for D-Bus Notify (default: empty)
 	status     string // "Active" or "Passive"
 
@@ -134,6 +135,11 @@ func (t *linuxTray) Create() error {
 			"ItemIsMenu":    {Value: true, Writable: false, Emit: prop.EmitConst, Callback: nil},
 			"WindowId":      {Value: int32(0), Writable: false, Emit: prop.EmitConst, Callback: nil},
 			"IconThemePath": {Value: "", Writable: false, Emit: prop.EmitConst, Callback: nil},
+			// The Ayatana label is the text a host shows beside the icon
+			// (SetTitle). The guide is the longest text it will hold, so a
+			// host can reserve the width; the label itself serves.
+			"XAyatanaLabel":      {Value: "", Writable: false, Emit: prop.EmitTrue, Callback: nil},
+			"XAyatanaLabelGuide": {Value: "", Writable: false, Emit: prop.EmitTrue, Callback: nil},
 		},
 	})
 	if err != nil {
@@ -173,6 +179,10 @@ func (t *linuxTray) Create() error {
 					{Name: "NewToolTip"},
 					{Name: "NewStatus", Args: []introspect.Arg{
 						{Name: "status", Type: "s"},
+					}},
+					{Name: "XAyatanaNewLabel", Args: []introspect.Arg{
+						{Name: "label", Type: "s"},
+						{Name: "guide", Type: "s"},
 					}},
 				},
 				Properties: sniProps.Introspection(sniInterface),
@@ -378,6 +388,25 @@ func (t *linuxTray) SetTooltip(text string) error {
 	return nil
 }
 
+// SetTitle publishes the text shown beside the icon as the item's Ayatana
+// label. Hosts that read it (Ubuntu's AppIndicator extension, XFCE, MATE,
+// Cinnamon) show it beside the icon; KDE Plasma reads no label and shows
+// nothing, and the StatusNotifierItem protocol itself has no other place for
+// it.
+func (t *linuxTray) SetTitle(text string) error {
+	t.mu.Lock()
+	t.title = text
+	t.mu.Unlock()
+	if t.props != nil {
+		t.props.SetMust(sniInterface, "XAyatanaLabel", text)
+		t.props.SetMust(sniInterface, "XAyatanaLabelGuide", text)
+		if err := t.emitSignal(sniInterface+".XAyatanaNewLabel", text, text); err != nil {
+			return fmt.Errorf("linux: announcing the new label: %w", err)
+		}
+	}
+	return nil
+}
+
 // SetMenu attaches a context menu. The menu is exposed via the dbusmenu protocol.
 func (t *linuxTray) SetMenu(menu *Menu) error {
 	t.mu.Lock()
@@ -449,7 +478,7 @@ func (t *linuxTray) updateItem(item menuItemSnapshot) error {
 		}
 	}
 	if len(item.icon) > 0 {
-		props["icon-data"] = dbus.MakeVariant(item.icon)
+		props["icon-data"] = dbus.MakeVariant(scaledIconPNG(item.icon, item.iconSize))
 	}
 
 	updated := []menuItemProps{{ID: dbusID, Props: props}}
@@ -767,7 +796,7 @@ func (m *dbusMenuService) itemProperties(item menuItemSnapshot) map[string]dbus.
 			props["enabled"] = dbus.MakeVariant(false)
 		}
 		if len(item.icon) > 0 {
-			props["icon-data"] = dbus.MakeVariant(item.icon)
+			props["icon-data"] = dbus.MakeVariant(scaledIconPNG(item.icon, item.iconSize))
 		}
 	}
 

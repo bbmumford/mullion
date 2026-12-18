@@ -3,12 +3,15 @@
 package tray
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"image/png"
 	"log/slog"
 	"sync"
 
 	"github.com/ebitengine/purego"
+	"github.com/ebitengine/purego/objc"
 
 	"github.com/bbmumford/mullion/internal/tray/darwin"
 )
@@ -88,6 +91,9 @@ var darwinSels struct {
 	// NSUserNotification
 	setTitle           darwin.SEL // setTitle:
 	setInformativeText darwin.SEL // setInformativeText:
+
+	// NSStatusBarButton (an NSButton)
+	setImagePosition darwin.SEL // setImagePosition:
 }
 
 // Classes used by the darwin tray implementation.
@@ -168,6 +174,8 @@ func initDarwinSels() {
 		// NSUserNotification
 		darwinSels.setTitle = darwin.RegisterSelector("setTitle:")
 		darwinSels.setInformativeText = darwin.RegisterSelector("setInformativeText:")
+
+		darwinSels.setImagePosition = darwin.RegisterSelector("setImagePosition:")
 	})
 }
 
@@ -523,6 +531,36 @@ func (t *darwinTray) SetTooltip(text string) error {
 	return nil
 }
 
+// NSCellImagePosition values for the status bar button: the icon alone, or the
+// icon left of the title.
+const (
+	nsImageOnly = 1
+	nsImageLeft = 2
+)
+
+// SetTitle shows text beside the icon in the menu bar, through the status bar
+// button's own title. The button lays the image out alone unless told to put
+// it beside text, so the position changes with whether there is a title.
+func (t *darwinTray) SetTitle(text string) error {
+	if t.btn.IsNil() {
+		return errors.New("darwin: tray not created")
+	}
+	nsStr := darwin.NewNSString(text)
+	if nsStr.IsNil() {
+		return errors.New("darwin: failed to create NSString for the title")
+	}
+	// setTitle: copies the string, so the reference NewNSString handed over is
+	// released here, as for the tooltip.
+	defer releaseRetained(nsStr)
+	t.btn.SendPtr(darwinSels.setTitle, nsStr.Ptr())
+	position := int64(nsImageOnly)
+	if text != "" {
+		position = nsImageLeft
+	}
+	t.btn.SendInt(darwinSels.setImagePosition, position)
+	return nil
+}
+
 // SetMenu builds an NSMenu from our Menu struct and attaches it to the status item.
 func (t *darwinTray) SetMenu(menu *Menu) error {
 	if t.statusItem.IsNil() {
@@ -613,6 +651,8 @@ func (t *darwinTray) buildNSMenu(title string, menu *Menu, counter *int) darwin.
 				continue
 			}
 
+			styleItemTitle(nsItem, snapshot)
+
 			// Build the submenu recursively.
 			subMenu := t.buildNSMenu(snapshot.label, item.Submenu, counter)
 			if !subMenu.IsNil() {
@@ -664,11 +704,12 @@ func (t *darwinTray) buildNSMenu(title string, menu *Menu, counter *int) darwin.
 
 			// Set icon if provided.
 			if len(snapshot.icon) > 0 {
-				nsImage := createNSImage(snapshot.icon, false)
+				nsImage := menuItemImage(snapshot)
 				if !nsImage.IsNil() {
 					nsItem.SendPtr(darwinSels.setImage, nsImage.Ptr())
 				}
 			}
+			styleItemTitle(nsItem, snapshot)
 
 			// Register Go callback and map item ID to NSMenuItem handle for
 			// UpdateItem lookup. itemWithTag: only searches the root menu, so
@@ -749,6 +790,7 @@ func (t *darwinTray) applyItemUpdate(item menuItemSnapshot) {
 	if !nsTitle.IsNil() {
 		nsItem.SendPtr(darwinSels.setTitle, nsTitle.Ptr())
 	}
+	styleItemTitle(nsItem, item)
 
 	if item.itemType == MenuItemCheckbox {
 		state := int64(0)
@@ -761,11 +803,88 @@ func (t *darwinTray) applyItemUpdate(item menuItemSnapshot) {
 	nsItem.SendBool(darwinSels.setEnabled, !item.disabled)
 
 	if len(item.icon) > 0 {
-		nsImage := createNSImage(item.icon, false)
+		nsImage := menuItemImage(item)
 		if !nsImage.IsNil() {
 			nsItem.SendPtr(darwinSels.setImage, nsImage.Ptr())
 		}
 	}
+}
+
+// menuItemImage is the image a menu row shows for snapshot's icon: at the
+// height the item asks for, its width following the PNG's proportions, or the
+// 22-point square createNSImage gives when it asks for none.
+func menuItemImage(snapshot menuItemSnapshot) darwin.ID {
+	img := createNSImage(snapshot.icon, false)
+	if img.IsNil() || snapshot.iconSize <= 0 {
+		return img
+	}
+	h := float64(snapshot.iconSize)
+	w := h
+	if cfg, err := png.DecodeConfig(bytes.NewReader(snapshot.icon)); err == nil && cfg.Height > 0 {
+		w = h * float64(cfg.Width) / float64(cfg.Height)
+	}
+	img.SendSize(darwinSels.setSize, darwin.NSSize{Width: w, Height: h})
+	return img
+}
+
+// NSFontTraitMask bits convertFont:toHaveTrait: takes.
+const (
+	nsItalicFontMask = 1
+	nsBoldFontMask   = 2
+)
+
+// styleItemTitle replaces nsItem's title with an attributed one carrying
+// snapshot's colour and font traits. An item with no style keeps the plain
+// title it already has, so the menu goes on drawing it in its own font and
+// colour, including the highlighted row's.
+func styleItemTitle(nsItem darwin.ID, snapshot menuItemSnapshot) {
+	if snapshot.style == (TextStyle{}) {
+		return
+	}
+	title := attributedTitle(snapshot.label, snapshot.style)
+	if title == 0 {
+		return
+	}
+	defer objc.ID(title).Send(objc.RegisterName("release"))
+	objc.ID(nsItem).Send(objc.RegisterName("setAttributedTitle:"), title)
+}
+
+// attributedTitle builds an NSAttributedString (+1, the caller's to release)
+// of label in the menu font, made bold or italic as style asks, in style's
+// colour when it has one. NSFontAttributeName and NSForegroundColorAttributeName
+// are the strings "NSFont" and "NSColor".
+func attributedTitle(label string, style TextStyle) objc.ID {
+	attrs := objc.ID(objc.GetClass("NSMutableDictionary")).Send(objc.RegisterName("new"))
+	if attrs == 0 {
+		return 0
+	}
+	defer attrs.Send(objc.RegisterName("release"))
+	setObject := objc.RegisterName("setObject:forKey:")
+	key := func(s string) objc.ID {
+		return objc.ID(objc.GetClass("NSString")).Send(objc.RegisterName("stringWithUTF8String:"), s)
+	}
+	font := objc.ID(objc.GetClass("NSFont")).Send(objc.RegisterName("menuFontOfSize:"), 0.0)
+	manager := objc.ID(objc.GetClass("NSFontManager")).Send(objc.RegisterName("sharedFontManager"))
+	convert := objc.RegisterName("convertFont:toHaveTrait:")
+	if style.Bold && font != 0 && manager != 0 {
+		font = manager.Send(convert, font, uint(nsBoldFontMask))
+	}
+	if style.Italic && font != 0 && manager != 0 {
+		font = manager.Send(convert, font, uint(nsItalicFontMask))
+	}
+	if font != 0 {
+		attrs.Send(setObject, font, key("NSFont"))
+	}
+	if style.HasColor {
+		c := style.Color
+		color := objc.ID(objc.GetClass("NSColor")).Send(objc.RegisterName("colorWithSRGBRed:green:blue:alpha:"),
+			float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255)
+		if color != 0 {
+			attrs.Send(setObject, color, key("NSColor"))
+		}
+	}
+	str := objc.ID(objc.GetClass("NSAttributedString")).Send(objc.RegisterName("alloc"))
+	return str.Send(objc.RegisterName("initWithString:attributes:"), key(label), attrs)
 }
 
 // ShowNotification displays an OS-level notification using NSUserNotification.

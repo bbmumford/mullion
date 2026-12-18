@@ -21,6 +21,7 @@ type Tray struct {
 	DarkModeIcon []byte
 	TemplateIcon []byte
 	Tooltip      string
+	Title        string
 	AppName      string
 	Menu         *Menu
 	Visible      bool
@@ -82,6 +83,12 @@ func (t *Tray) SetAppName(name string) {
 func (t *Tray) SetTooltip(text string) error {
 	t.Tooltip = text
 	return t.Platform.SetTooltip(text)
+}
+
+// SetTitle stores the text shown beside the icon and forwards to the platform.
+func (t *Tray) SetTitle(text string) error {
+	t.Title = text
+	return t.Platform.SetTitle(text)
 }
 
 // SetMenu stores the menu, wires the platform's item updater (if it has one),

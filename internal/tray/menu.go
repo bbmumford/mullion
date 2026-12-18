@@ -1,6 +1,7 @@
 package tray
 
 import (
+	"image/color"
 	"sync"
 	"sync/atomic"
 )
@@ -23,8 +24,13 @@ func newMenuItemID() uint32 {
 
 // MenuItem represents a single item in a context menu.
 type MenuItem struct {
-	Label    string
-	Icon     []byte
+	Label string
+	Icon  []byte
+	// IconSize is the height in points the Icon is drawn at, its width
+	// following the image's proportions; zero is the platform's row size.
+	IconSize int
+	// Style is how the label is drawn; the zero value is the menu's own.
+	Style    TextStyle
 	Type     MenuItemType
 	Checked  bool
 	Disabled bool
@@ -36,6 +42,16 @@ type MenuItem struct {
 	updater menuItemSnapshotUpdater // platform dispatch for live updates (nil until SetMenu)
 }
 
+// A TextStyle is how a menu item's label is drawn. The zero value leaves the
+// menu's own font and colour.
+type TextStyle struct {
+	// Color is the text colour, used when HasColor is set.
+	Color    color.NRGBA
+	HasColor bool
+	Bold     bool
+	Italic   bool
+}
+
 // menuItemSnapshot is an immutable copy of the fields that may be changed by
 // the dynamic MenuItem setters. Platform code uses snapshots so it never reads
 // those fields concurrently with a setter. Icon owns its backing bytes.
@@ -43,6 +59,8 @@ type menuItemSnapshot struct {
 	id       uint32
 	label    string
 	icon     []byte
+	iconSize int
+	style    TextStyle
 	itemType MenuItemType
 	checked  bool
 	disabled bool
@@ -56,6 +74,8 @@ func (item *MenuItem) snapshotLocked() menuItemSnapshot {
 		id:       item.id,
 		label:    item.Label,
 		icon:     append([]byte(nil), item.Icon...),
+		iconSize: item.IconSize,
+		style:    item.Style,
 		itemType: item.Type,
 		checked:  item.Checked,
 		disabled: item.Disabled,
