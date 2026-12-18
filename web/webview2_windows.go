@@ -807,7 +807,7 @@ func (w *webview) embed(debug bool) error {
 
 	w.resizeWebView()
 	asController(w.controller).PutIsVisible(true)
-	showWindow(w.window, swShow)
+	showWindow(w.window, w.showCommand())
 	updateWindow(w.window)
 	// Pull keyboard focus into the content now that the controller exists. The
 	// window already took WM_SETFOCUS during creation - before the controller was

@@ -22,6 +22,8 @@ func TestWindowControlsRefuseWhenAnotherSurfaceDrives(t *testing.T) {
 			{"Center", s.Center},
 			{"MoveTo", func() error { return s.MoveTo(0, 0) }},
 			{"Activate", s.Activate},
+			{"ShowWindow", s.ShowWindow},
+			{"HideWindow", s.HideWindow},
 		} {
 			err := tc.call()
 			if err == nil {

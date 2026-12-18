@@ -80,6 +80,7 @@ func TestMain(m *testing.M) {
 		resFind.Store(findScenario())
 		resZoom.Store(zoomScenario())
 		resSlowReport.Store(slowReportScenario())
+		resWindowStyle.Store(windowStyleScenario())
 		resDownload.Store(downloadScenario())
 		resEphemeral.Store(ephemeralScenario())
 		resPanelOnMain.Store(panelOnMainScenario())

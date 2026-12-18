@@ -202,9 +202,40 @@ func createWindow() error {
 	if currentWindow != mainWindow {
 		return nil
 	}
-	xproto.MapWindow(X, currentWindow.win)
+	if !startHidden {
+		xproto.MapWindow(X, currentWindow.win)
+	}
 	X.Sync()
 	return nil
+}
+
+// startHidden keeps the main window unmapped from the start (SetupHidden).
+var startHidden bool
+
+// SetupHidden makes the main window start unmapped: Activate maps it and
+// HideMain unmaps it again. Call before Run.
+func SetupHidden() { startHidden = true }
+
+// Activate maps the main window and raises it above its siblings. Whether it
+// also takes the keyboard is the window manager's decision. Call on the UI
+// thread.
+func Activate() {
+	if X == nil || mainWindow == nil || mainWindow.win == 0 {
+		return
+	}
+	xproto.MapWindow(X, mainWindow.win)
+	xproto.ConfigureWindow(X, mainWindow.win, xproto.ConfigWindowStackMode, []uint32{xproto.StackModeAbove})
+	X.Sync()
+}
+
+// HideMain unmaps the main window; Activate maps it again. Call on the UI
+// thread.
+func HideMain() {
+	if X == nil || mainWindow == nil || mainWindow.win == 0 {
+		return
+	}
+	xproto.UnmapWindow(X, mainWindow.win)
+	X.Sync()
 }
 
 func internAtom(name string) xproto.Atom {

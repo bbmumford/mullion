@@ -140,7 +140,8 @@ type Window struct {
 	MinWidth, MinHeight int
 
 	// Centered opens the window in the middle of the primary display instead of
-	// wherever the platform would otherwise put it.
+	// wherever the platform would otherwise put it. A WebView window takes it
+	// on macOS, Windows and GTK 3 (web.Options.Centered).
 	Centered bool
 
 	// Transparent lets unpainted pixels show what is behind the window, and
@@ -155,21 +156,39 @@ type Window struct {
 	// takes keyboard input and can still be resized, so a frameless window has
 	// to offer its own way to move and close it.
 	//
-	// macOS, Windows and Wayland.
+	// A Go-drawn window: macOS, Windows and Wayland. A WebView window: macOS,
+	// Windows and Linux (web.Options.Undecorated).
 	Undecorated bool
 
 	// Overlay keeps the window above the others and on every space, for a
 	// heads-up panel rather than a document window.
 	//
-	// macOS, Windows, and Wayland with layer-shell v4. Elsewhere, and on
-	// compositors without layer-shell, it opens as an ordinary borderless
-	// transparent window.
+	// A Go-drawn window: macOS, Windows, and Wayland with layer-shell v4.
+	// Elsewhere, and on compositors without layer-shell, it opens as an
+	// ordinary borderless transparent window. A WebView window keeps its frame
+	// unless Undecorated is set too, and stays above the others on macOS,
+	// Windows and GTK 3 under X11 (web.Options.Overlay).
 	Overlay bool
 
 	// Quiet opens the window without activating the application or taking key
 	// focus, for something that should appear without interrupting whatever the
-	// person is typing into.
+	// person is typing into. A WebView window takes it on macOS, Windows and
+	// GTK 3 (web.Options.Quiet).
 	Quiet bool
+
+	// Hidden starts a Go-drawn window off screen: Session.ShowWindow shows it
+	// and Session.HideWindow takes it away again, keeping its state. It is how
+	// an application that lives in the tray draws its window in Go: the window
+	// drives the loop from the start, so it and Session.OpenPopup are there to
+	// use from a tray handler, while the person sees only the tray until the
+	// window is shown. Set App.Background too, so closing the shown window
+	// leaves the tray running.
+	//
+	// macOS (where the application then has no Dock icon or menu bar of its
+	// own), Windows, Wayland and X11. In a browser the window is the page's
+	// canvas, and on iOS and Android the view is the whole application, so
+	// there it is always shown and ShowWindow and HideWindow do nothing.
+	Hidden bool
 }
 
 // A Page is what a WebView window shows.
@@ -376,6 +395,16 @@ func (s *Session) runNative() error {
 	if w.Quiet {
 		app.SetupQuiet()
 	}
+	if w.Hidden {
+		app.SetupHidden()
+		// A window off screen produces no frames, and frames are what drain
+		// the main-thread queue here, so the platform's own wake has to reach
+		// the loop as well: without it the shell would never be attached.
+		mainthread.SetWake(func() {
+			native.RequestNextFrame()
+			hiddenWake()
+		})
+	}
 	app.SetupWindow(w.Title, w.width(), w.height())
 	if !s.app.Icon.Empty() {
 		app.SetupIconBytes(s.app.Icon.Data)
@@ -476,8 +505,12 @@ func (s *Session) newView(w Window) (web.WebView, error) {
 	// NewWithOptions rather than New: the close callback has to be in place
 	// before the window exists, since the person can close it at once.
 	view, err := web.NewWithOptions(web.Options{
-		Debug:   w.Page.Debug,
-		OnClose: w.Page.OnClose,
+		Debug:       w.Page.Debug,
+		OnClose:     w.Page.OnClose,
+		Undecorated: w.Undecorated,
+		Overlay:     w.Overlay,
+		Quiet:       w.Quiet,
+		Centered:    w.Centered,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("mullion: opening a WebView window: %w", err)
@@ -521,7 +554,7 @@ func (s *Session) newView(w Window) (web.WebView, error) {
 // the one in App.Window.
 func (s *Session) OpenWindow(w Window) (web.WebView, error) {
 	if w.Draw != nil {
-		return nil, errors.New("mullion: a Go-drawn window can only be opened as App.Window, because its backend shows a window by entering the platform's event loop; use a Page here, or make the Go-drawn window the one App.Window names")
+		return nil, errors.New("mullion: a Go-drawn window can only be opened as App.Window, because its backend shows a window by entering the platform's event loop; use a Page here, or make the Go-drawn window the one App.Window names, with Hidden set to show it later through ShowWindow")
 	}
 	if w.Page == nil {
 		return nil, errors.New("mullion: OpenWindow needs a Page to show")

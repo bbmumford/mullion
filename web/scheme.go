@@ -195,6 +195,30 @@ type Options struct {
 	// leaves nothing behind. Each ephemeral web view gets its own store.
 	// macOS and Linux; ignored on Windows.
 	Ephemeral bool
+
+	// Undecorated opens the window without a title bar or frame. It can
+	// still be resized from its edges and still takes the keyboard, so a page
+	// in it has to offer its own way to close it. macOS, Windows and Linux.
+	Undecorated bool
+
+	// Overlay keeps the window above other applications' windows and, on
+	// macOS, on every space, for a panel rather than a document window.
+	// macOS, Windows, and GTK 3 on X11; GTK 4 offers no way to ask for it and
+	// Wayland compositors decide stacking themselves, so there the window
+	// stacks as an ordinary one.
+	Overlay bool
+
+	// Quiet opens the window without activating the application or taking
+	// keyboard focus, so it can appear without interrupting what the person
+	// is typing into. macOS, Windows, and GTK 3; under GTK 4 the window
+	// manager decides whether a new window takes focus.
+	Quiet bool
+
+	// Centered opens the window in the middle of the screen. macOS centres
+	// every window it sizes, and Windows and GTK 3 centre on request; GTK 4
+	// leaves placement to the window manager, which on Wayland is the only
+	// one allowed to place a window.
+	Centered bool
 }
 
 // schemeMIME returns a response's MIME type or the octet-stream default.

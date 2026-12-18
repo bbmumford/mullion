@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -68,6 +69,13 @@ var (
 	gtkWindowNew              func(typ int) uintptr
 	gtkWindowSetTitle         func(window uintptr, title string)
 	gtkWindowSetResizable     func(window uintptr, resizable bool)
+	gtkWindowSetDecorated     func(window uintptr, decorated bool)
+	gtkWindowSetKeepAbove     func(window uintptr, above bool)
+	gtkWindowStick            func(window uintptr)
+	gtkWindowSetFocusOnMap    func(window uintptr, focus bool)
+	gtkWindowSetPosition      func(window uintptr, position int32)
+	gtkWindowMove             func(window uintptr, x, y int32)
+	gtkWindowGetPosition      func(window uintptr, x, y *int32)
 	gtkWindowResize           func(window uintptr, w, h int)
 	gtkWidgetSetSizeRequest   func(widget uintptr, w, h int)
 	gtkWindowSetGeometryHints func(window, widget uintptr, geom *gdkGeometry, mask int)
@@ -281,7 +289,16 @@ func ensureInit() error {
 			purego.RegisterLibFunc(&gtkWidgetShow, gtk, "gtk_widget_show")
 			purego.RegisterLibFunc(&gtkWindowResize, gtk, "gtk_window_resize")
 			purego.RegisterLibFunc(&gtkWindowSetGeometryHints, gtk, "gtk_window_set_geometry_hints")
+			// GTK 4 dropped every call that asks the window manager to stack,
+			// focus or place a window; these exist in GTK 3 only.
+			purego.RegisterLibFunc(&gtkWindowSetKeepAbove, gtk, "gtk_window_set_keep_above")
+			purego.RegisterLibFunc(&gtkWindowStick, gtk, "gtk_window_stick")
+			purego.RegisterLibFunc(&gtkWindowSetFocusOnMap, gtk, "gtk_window_set_focus_on_map")
+			purego.RegisterLibFunc(&gtkWindowSetPosition, gtk, "gtk_window_set_position")
+			purego.RegisterLibFunc(&gtkWindowMove, gtk, "gtk_window_move")
+			purego.RegisterLibFunc(&gtkWindowGetPosition, gtk, "gtk_window_get_position")
 		}
+		purego.RegisterLibFunc(&gtkWindowSetDecorated, gtk, "gtk_window_set_decorated")
 		purego.RegisterLibFunc(&gtkWindowSetTitle, gtk, "gtk_window_set_title")
 		purego.RegisterLibFunc(&gtkWindowSetResizable, gtk, "gtk_window_set_resizable")
 		purego.RegisterLibFunc(&gtkWidgetSetSizeRequest, gtk, "gtk_widget_set_size_request")
@@ -607,6 +624,8 @@ type webview struct {
 	manager    uintptr
 	ownsWindow bool
 	noBridge   bool
+	// style is what Options asked of the window itself.
+	style windowStyle
 	// contentHidden is true while HideUntilLoaded holds the web view back.
 	contentHidden bool
 	// overlay holds the web view and, while it is held back, spinner.
@@ -871,6 +890,7 @@ func NewWithOptions(opts Options) (WebView, error) {
 		bindings:          map[string]func(id, req string) (any, error){},
 		schemeHandlers:    opts.SchemeHandlers,
 		noBridge:          opts.NoBridge,
+		style:             styleOf(opts),
 		contentHidden:     opts.HideUntilLoaded,
 		onNavigation:      opts.OnNavigation,
 		onNavigationStart: opts.OnNavigationStart,
@@ -1159,6 +1179,67 @@ func (w *webview) Eval(js string) {
 	}
 }
 
+// gtkWinPosCenter is GTK 3's GTK_WIN_POS_CENTER.
+const gtkWinPosCenter = 1
+
+// applyStyle asks for what Options set on the window, before it is first
+// shown, which is when GTK 3 reads the focus and placement requests. GTK 4
+// keeps only the decoration: it has no call to keep a window above the others,
+// to map it without focus or to place it, leaving each to the window manager.
+func (w *webview) applyStyle() {
+	if w.style.undecorated {
+		gtkWindowSetDecorated(w.window, false)
+	}
+	if gtk4 {
+		return
+	}
+	if w.style.overlay {
+		gtkWindowSetKeepAbove(w.window, true)
+		gtkWindowStick(w.window)
+	}
+	if w.style.quiet {
+		gtkWindowSetFocusOnMap(w.window, false)
+	}
+	if w.style.centered {
+		gtkWindowSetPosition(w.window, gtkWinPosCenter)
+	}
+}
+
+// errNoPlacement is MoveTo's answer where no client can place its window:
+// GTK 4 has no call for it, and a Wayland compositor ignores GTK 3's.
+var errNoPlacement = fmt.Errorf("webview: windows cannot be placed by the application under GTK 4 or Wayland: %w", errors.ErrUnsupported)
+
+// canPlace reports whether gtk_window_move takes effect: GTK 3 on X11. GTK 3
+// takes Wayland whenever WAYLAND_DISPLAY is set unless GDK_BACKEND puts X11
+// first.
+func canPlace() bool {
+	if gtk4 {
+		return false
+	}
+	backend := os.Getenv("GDK_BACKEND")
+	return os.Getenv("WAYLAND_DISPLAY") == "" || strings.HasPrefix(backend, "x11")
+}
+
+// MoveTo puts the window's top-left corner at (x, y) in X11's screen pixels,
+// where shell.Tray.Bounds places the icon when its host reports one.
+func (w *webview) MoveTo(x, y int) error {
+	if !canPlace() {
+		return errNoPlacement
+	}
+	gtkWindowMove(w.window, int32(x), int32(y))
+	return nil
+}
+
+// Position reads the window's top-left corner in MoveTo's coordinates.
+func (w *webview) Position() (x, y int, ok bool) {
+	if !canPlace() {
+		return 0, 0, false
+	}
+	var px, py int32
+	gtkWindowGetPosition(w.window, &px, &py)
+	return int(px), int(py), true
+}
+
 func (w *webview) windowShow() {
 	if w.isWindowShown {
 		return
@@ -1177,6 +1258,7 @@ func (w *webview) windowShow() {
 		}
 	}
 	if w.ownsWindow {
+		w.applyStyle()
 		gtkWidgetGrabFocus(w.webview)
 		if gtk4 {
 			gtkWidgetSetVisible(w.window, true)

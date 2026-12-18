@@ -57,7 +57,12 @@ responsible for them. glaze's `menu` package is
    there refuses a fixed limit of five seconds or more, only the activation
    probe keeps one (its running out means a skip), and a report that reaches its
    scenario sixteen seconds after the page sends it is waited for
-   (`slowreport_test.go`).
+   (`slowreport_test.go`). WebView windows take `Undecorated`, `Overlay`,
+   `Quiet` and `Centered` (`windowstyle.go` and each platform's webview file; on
+   macOS a `GlazeWebWindow` subclass of NSWindow can become key without a title
+   bar), and `WebView` gains `MoveTo` and `Position`, in the coordinates
+   `shell.Tray.Bounds` reports; under GTK 4 and Wayland placement returns
+   `ErrUnsupported` (`windowstyle_darwin_test.go`).
 
 ## The files
 
@@ -67,10 +72,10 @@ applied to the upstream text:
 | | files |
 |---|---:|
 | unchanged | 1 |
-| item 1 only | 34 |
-| changed further | 26 |
-| added for mullion | 18 |
-| **total** | **79** |
+| item 1 only | 30 |
+| changed further | 30 |
+| added for mullion | 20 |
+| **total** | **81** |
 
 The counts leave out this file and `LICENSE`.
 
@@ -95,15 +100,18 @@ Added for mullion (items 3 to 6):
 
 Changed further since the merge (item 8):
 
-- `download_test.go`, `ephemeral_test.go`, `find_test.go`,
+- `download_test.go`, `ephemeral_test.go`, `find_test.go`, `helpers_test.go`,
   `hideuntilloaded_test.go`, `history_test.go`, `localpage_test.go`,
   `mediacapture_test.go`, `mediaorigin_test.go`, `navigation_test.go`,
   `newwindow_test.go`, `nobridge_test.go`, `nsappfirst_darwin_test.go`,
-  `onclose_linux_test.go`, `schemereuse_test.go`, `scriptdialog_test.go`,
-  `urlchange_test.go`, `webview2_scheme_windows_test.go`,
-  `webview_darwin_test.go`, `webview_linux_test.go`, `webview_windows_test.go`,
+  `onclose_linux_test.go`, `scheme.go`, `schemereuse_test.go`,
+  `scriptdialog_test.go`, `urlchange_test.go`,
+  `webview2_scheme_windows_test.go`, `webview2_windows.go`, `webview_common.go`,
+  `webview_darwin.go`, `webview_darwin_test.go`, `webview_linux.go`,
+  `webview_linux_test.go`, `webview_windows.go`, `webview_windows_test.go`,
   `zoom_test.go`
 
 Added for mullion since the merge (item 8):
 
-- `slowreport_test.go`, `testdata/localpage-outside.css`, `testdeadline_test.go`
+- `slowreport_test.go`, `testdata/localpage-outside.css`,
+  `testdeadline_test.go`, `windowstyle.go`, `windowstyle_darwin_test.go`

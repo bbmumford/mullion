@@ -118,6 +118,10 @@ func activatePlatformApp() {
 	cocoabackend.Activate()
 }
 
+func hidePlatformMain() {
+	cocoabackend.HideMain()
+}
+
 func asWindow(ctx native.BackendContext) objc.ID {
 	c, ok := ctx.(darwinNSWindowContext)
 	if !ok {

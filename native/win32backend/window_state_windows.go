@@ -69,6 +69,9 @@ var creatingWindow *windowState
 var callbackDepth, framesInProgress int
 var winQuiet bool
 var winBackground bool
+
+// winHidden keeps the main window off screen until Activate shows it.
+var winHidden bool
 var hinstance syscall.Handle
 var wndProcCB = syscall.NewCallback(wndProc)
 

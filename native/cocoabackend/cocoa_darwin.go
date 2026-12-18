@@ -40,6 +40,7 @@ var (
 	winUndecorated bool
 	winOverlay     bool
 	winKeepAlive   bool
+	winHidden      bool
 )
 
 // SetupQuiet maps the window without activating the app or making it key.
@@ -66,6 +67,14 @@ func SetupOverlay() {
 	winTransparent = true
 	winUndecorated = true
 	winOverlay = true
+}
+
+// SetupHidden creates the window without showing it: Activate shows it and
+// HideMain takes it away again. The application takes the accessory policy, no
+// Dock icon and no menu bar of its own, because what it shows first is
+// elsewhere, such as a status item. Call before Run.
+func SetupHidden() {
+	winHidden = true
 }
 
 // SetupBackground keeps the application running after its last window closes.

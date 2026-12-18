@@ -10,6 +10,17 @@ import (
 var background bool
 var mainHideRequested bool
 
+// startHidden keeps the main window unmapped from the start (SetupHidden).
+var startHidden bool
+
+// SetupHidden makes the main window start unmapped: Activate maps it, and
+// HideMain unmaps it again. Call before Run.
+func SetupHidden() { startHidden = true }
+
+// HideMain unmaps the main window, keeping its surface for Activate to map it
+// again. Call on the UI thread.
+func HideMain() { hideMainWindow() }
+
 // SetupBackground keeps the event loop and main UI running after its window
 // closes. Activate maps the main window again. Call before Run.
 func SetupBackground() { background = true }

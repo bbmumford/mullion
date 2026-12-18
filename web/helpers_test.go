@@ -81,6 +81,10 @@ func (s *bindMethodsWebViewStub) Focus() {}
 
 func (s *bindMethodsWebViewStub) Raise() {}
 
+func (s *bindMethodsWebViewStub) MoveTo(x, y int) error { return nil }
+
+func (s *bindMethodsWebViewStub) Position() (int, int, bool) { return 0, 0, false }
+
 func (s *bindMethodsWebViewStub) Bind(name string, f any) error {
 	s.bindCalls++
 	if name == s.failOn {

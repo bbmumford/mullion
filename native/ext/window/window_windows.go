@@ -205,6 +205,10 @@ func init() {
 	}
 }
 
+func hidePlatformMain() {
+	win32backend.HideMain()
+}
+
 func activatePlatformApp() {
 	win32backend.Activate()
 	getPlatformPosition = func(ctx native.BackendContext) (native.Vec2, bool) {

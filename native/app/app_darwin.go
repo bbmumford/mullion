@@ -31,6 +31,10 @@ func setupBackgroundBackend() {
 	cocoabackend.SetupBackground()
 }
 
+func setupHiddenBackend() {
+	cocoabackend.SetupHidden()
+}
+
 // SetupTransparent lets unpainted pixels reveal the windows behind this window.
 // App backgrounds and controls retain their own alpha; the native window shadow
 // is disabled. Call before Run.

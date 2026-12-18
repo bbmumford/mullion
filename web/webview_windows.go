@@ -19,6 +19,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"github.com/bbmumford/mullion/internal/mainthread"
 	"runtime"
@@ -39,6 +40,18 @@ const (
 
 	swShow    = 5
 	swRestore = 9
+
+	// An undecorated window is a popup with a sizing border and the system
+	// menu (so Alt+F4 and the taskbar's close still work); an overlay one is
+	// topmost; a quiet one is shown without activation.
+	wsPopup          = 0x80000000
+	wsSysMenu        = 0x00080000
+	wsMinimizeBox    = 0x00020000
+	wsExTopmost      = 0x00000008
+	swShowNoActivate = 4
+	swpNoSize        = 0x0001
+	smCxScreen       = 0
+	smCyScreen       = 1
 
 	gwlpUserData = -21
 	gwlStyle     = -16
@@ -79,6 +92,8 @@ var (
 	getWindowLongPtrW  func(hwnd uintptr, index int32) uintptr
 	setWindowTextW     func(hwnd uintptr, text *uint16) int32
 	setWindowPos       func(hwnd, after uintptr, x, y, w, h int32, flags uint32) int32
+	getWindowRect      func(hwnd uintptr, r *rect) int32
+	getSystemMetrics   func(index int32) int32
 
 	// comctl32 subclassing, used in embed mode: the host window keeps its own
 	// window procedure, so glaze's messages (WM_SIZE for bounds, WM_APP for
@@ -192,6 +207,8 @@ func ensureWinInit() error {
 		reg(&getWindowLongPtrW, user32, "GetWindowLongPtrW")
 		reg(&setWindowTextW, user32, "SetWindowTextW")
 		reg(&setWindowPos, user32, "SetWindowPos")
+		reg(&getWindowRect, user32, "GetWindowRect")
+		reg(&getSystemMetrics, user32, "GetSystemMetrics")
 		reg(&setWindowSubclass, comctl32, "SetWindowSubclass")
 		reg(&removeWindowSubclass, comctl32, "RemoveWindowSubclass")
 		reg(&defSubclassProc, comctl32, "DefSubclassProc")
@@ -422,6 +439,9 @@ type webview struct {
 	noBridge bool
 	onClose  func()
 
+	// style is what Options asked of the window itself.
+	style windowStyle
+
 	// Window size constraints from SetSize(HintMin/HintMax); enforced in
 	// wndProc's WM_GETMINMAXINFO handler.
 	minWidth, minHeight int32
@@ -479,6 +499,7 @@ func NewWithOptions(opts Options) (WebView, error) {
 		schemeHandlers: opts.SchemeHandlers,
 		noBridge:       opts.NoBridge,
 		onClose:        opts.OnClose,
+		style:          styleOf(opts),
 	}
 	window := opts.Window
 	debug := opts.Debug
@@ -495,8 +516,15 @@ func NewWithOptions(opts Options) (WebView, error) {
 		wc.cbSize = uint32(unsafe.Sizeof(wc))
 		registerClassExW(&wc) // idempotent across instances (same class name)
 
+		style, exStyle := uint32(wsOverlappedWindow), uint32(0)
+		if w.style.undecorated {
+			style = wsPopup | wsThickFrame | wsSysMenu | wsMinimizeBox | wsMaximizeBox
+		}
+		if w.style.overlay {
+			exStyle |= wsExTopmost
+		}
 		w.window = createWindowExW(
-			0, classNamePtr, utf16(""), wsOverlappedWindow,
+			exStyle, classNamePtr, utf16(""), style,
 			cwUseDefault, cwUseDefault, 640, 480,
 			0, 0, w.hinst, w.id, // lpCreateParams = engine id (integer)
 		)
@@ -582,10 +610,51 @@ func (w *webview) SetSize(width, height int, hint Hint) {
 	setWindowLongPtrW(w.window, gwlStyle, style)
 	setWindowPos(w.window, 0, 0, 0, int32(width), int32(height),
 		swpNoZOrder|swpNoActivate|swpNoMove)
+	if w.ownsWindow && w.style.centered {
+		w.center()
+	}
 	if w.ownsWindow {
-		showWindow(w.window, swShow)
+		showWindow(w.window, w.showCommand())
 		updateWindow(w.window)
 	}
+}
+
+// showCommand is how an owned window is shown: without activation when it is
+// quiet.
+func (w *webview) showCommand() int32 {
+	if w.style.quiet {
+		return swShowNoActivate
+	}
+	return swShow
+}
+
+// center moves the window to the middle of the primary screen.
+func (w *webview) center() {
+	var r rect
+	if getWindowRect(w.window, &r) == 0 {
+		return
+	}
+	sw, sh := getSystemMetrics(smCxScreen), getSystemMetrics(smCyScreen)
+	setWindowPos(w.window, 0, (sw-(r.Right-r.Left))/2, (sh-(r.Bottom-r.Top))/2, 0, 0,
+		swpNoSize|swpNoZOrder|swpNoActivate)
+}
+
+// MoveTo puts the window's top-left corner at (x, y) in screen pixels, the
+// coordinates shell.Tray.Bounds reports for the notification-area icon.
+func (w *webview) MoveTo(x, y int) error {
+	if setWindowPos(w.window, 0, int32(x), int32(y), 0, 0, swpNoSize|swpNoZOrder|swpNoActivate) == 0 {
+		return errors.New("webview: SetWindowPos failed")
+	}
+	return nil
+}
+
+// Position reads the window's top-left corner in MoveTo's coordinates.
+func (w *webview) Position() (x, y int, ok bool) {
+	var r rect
+	if getWindowRect(w.window, &r) == 0 {
+		return 0, 0, false
+	}
+	return int(r.Left), int(r.Top), true
 }
 
 func (w *webview) Destroy() {

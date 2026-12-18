@@ -112,6 +112,14 @@ func setupBackgroundBackend() {
 	}
 }
 
+func setupHiddenBackend() {
+	if useWayland {
+		waylandbackend.SetupHidden()
+	} else {
+		x11backend.SetupHidden()
+	}
+}
+
 func setupOverlayBackend() {
 	if useWayland {
 		waylandbackend.SetupOverlay()

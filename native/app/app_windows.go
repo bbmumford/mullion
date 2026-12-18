@@ -21,6 +21,10 @@ func setupBackgroundBackend() {
 	win32backend.SetupBackground()
 }
 
+func setupHiddenBackend() {
+	win32backend.SetupHidden()
+}
+
 func setupOverlayBackend() {
 	win32backend.SetupOverlay()
 }

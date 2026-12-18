@@ -93,7 +93,12 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    `snap_test.go`); `CompareImage` stays exact. `widgets/gauge.go` and
    `widgets/chart.go` add a gauge and a line, area or bar chart, rasterised in
    Go at the window's pixel density by `widgets/figure.go` (which keeps each
-   image under a key made from what it shows) and shown as images.
+   image under a key made from what it shows) and shown as images. The main
+   window can start hidden (`app.SetupHidden` in `app/hidden_desktop.go` and
+   `app/hidden_stub.go`, and each desktop backend's `SetupHidden`) and
+   `ext/window.Hide` takes it off screen again (`HideMain` in the cocoa, win32,
+   Wayland and X11 backends), `Activate` showing it; the X11 backend gains
+   `Activate`, which maps and raises the window.
 
 ### Reading the text in this directory
 
@@ -115,13 +120,13 @@ and 2 are applied to the upstream text:
 |---|---:|---:|---:|---:|---:|
 | (top level) | 88 | 0 | 60 | 24 | 4 |
 | `androidbackend/` | 9 | 3 | 6 | 0 | 0 |
-| `app/` | 37 | 11 | 20 | 5 | 1 |
+| `app/` | 39 | 11 | 19 | 6 | 3 |
 | `audio/` | 6 | 3 | 0 | 3 | 0 |
 | `cocoabackend/` | 9 | 0 | 5 | 4 | 0 |
 | `docs/` | 20 | 0 | 18 | 2 | 0 |
 | `drive/` | 4 | 0 | 3 | 1 | 0 |
 | `editorfile/` | 2 | 0 | 1 | 1 | 0 |
-| `ext/` | 35 | 10 | 21 | 4 | 0 |
+| `ext/` | 35 | 9 | 17 | 9 | 0 |
 | `gpurender/` | 26 | 6 | 9 | 10 | 1 |
 | `internal/` | 54 | 27 | 10 | 17 | 0 |
 | `iosbackend/` | 4 | 0 | 4 | 0 | 0 |
@@ -131,9 +136,9 @@ and 2 are applied to the upstream text:
 | `tools/` | 1 | 0 | 0 | 1 | 0 |
 | `waylandbackend/` | 34 | 0 | 19 | 15 | 0 |
 | `widgets/` | 108 | 17 | 4 | 62 | 25 |
-| `win32backend/` | 17 | 4 | 13 | 0 | 0 |
-| `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **502** | **105** | **210** | **156** | **31** |
+| `win32backend/` | 17 | 4 | 11 | 2 | 0 |
+| `x11backend/` | 20 | 5 | 10 | 5 | 0 |
+| **total** | **504** | **104** | **202** | **165** | **33** |
 
 The counts leave out this file and `COPYING`.
 
@@ -168,7 +173,7 @@ Changed further since the merge (item 8):
   `layout_diagnostics_test.go`, `mullion.go`, `noescape.go`, `perf.go`,
   `regioncache.go`, `renderpng.go`, `scaledimage.go`, `shadow.go`, `snap.go`,
   `softrender_test.go`, `text.go`, `vars.go`
-- `app/app_darwin.go`, `app/app_linux.go`, `app/audio.go`,
+- `app/app_darwin.go`, `app/app_linux.go`, `app/app_windows.go`, `app/audio.go`,
   `app/audio_darwin.go`, `app/audio_linux.go`
 - `audio/audio_test.go`, `audio/stream_test.go`, `audio/wav.go`
 - `cocoabackend/cocoa_appkit_darwin.go`, `cocoabackend/cocoa_darwin.go`,
@@ -177,7 +182,10 @@ Changed further since the merge (item 8):
 - `drive/trace.go`
 - `editorfile/file.go`
 - `ext/camera/camera_android.go`, `ext/camera/camera_ios.go`,
-  `ext/camera/camera_pending.go`, `ext/camera/errors.go`
+  `ext/camera/camera_pending.go`, `ext/camera/errors.go`,
+  `ext/window/window.go`, `ext/window/window_activate_linux.go`,
+  `ext/window/window_activate_stub.go`, `ext/window/window_darwin.go`,
+  `ext/window/window_windows.go`
 - `gpurender/gles.go`, `gpurender/gles_android.go`, `gpurender/gles_api.go`,
   `gpurender/gles_api_android.go`, `gpurender/gles_api_linux.go`,
   `gpurender/gles_linux.go`, `gpurender/metal_darwin_test.go`,
@@ -232,15 +240,16 @@ Changed further since the merge (item 8):
   `widgets/textlayout_test.go`, `widgets/textring_test.go`, `widgets/theme.go`,
   `widgets/theme_controls.go`, `widgets/theme_dark.go`, `widgets/toast.go`,
   `widgets/typicons.go`, `widgets/vlist_visible_test.go`
-- `x11backend/popup.go`, `x11backend/x11icon.go`, `x11backend/x11ime_linux.go`,
-  `x11backend/x11shm.go`
+- `win32backend/win32backend_windows.go`, `win32backend/window_state_windows.go`
+- `x11backend/popup.go`, `x11backend/x11backend.go`, `x11backend/x11icon.go`,
+  `x11backend/x11ime_linux.go`, `x11backend/x11shm.go`
 
 Added for mullion since the merge (item 8):
 
-- `app/audio_linux_test.go`, `gpurender/cpointer.go`, `noescape_test.go`,
-  `snap_test.go`, `vars_test.go`, `widgets/chart.go`, `widgets/figure.go`,
-  `widgets/figure_test.go`, `widgets/gauge.go`, `widgets/norace_test.go`,
-  `widgets/race_test.go`
+- `app/audio_linux_test.go`, `app/hidden_desktop.go`, `app/hidden_stub.go`,
+  `gpurender/cpointer.go`, `noescape_test.go`, `snap_test.go`, `vars_test.go`,
+  `widgets/chart.go`, `widgets/figure.go`, `widgets/figure_test.go`,
+  `widgets/gauge.go`, `widgets/norace_test.go`, `widgets/race_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
 native-app glue, the Wayland bindings, three fonts) keep their own licences;

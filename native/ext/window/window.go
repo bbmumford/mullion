@@ -139,12 +139,21 @@ func CurrentPosition() (native.Vec2, bool) {
 
 // Activate brings the application and its main window to the front. It is
 // best-effort; macOS and Windows use their native activation APIs. Wayland
-// maps a hidden main window and requests focus through xdg-activation. macOS
-// and Windows queue main-window activation on the UI thread, including calls
-// from popups or background goroutines. The window manager controls whether
-// an application can take foreground focus.
+// maps a hidden main window and requests focus through xdg-activation, and X11
+// maps the window and raises it. macOS and Windows queue main-window
+// activation on the UI thread, including calls from popups or background
+// goroutines. The window manager controls whether an application can take
+// foreground focus.
 func Activate() {
 	activatePlatformApp()
+}
+
+// Hide takes the main window off screen without closing it, keeping its state;
+// Activate shows it again. macOS orders it out, Windows hides it, and Wayland
+// and X11 unmap it. A browser canvas and a mobile app's view are always shown,
+// so there it does nothing. Call on the UI thread.
+func Hide() {
+	hidePlatformMain()
 }
 
 // applyPending runs on the owning UI thread, once its native context exists.

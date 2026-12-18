@@ -86,6 +86,20 @@ func (s *Session) PointerInside() bool {
 	return inside
 }
 
+// ShowWindow shows a window that started Hidden, or that HideWindow took off
+// screen, and brings it forward. Whether it also takes keyboard focus is the
+// desktop's decision, as for Activate.
+func (s *Session) ShowWindow() error {
+	return s.onWindow("ShowWindow", extwindow.Activate)
+}
+
+// HideWindow takes the window off screen without closing it; ShowWindow shows
+// it again with its state as it was. Popups the window opened stay as they
+// are.
+func (s *Session) HideWindow() error {
+	return s.onWindow("HideWindow", extwindow.Hide)
+}
+
 // Activate brings the window forward and gives it keyboard focus.
 //
 // Desktops increasingly refuse this from an application that the person is not

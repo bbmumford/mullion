@@ -129,6 +129,19 @@ err := mullion.Run(mullion.App{
 person said no" (`false, nil`) from "nobody was asked" (an error wrapping
 `dialog.ErrNotShown`).
 
+A tray application that draws its window in Go names that window in
+`App.Window` with `Hidden: true` (and `Background: true`, so closing the window
+leaves the tray running): the window drives the loop from the start but stays
+off screen until a tray handler calls `Session.ShowWindow`, and
+`Session.HideWindow` puts it away again. `Session.OpenPopup` works from the
+start, for a popover under the icon at `Tray.Bounds`. A WebView panel can sit
+there too: `Window.Undecorated`, `Overlay`, `Quiet` and `Centered` apply to
+WebView windows, and the `web.WebView` that `OpenWindow` returns has `MoveTo`,
+in the coordinates `Tray.Bounds` reports. A tray can show a short `Title`
+beside its icon, and its menu items take an `IconSize` and a styled label
+(`Item.Text`). `widgets.Gauge` and `widgets.Chart` draw a dial and a line, area
+or bar chart on the Go-drawn surface.
+
 ### Examples
 
 ```sh
@@ -197,8 +210,18 @@ The module's minimum Go version is the `go` line in `go.mod`.
 ## Limits
 
 - **One Go-drawn window per process.** The Go-drawn window has to be the one
-  `App.Window` names. `Session.OpenWindow` opens WebView windows, and says so
-  rather than ignore a `Draw` it was given. `Session.OpenPopup` opens the small
+  `App.Window` names; one that should appear later starts `Hidden`.
+  `Session.OpenWindow` opens WebView windows, and says so rather than ignore a
+  `Draw` it was given.
+- **Where each tray and window option shows.** A tray `Title` shows on macOS
+  and on Linux hosts that read the Ayatana label (not KDE Plasma); Windows has
+  no place for it and `SetTitle` returns `ErrUnsupported`. A menu item's styled
+  label is drawn on macOS only: Windows draws tray menu text in the system's
+  font and colours, and a StatusNotifierItem menu carries plain text. A
+  WebView window's `Overlay`, `Quiet` and `Centered` work on macOS, Windows and
+  GTK 3; GTK 4 has no call for them, and `MoveTo` returns `ErrUnsupported`
+  under GTK 4 and under Wayland, where no client places its windows. A hidden
+  Go-drawn window is always shown in a browser and on iOS and Android. `Session.OpenPopup` opens the small
   borderless windows the Go-drawn window needs beyond its bounds (a completion
   list, a tooltip), which it draws and owns.
 - **No menu bar is drawn on Linux.** GTK 3 and GTK 4 differ too much for one

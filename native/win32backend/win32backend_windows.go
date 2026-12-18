@@ -89,7 +89,11 @@ func Run(fn native.FrameFn) {
 	tryInitGPU()
 	mainWindow.ready = true
 	popupWakeTarget.Store(uintptr(mainWindow.hwnd))
-	showWindow()
+	if winHidden {
+		applyWindowIcon()
+	} else {
+		showWindow()
+	}
 	leave()
 	messageLoop()
 	g.ExitWithCleanup(0)
@@ -216,6 +220,18 @@ func createWindow() error {
 	}
 	currentWindow.hwnd = syscall.Handle(h)
 	return nil
+}
+
+// SetupHidden creates the main window without showing it: Activate shows it
+// and HideMain takes it away again. Call before Run.
+func SetupHidden() { winHidden = true }
+
+// HideMain hides the main window without destroying it; Activate shows it
+// again. Call on the UI thread.
+func HideMain() {
+	if mainWindow.hwnd != 0 && !mainWindow.closed {
+		procShowWindow.Call(uintptr(mainWindow.hwnd), swHide)
+	}
 }
 
 // SetupBackground keeps the process running after the main window closes.

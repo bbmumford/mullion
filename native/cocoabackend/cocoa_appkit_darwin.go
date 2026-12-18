@@ -765,7 +765,7 @@ func appShouldTerminate(objc.ID, objc.SEL, objc.ID) uint {
 }
 
 func appDidFinishLaunching(objc.ID, objc.SEL, objc.ID) {
-	if !winQuiet {
+	if !winQuiet && !winHidden {
 		nsApp().Send(sel("activateIgnoringOtherApps:"), true)
 		mainWindow.gWindow.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
 	}
@@ -799,6 +799,18 @@ func appWindowNeedsFrame(_ objc.ID, _ objc.SEL, notification objc.ID) {
 	}
 }
 
+// HideMain orders the main window off screen without closing it; Activate
+// shows it again. Call on the main thread.
+func HideMain() {
+	if mainWindow.gWindow != 0 && !mainWindow.closed {
+		mainWindow.gWindow.Send(sel("orderOut:"), objc.ID(0))
+	}
+}
+
+// nsApplicationActivationPolicyAccessory has no Dock icon and no menu bar of
+// its own; an application whose window starts hidden takes it (SetupHidden).
+const nsApplicationActivationPolicyAccessory = 1
+
 func setupWindow(title string, width, height int) {
 	if err := ensureAppkit(); err != nil {
 		panic(err)
@@ -807,7 +819,11 @@ func setupWindow(title string, width, height int) {
 	defer pool.Send(sel("drain"))
 
 	app := nsApp()
-	app.Send(sel("setActivationPolicy:"), nsApplicationActivationPolicyRegular)
+	policy := nsApplicationActivationPolicyRegular
+	if winHidden {
+		policy = nsApplicationActivationPolicyAccessory
+	}
+	app.Send(sel("setActivationPolicy:"), policy)
 	gDelegate = objc.ID(appDelegateClass).Send(sel("alloc")).Send(sel("init"))
 	app.Send(sel("setDelegate:"), gDelegate)
 
@@ -820,9 +836,11 @@ func setupWindow(title string, width, height int) {
 	} else {
 		currentWindow.gWindow.Send(sel("center"))
 	}
-	if winQuiet {
+	switch {
+	case winHidden:
+	case winQuiet:
 		currentWindow.gWindow.Send(sel("orderFront:"), objc.ID(0))
-	} else {
+	default:
 		currentWindow.gWindow.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
 	}
 }

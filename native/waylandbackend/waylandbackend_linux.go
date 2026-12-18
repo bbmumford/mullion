@@ -118,6 +118,11 @@ func Run(fn native.FrameFn) {
 	})
 	mainWindow.ready = true
 	mainWindow.unsubscribe = native.RegisterWindowUI(mainWindow.ui)
+	if startHidden {
+		// The role is taken back before any buffer is attached, so the
+		// compositor never maps the window; Activate creates it again.
+		hideMainWindow()
+	}
 	leave()
 
 	// Pump events until the toplevel is closed. Wayland delivers a batch of

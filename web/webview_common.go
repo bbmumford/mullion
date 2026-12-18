@@ -128,6 +128,18 @@ type WebView interface {
 	// the second click it saves. Call it from the UI thread.
 	Raise()
 
+	// MoveTo puts the window's top-left corner at (x, y) in the screen
+	// coordinates shell.Tray.Bounds reports: points from the bottom left of
+	// the primary screen on macOS, pixels from the top left of the virtual
+	// screen on Windows and under X11. Wayland lets no client place its
+	// windows, and GTK 4 offers no call for it, so there it returns an error
+	// wrapping errors.ErrUnsupported.
+	MoveTo(x, y int) error
+
+	// Position reads the window's top-left corner in MoveTo's coordinates.
+	// The last result is false where MoveTo is unsupported.
+	Position() (x, y int, ok bool)
+
 	// Bind binds a callback function so that it will appear under the given name
 	// as a global JavaScript function. Internally it uses webview_init().
 	// Callback receives a request string and a user-provided argument pointer.

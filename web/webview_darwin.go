@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"github.com/bbmumford/mullion/internal/mainthread"
 	mobjc "github.com/bbmumford/mullion/internal/objc"
+	"math"
 	neturl "net/url"
 	"os"
 	"path/filepath"
@@ -36,6 +37,17 @@ const (
 	nsBackingStoreBuffered = 2
 
 	nsApplicationActivationPolicyRegular = 0
+	// The accessory policy shows windows without a Dock icon; under the
+	// prohibited one no window shows at all.
+	nsApplicationActivationPolicyAccessory  = 1
+	nsApplicationActivationPolicyProhibited = 2
+
+	// NSFloatingWindowLevel, and the collection behaviours that keep a window
+	// on every space, where it is, beside a full-screen window too.
+	nsFloatingWindowLevel                         = 3
+	nsWindowCollectionBehaviorCanJoinAllSpaces    = 1 << 0
+	nsWindowCollectionBehaviorStationary          = 1 << 4
+	nsWindowCollectionBehaviorFullScreenAuxiliary = 1 << 8
 
 	nsEventTypeKeyDown            = 10
 	nsEventTypeApplicationDefined = 15
@@ -113,6 +125,11 @@ var (
 	schemeHandlerClass, firstMouseViewClass, navDelegateClass                  objc.Class
 	webViewClass                                                               objc.Class
 	downloadDelegateClass                                                      objc.Class
+
+	// webWindowClass is NSWindow able to become key without a title bar: a
+	// borderless NSWindow refuses key status, which would leave an
+	// undecorated window's page unable to take a keystroke.
+	webWindowClass objc.Class
 )
 
 // Init prepares the macOS backend: loads AppKit + WebKit and registers the
@@ -339,6 +356,18 @@ func registerClasses() error {
 		[]objc.MethodDef{menuMethod})
 	if err != nil {
 		return fmt.Errorf("webview: web view class: %w", err)
+	}
+	webWindowClass, err = objc.RegisterClass(
+		"GlazeWebWindow", objc.GetClass("NSWindow"), nil, nil,
+		[]objc.MethodDef{{
+			Cmd: sel("canBecomeKeyWindow"),
+			Fn:  func(self objc.ID, _cmd objc.SEL) bool { return true },
+		}, {
+			Cmd: sel("canBecomeMainWindow"),
+			Fn:  func(self objc.ID, _cmd objc.SEL) bool { return true },
+		}})
+	if err != nil {
+		return fmt.Errorf("webview: window class: %w", err)
 	}
 	return nil
 }
@@ -620,6 +649,8 @@ type webview struct {
 	// only bringing the window forward. See Options.AcceptsFirstMouse.
 	firstMouse bool
 	noBridge   bool
+	// style is what Options asked of the window itself.
+	style windowStyle
 	// contentHidden is true while HideUntilLoaded holds the web view back.
 	contentHidden bool
 	// spinner shows in its place when the wait passes spinnerDelay; owned by
@@ -740,6 +771,7 @@ func newWebView(opts Options, app objc.ID, loopRunning bool) *webview {
 		ownsWindow:        true,
 		debug:             opts.Debug,
 		firstMouse:        opts.AcceptsFirstMouse,
+		style:             styleOf(opts),
 		noBridge:          opts.NoBridge,
 		contentHidden:     opts.HideUntilLoaded,
 		onNavigation:      opts.OnNavigation,
@@ -868,7 +900,15 @@ func (w *webview) endURLWait() {
 // temporary run loop. It is also the path taken when the app had finished
 // launching before the first web view, where there is no temporary loop.
 func (w *webview) finishLaunching(app objc.ID) {
-	if !isAppBundled() {
+	switch {
+	case w.style.quiet:
+		// A quiet window neither activates the application nor turns an
+		// accessory one (a tray) into a regular one with a Dock icon; it only
+		// lifts the policy off prohibited, under which no window shows.
+		if app.Send(sel("activationPolicy")) == nsApplicationActivationPolicyProhibited {
+			app.Send(sel("setActivationPolicy:"), nsApplicationActivationPolicyAccessory)
+		}
+	case !isAppBundled():
 		app.Send(sel("setActivationPolicy:"), nsApplicationActivationPolicyRegular)
 		app.Send(sel("activateIgnoringOtherApps:"), true)
 	}
@@ -877,10 +917,10 @@ func (w *webview) finishLaunching(app objc.ID) {
 
 func (w *webview) windowInitProceed() {
 	autorelease(func() {
-		win := class("NSWindow").Send(sel("alloc"))
+		win := objc.ID(webWindowClass).Send(sel("alloc"))
 		win = win.Send(sel("initWithContentRect:styleMask:backing:defer:"),
 			cgRect{cgPoint{0, 0}, cgSize{defaultWidth, defaultHeight}},
-			uint(nsWindowStyleMaskTitled), nsBackingStoreBuffered, false)
+			w.styleMask(true), nsBackingStoreBuffered, false)
 		// Destroy alone releases the +1 from alloc/init; a second release on close frees a dead object.
 		win.Send(sel("setReleasedWhenClosed:"), false)
 		w.window = win
@@ -988,8 +1028,23 @@ func (w *webview) windowSettings(debug bool) {
 		}
 
 		w.window.Send(sel("setContentView:"), w.widget)
+		if w.style.overlay {
+			w.window.Send(sel("setLevel:"), nsFloatingWindowLevel)
+			w.window.Send(sel("setCollectionBehavior:"), uint(nsWindowCollectionBehaviorCanJoinAllSpaces|
+				nsWindowCollectionBehaviorStationary|nsWindowCollectionBehaviorFullScreenAuxiliary))
+			w.window.Send(sel("setHidesOnDeactivate:"), false)
+		}
+		if w.style.centered {
+			w.window.Send(sel("center"))
+		}
 		if w.ownsWindow {
-			w.window.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
+			if w.style.quiet {
+				// Shown, but neither key nor activating: the first
+				// responder below is in place for when the person clicks.
+				w.window.Send(sel("orderFront:"), objc.ID(0))
+			} else {
+				w.window.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
+			}
 			// The content view is a plain NSView container, and a plain NSView
 			// REFUSES first-responder status — so when the window becomes key,
 			// AppKit's offer stops at the window itself and every keystroke is
@@ -1183,14 +1238,44 @@ func (w *webview) Raise() {
 	})
 }
 
+// styleMask is the window's style: titled with the usual buttons, or for an
+// undecorated window none of them (borderless), resizable either way unless
+// the size is fixed.
+func (w *webview) styleMask(resizable bool) uint {
+	style := uint(nsWindowStyleMaskTitled | nsWindowStyleMaskClosable | nsWindowStyleMaskMiniaturizable)
+	if w.style.undecorated {
+		style = 0
+	}
+	if resizable {
+		style |= nsWindowStyleMaskResizable
+	}
+	return style
+}
+
+// MoveTo puts the window's top-left corner at (x, y) in AppKit's screen
+// coordinates, points up from the primary screen's bottom left, which is
+// where shell.Tray.Bounds places the status item: (x, y) of the item puts the
+// window's top edge on the item's bottom.
+func (w *webview) MoveTo(x, y int) error {
+	performOnMain(func() {
+		w.window.Send(sel("setFrameTopLeftPoint:"), cgPoint{float64(x), float64(y)})
+	})
+	return nil
+}
+
+// Position reads the window's top-left corner in MoveTo's coordinates.
+func (w *webview) Position() (x, y int, ok bool) {
+	performOnMain(func() {
+		f := objc.Send[cgRect](w.window, sel("frame"))
+		x, y, ok = int(math.Round(f.Origin.X)), int(math.Round(f.Origin.Y+f.Size.Height)), true
+	})
+	return x, y, ok
+}
+
 func (w *webview) SetSize(width, height int, hint Hint) {
 	performOnMain(func() {
 		autorelease(func() {
-			style := uint(nsWindowStyleMaskTitled | nsWindowStyleMaskClosable | nsWindowStyleMaskMiniaturizable)
-			if hint != HintFixed {
-				style |= nsWindowStyleMaskResizable
-			}
-			w.window.Send(sel("setStyleMask:"), style)
+			w.window.Send(sel("setStyleMask:"), w.styleMask(hint != HintFixed))
 			size := cgSize{float64(width), float64(height)}
 			switch hint {
 			case HintMin:
