@@ -75,7 +75,13 @@ tools are now; who wrote them is go-shirei's authors.
    load publishes: it says it is loading (or shows a pinned file's name) and
    stays closed until the load ends, says none were found only after it, and
    names a pinned profile from the loaded list (`provisionProfilePicker` in
-   `mullion-bundle/identity_picker.go`).
+   `mullion-bundle/identity_picker.go`). The rest of `mullion-bundle/gui.go` is
+   moved, declaration by declaration and unchanged, into one file per screen and
+   per kind of job (`gui_main_list.go`, `gui_edit.go`, `gui_packaging.go`,
+   `gui_app.go`, `gui_history.go`, `gui_jobs.go`, `gui_bundle_apple.go`,
+   `gui_bundle_other.go`); `gui.go` keeps the state, the screen snapshots,
+   `guiMain`, `RootView`, the header and the field label. Those files are
+   go-shirei's code altered although no upstream file has their names.
 
 ## The files
 
@@ -84,10 +90,10 @@ the name replacement are applied to the upstream text:
 
 | directory | files | unchanged | rewrite only | changed further | added for mullion |
 |---|---:|---:|---:|---:|---:|
-| `mullion-bundle/` | 32 | 6 | 4 | 20 | 2 |
+| `mullion-bundle/` | 40 | 6 | 4 | 28 | 2 |
 | `mullion-mobilerun/` | 25 | 5 | 8 | 12 | 0 |
 | `mullion-web/` | 7 | 2 | 2 | 3 | 0 |
-| **total** | **64** | **13** | **14** | **35** | **2** |
+| **total** | **72** | **13** | **14** | **43** | **2** |
 
 The counts leave out this file and `COPYING`.
 
@@ -105,7 +111,11 @@ Changed further since the merge (item 7):
 
 - `mullion-bundle/android.go`, `mullion-bundle/config.go`,
   `mullion-bundle/desktop.go`, `mullion-bundle/desktop_test.go`,
-  `mullion-bundle/gui.go`, `mullion-bundle/identity_picker.go`,
+  `mullion-bundle/gui.go`, `mullion-bundle/gui_app.go`,
+  `mullion-bundle/gui_bundle_apple.go`, `mullion-bundle/gui_bundle_other.go`,
+  `mullion-bundle/gui_edit.go`, `mullion-bundle/gui_history.go`,
+  `mullion-bundle/gui_jobs.go`, `mullion-bundle/gui_main_list.go`,
+  `mullion-bundle/gui_packaging.go`, `mullion-bundle/identity_picker.go`,
   `mullion-bundle/ios.go`, `mullion-bundle/macos.go`,
   `mullion-bundle/pathcache.go`, `mullion-bundle/progress.go`,
   `mullion-bundle/provision.go`, `mullion-bundle/releases.go`,
