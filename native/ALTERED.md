@@ -90,7 +90,10 @@ way and live in [`../cmd`](../cmd/ALTERED.md).
    backends run (`app/audio_linux.go`). The software renderer's snapshot tests
    accept one level of difference per channel, which its antialiased corners
    show between amd64 and arm64 (`compareImageWithin` in `snap.go`,
-   `snap_test.go`); `CompareImage` stays exact.
+   `snap_test.go`); `CompareImage` stays exact. `widgets/gauge.go` and
+   `widgets/chart.go` add a gauge and a line, area or bar chart, rasterised in
+   Go at the window's pixel density by `widgets/figure.go` (which keeps each
+   image under a key made from what it shows) and shown as images.
 
 ### Reading the text in this directory
 
@@ -127,10 +130,10 @@ and 2 are applied to the upstream text:
 | `testdata/` | 18 | 18 | 0 | 0 | 0 |
 | `tools/` | 1 | 0 | 0 | 1 | 0 |
 | `waylandbackend/` | 34 | 0 | 19 | 15 | 0 |
-| `widgets/` | 104 | 17 | 4 | 62 | 21 |
+| `widgets/` | 108 | 17 | 4 | 62 | 25 |
 | `win32backend/` | 17 | 4 | 13 | 0 | 0 |
 | `x11backend/` | 20 | 5 | 11 | 4 | 0 |
-| **total** | **498** | **105** | **210** | **156** | **27** |
+| **total** | **502** | **105** | **210** | **156** | **31** |
 
 The counts leave out this file and `COPYING`.
 
@@ -235,7 +238,8 @@ Changed further since the merge (item 8):
 Added for mullion since the merge (item 8):
 
 - `app/audio_linux_test.go`, `gpurender/cpointer.go`, `noescape_test.go`,
-  `snap_test.go`, `vars_test.go`, `widgets/norace_test.go`,
+  `snap_test.go`, `vars_test.go`, `widgets/chart.go`, `widgets/figure.go`,
+  `widgets/figure_test.go`, `widgets/gauge.go`, `widgets/norace_test.go`,
   `widgets/race_test.go`
 
 Third-party parts inside this tree that go-shirei itself carried (the Android
