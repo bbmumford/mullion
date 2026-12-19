@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/bbmumford/mullion/compare/v0.1.0...v0.2.0) (2026-12-19)
+
+
+### Features
+
+* a Go-drawn window can start hidden and be shown and hidden from the tray, and WebView windows take the window options and can be moved ([dd635e9](https://github.com/bbmumford/mullion/commit/dd635e932459841a00f8777819f6c17208b8aeb9))
+* the widgets package draws a gauge and a line, area or bar chart, rasterised at the window's pixel density ([d4a313a](https://github.com/bbmumford/mullion/commit/d4a313a9c372b2c2115e69dc93e32e816fb446c5))
+* tray menu items take an icon size and a coloured, bold or italic label, and a tray can show a title beside its icon ([6b793dd](https://github.com/bbmumford/mullion/commit/6b793dd76e135d89b6b81fdd20318959780dee98))
+
 ## 0.1.0 (2026-12-07)
 
 
